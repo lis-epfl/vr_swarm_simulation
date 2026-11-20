@@ -27,6 +27,11 @@ using UnityEngine.Rendering;
 /// equirectangular frame of <see cref="Settings.streamWidth"/> x half that (2048 x 1024, the Antigravity A1's "2K" live
 /// view of the whole sphere, ~5.7 px/deg), box-filtered over each pixel (Sphere360Stream.shader), and the sphere
 /// draws that frame. 0 shows the cube itself, as every run before 2026-11-18 did (18-36 px/deg).</item>
+/// <item>Where the scene has a <see cref="CityLighting"/> (the scenic cities), the cube is shaded as the feeds are --
+/// sun shadows, the sky the buildings hide, haze -- or the sphere would show the streets brighter and crisper than any
+/// feed (2026-11-20, the user's call). CityLighting rebuilds positions from a 2D camera's depth and view basis, which
+/// RenderToCubemap does not offer, so there each face is rendered as an ordinary 90 deg view into a 2D target and
+/// copied into the cube (<see cref="RenderFacesLit"/>). Without one, RenderToCubemap as before.</item>
 /// <item>Temporary (2026-11-20, until the user picks one): <see cref="Settings.preset"/> chooses between three sphere
 /// qualities, the cube as SIMI flew it, the A1's 2K stream, and a stream matched at the eye to the feeds, and
 /// <see cref="Settings.cyclePresetKey"/> toggles the two matched to the feeds in Play. A switch rebuilds the cube and
@@ -202,6 +207,8 @@ public class Sphere360Display : MonoBehaviour
     private FPVCameraScript fpvScript;
     private Camera cubeCamera;
     private RenderTexture cube;
+    private RenderTexture faceTarget;   // the lit path's 2D target, one face at a time
+    private RenderTexture faceFlipped;  // the same face turned the cube's way up, to copy from
     private RenderTexture stream;
     private Material streamMaterial;
     private GameObject sphere;
@@ -354,12 +361,14 @@ public class Sphere360Display : MonoBehaviour
         int size = (int)settings.EffectiveCubeSize;
         bool streaming = settings.EffectiveStreamWidth > 0;
         bool mips = size > 2048 || streaming;
+        // The lit path fills the cube by copies, which never trigger automatic mips: it makes them in PublishStream.
+        bool lit = CityLighting.Active != null;
         cube = new RenderTexture(size, size, 24)
         {
             name = "Sphere360Cube",
             dimension = TextureDimension.Cube,
             useMipMap = mips,
-            autoGenerateMips = mips && !streaming,
+            autoGenerateMips = mips && !streaming && !lit,
             filterMode = mips ? FilterMode.Trilinear : FilterMode.Bilinear,
             wrapMode = TextureWrapMode.Clamp,
         };
@@ -604,6 +613,7 @@ public class Sphere360Display : MonoBehaviour
 
     private void ReleaseCube()
     {
+        ReleaseFaceTargets();
         if (cube == null) return;
         if (material != null) material.SetTexture("_Cube", null);
         cube.Release();
@@ -706,7 +716,10 @@ public class Sphere360Display : MonoBehaviour
         if (fpvScript != null) fpvScript.SetOwnBodyHidden(true);
         try
         {
-            ok = cubeCamera.RenderToCubemap(cube, mask);
+            CityLighting lighting = CityLighting.Active;
+            ok = lighting != null && lighting.isActiveAndEnabled
+                ? RenderFacesLit(mask, lighting)
+                : cubeCamera.RenderToCubemap(cube, mask);
         }
         finally
         {
@@ -722,13 +735,80 @@ public class Sphere360Display : MonoBehaviour
         HasRendered = true;
     }
 
+    // Each face's view, as RenderToCubemap orients them (the D3D cube convention): +X, -X, +Y, -Y, +Z, -Z.
+    private static readonly Quaternion[] FaceRotations =
+    {
+        Quaternion.LookRotation(Vector3.right, Vector3.up),
+        Quaternion.LookRotation(Vector3.left, Vector3.up),
+        Quaternion.LookRotation(Vector3.up, Vector3.back),
+        Quaternion.LookRotation(Vector3.down, Vector3.forward),
+        Quaternion.LookRotation(Vector3.forward, Vector3.up),
+        Quaternion.LookRotation(Vector3.back, Vector3.up),
+    };
+
+    /// <summary>
+    /// The faces in <paramref name="mask"/>, each rendered as a 90 deg square view into a 2D target that CityLighting
+    /// shades (as it shades a feed: the same depth format, the same two full-screen draws) and copied into the cube.
+    /// </summary>
+    private bool RenderFacesLit(int mask, CityLighting lighting)
+    {
+        int size = cube.width;
+        if (faceTarget == null || faceTarget.width != size)
+        {
+            ReleaseFaceTargets();
+            var desc = new RenderTextureDescriptor(size, size, cube.graphicsFormat, CityLighting.FeedDepthFormat)
+            {
+                msaaSamples = 1,
+                useMipMap = false,
+            };
+            faceTarget = new RenderTexture(desc) { name = "Sphere360Face" };
+            desc.depthStencilFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.None;
+            faceFlipped = new RenderTexture(desc) { name = "Sphere360FaceFlipped" };
+            if (!faceTarget.Create() || !faceFlipped.Create()) return false;
+        }
+        lighting.Include(cubeCamera);
+        cubeCamera.targetTexture = faceTarget;
+        cubeCamera.fieldOfView = 90f;
+        cubeCamera.aspect = 1f;
+        for (int face = 0; face < 6; face++)
+        {
+            if ((mask & (1 << face)) == 0) continue;
+            cubeCamera.transform.rotation = FaceRotations[face];
+            cubeCamera.Render();
+            // A 2D target holds its rows the other way up from a cube face (measured: copied straight across, the
+            // sphere showed the city upside down), so the face is turned over on the way in.
+            Graphics.Blit(faceTarget, faceFlipped, new Vector2(1f, -1f), new Vector2(0f, 1f));
+            Graphics.CopyTexture(faceFlipped, 0, 0, cube, face, 0);
+        }
+        cubeCamera.targetTexture = null;
+        cubeCamera.transform.rotation = Quaternion.identity;
+        return true;
+    }
+
+    private void ReleaseFaceTargets()
+    {
+        foreach (RenderTexture rt in new[] { faceTarget, faceFlipped })
+        {
+            if (rt == null) continue;
+            rt.Release();
+            Destroy(rt);
+        }
+        faceTarget = null;
+        faceFlipped = null;
+    }
+
     /// <summary>
     /// Sends a complete cube down the live link: its mips, then the resample into the stream's frame. Only whole
     /// cubes, as a product sends whole frames; under splitFaces the first half waits for the second.
     /// </summary>
     private void PublishStream()
     {
-        if (stream == null || streamMaterial == null) return;
+        if (stream == null || streamMaterial == null)
+        {
+            // Shown directly: the lit path's copies leave a mipmapped cube's mips to be made here.
+            if (stream == null && cube.useMipMap && !cube.autoGenerateMips) cube.GenerateMips();
+            return;
+        }
         cube.GenerateMips();
         streamMaterial.SetTexture("_Cube", cube);
         streamMaterial.SetFloat("_CubeEdge", cube.width);

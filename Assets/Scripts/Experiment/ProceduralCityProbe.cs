@@ -389,6 +389,8 @@ public class ProceduralCityProbe : MonoBehaviour
         const float Fov = 30f;
         var throughSphere = new RenderTexture(N, N, 24);
         var direct = new RenderTexture(N, N, 24);
+        // Where CityLighting shades the cube, the reference is shaded too, from the same depth format.
+        if (CityLighting.Active != null) direct.depthStencilFormat = CityLighting.FeedDepthFormat;
         Camera view = new GameObject("ProbeSphereView").AddComponent<Camera>();
         view.enabled = false;
         view.cullingMask = 1 << sphereObj.layer;
@@ -409,6 +411,17 @@ public class ProceduralCityProbe : MonoBehaviour
         city.aspect = 1f;
         city.targetTexture = direct;
         city.transform.position = s.LastRenderPosition;
+        if (CityLighting.Active != null) CityLighting.Active.Include(city);
+        // And one left unshaded, so the report shows the cube carries the lighting rather than matching a reference
+        // that lacks it as well.
+        Camera unlit = null;
+        if (CityLighting.Active != null)
+        {
+            unlit = new GameObject("ProbeCityViewUnlit").AddComponent<Camera>();
+            unlit.CopyFrom(city);
+            unlit.enabled = false;
+            unlit.targetTexture = direct;
+        }
         FPVCameraScript body = s.Drone.transform.Find("FPV").GetComponent<FPVCameraScript>();
 
         float sYaw = Sphere360Display.SphereYawDegrees;
@@ -430,8 +443,23 @@ public class ProceduralCityProbe : MonoBehaviour
                 body.SetOwnBodyHidden(false);
                 float e = MeanAbsDiff(throughSphere, direct);
                 errs.Add($"{label} {e:F1}");
+                string dump = Environment.GetEnvironmentVariable("PROCEDURAL_PROBE_DUMP");
+                if (!string.IsNullOrEmpty(dump) && label == "right")
+                {
+                    System.IO.Directory.CreateDirectory(dump);
+                    SavePng(throughSphere, System.IO.Path.Combine(dump, $"sphere{tag.Trim(' ', '(', ')')}_{phi:F0}.png"));
+                    SavePng(direct, System.IO.Path.Combine(dump, $"direct{tag.Trim(' ', '(', ')')}_{phi:F0}.png"));
+                }
                 if (label == "right") right = e;
                 else worstWrong = Mathf.Min(worstWrong, e);
+            }
+            if (unlit != null)
+            {
+                unlit.transform.SetPositionAndRotation(city.transform.position, Quaternion.Euler(0f, phi - sYaw, 0f));
+                body.SetOwnBodyHidden(true);
+                unlit.Render();
+                body.SetOwnBodyHidden(false);
+                errs.Add($"unshaded reference {MeanAbsDiff(throughSphere, direct):F1}");
             }
             bool here = right < 6f && right < 0.5f * worstWrong;
             ok &= here;
@@ -439,6 +467,7 @@ public class ProceduralCityProbe : MonoBehaviour
         }
         Destroy(view.gameObject);
         Destroy(city.gameObject);
+        if (unlit != null) Destroy(unlit.gameObject);
         throughSphere.Release();
         direct.Release();
         Check("sphere faces the right way" + tag, ok,
@@ -456,6 +485,18 @@ public class ProceduralCityProbe : MonoBehaviour
             sum += Math.Abs(pa[i].r - pb[i].r) + Math.Abs(pa[i].g - pb[i].g) + Math.Abs(pa[i].b - pb[i].b);
         }
         return (float)(sum / (3.0 * pa.Length));
+    }
+
+    static void SavePng(RenderTexture rt, string path)
+    {
+        RenderTexture previous = RenderTexture.active;
+        RenderTexture.active = rt;
+        var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+        tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+        tex.Apply();
+        RenderTexture.active = previous;
+        System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+        Destroy(tex);
     }
 
     static Color32[] ReadBack(RenderTexture rt)

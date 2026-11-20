@@ -488,6 +488,18 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
     logged (`display` event `preset=`, `_session.json` `sphere360.preset` / `presetSwitches`), so never switch during a
     recorded trial. The matched width scales with the screens: W ≈ 360 × 22 × shown size. The probe flies all three
     through the switch.
+  - **In a scene with `CityLighting` the cube is shaded as the feeds are** (2026-11-20, the user's call: unshaded, the
+    sphere showed the scenic streets brighter than any feed, with no shadow, sky occlusion or haze). CityLighting
+    rebuilds positions from a 2D camera's depth and view basis, which `RenderToCubemap` does not give it, so there
+    each face is rendered as a 90 deg view into a 2D target with the feeds' float depth, turned over (a 2D target's
+    rows run the other way from a cube face's: copied straight, the city was upside down) and copied into the cube
+    (`RenderFacesLit`). Every other scene keeps `RenderToCubemap`. The probe's orientation check shades its reference
+    too and reports an unshaded one beside it (the cube is nearer the shaded one in all 12 views). **Runs before it
+    (SIMI's two in internal_4) showed the scenic city unshaded.** Cost, by the 72 Hz replay below in
+    ScenicPatchCityWorld, shaded against unshaded: nothing measurable (`MatchedToFeeds` 54-59 against 50-59 fps over
+    two pairs, 2048 cube 64.6 against 64.5). **That bench holds neither preset at 72 in the scenic scene** (the 2048
+    cube misses 11% of frames, `MatchedToFeeds` 22-44%, against none in BlockShapedPatchCityWorld), though SIMI's
+    2048 headset flights there held 70.7-71.2 fps: check `_perf.csv` on the first `MatchedToFeeds` flight.
   - **`splitFaces` is on: half the faces each frame, from one position.** Measured by replaying a recorded
     single-drone headset flight (`internal_4/ERKS_t1_SingleDrone_20261106_140556`) in BlockShapedPatchCityWorld on
     the 72 Hz bench (`D:\claude_feedres_bench`, stand-in eye pass). The table gives the share of 10 Hz rows at
@@ -2130,9 +2142,9 @@ changed, the render pipeline is still the built-in one, and no other scene is to
   - It sets the ambient probe itself from three colours, so its ratio and the scene's shaders agree exactly, and
     draws the skybox into the reflection cube once. The feeds' RenderTextures get a float depth while it is active
     (`ScreenSpawn`), which the rebuilt positions need at range.
-  - **Only cameras with an `FPVCameraScript` are shaded** (and any a probe passes to `Include`). **The SPHERE
-    display's cube camera is not**: a 360 condition flown here would show the city without shadows or haze, unlike
-    the feeds. Pedestrians and drones cast no shadow (the walkers keep `WalkerGroundShadows`).
+  - **Only cameras with an `FPVCameraScript` are shaded**, and any passed to `Include`: the SPHERE display's cube
+    camera since 2026-11-20 (below, under the 360 camera). Pedestrians and drones cast no shadow (the walkers keep
+    `WalkerGroundShadows`).
   - Written for Direct3D 11; other platforms' row order and depth range are handled from `SystemInfo`, untested.
 - **The ground.** Roads, footpaths and lawns are `Swarm/Scenic Ground`: the road keeps StreetSurface's mesh and reads
   the pack's road textures only as a mask for the paint and the tyre tracks, over photographed asphalt laid in world
@@ -2228,7 +2240,7 @@ changed, the render pipeline is still the built-in one, and no other scene is to
   - Measured on the same replay (whose sticks were flown in the trial city, so only the frame rate means anything):
     71.94 fps, 99.7% of rows at 72, main thread 3.0 ms a frame, 0.62 ms per FPV render. First flown in the headset by
     SIMI on 2026-11-16 (unrecorded practice, as every practice scene is; the swarm lost a pair there, in the editor log).
-- Not done: the SPHERE condition's lighting; the pedestrians (unchanged, at the user's word).
+- Not done: the pedestrians (unchanged, at the user's word).
 
 ## Testing swarm changes offline (headless bench + replica)
 
