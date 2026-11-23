@@ -1,0 +1,44 @@
+{
+  "study": "S13 Density Scaling",
+  "written": "2026-11-20, after the smoke run and the calibration stage (calib) and before the main run (main, held, walk, start) was flown",
+  "question": "How does the time to do the trials' whole task scale with how built-up the city is, for one drone, a 360 drone at the feeds' resolution, the swarm kept to the streets and the swarm flown through the blocks (wrapping each goal building)?",
+  "inputs": {
+    "task": "S12's (citysim.views): three goals drawn by BlockGoals' rule, 16 walkers per ring building, the hat on one; start line to the press on the third hat",
+    "seeing": "S12's hazards fitted to internal_4 on the head basis: the crowd noticed at ~0.08/s within ~280 m (k 8), the hat recognised press-credited (0.57/s up close, d50 26 m, k 5.3); first-sight credit as the `start` sensitivity",
+    "density": "the trial city's design (blockcity B p40 s18 patch150 j0.15 sight487), every building kept in place: below today scaled about its centre (s0.45, s0.60, s0.75, s0.90), above it the footpath narrowed (w2.80, w2.15, w1.50); coverage 0.035, 0.062, 0.097, 0.139, 0.172 (today), 0.199, 0.227, 0.256 in the trial city; the same streets, goals, hats, thresholds and goal zones at every level",
+    "law": "ScenicPatchCityWorld's SwarmManager (S11's law with the neighbour shield on), the replica's ContactSim",
+    "search": "the coverage search (a building is searched once 35% of the walkers' loop round it has been within 120 m on a screen the head faced, with a clear line; the pilot flies to the nearest corner of a building not yet searched, a target behind costing 40 m; a building set off for three times without being searched is left; the map is cleared once all are searched); S12's walk as the `walk` sensitivity",
+    "conditions": {
+      "single": "one drone, street routes, circles the centre building on the streets round it",
+      "sphere": "the 360 drone at the feeds' resolution (preset MatchedToFeeds, 6016 px stream: distances x1.06), flown as `single`",
+      "street": "the swarm on street routes, circling the centre building on the streets",
+      "split": "the swarm flown straight at each target (the formation splits round what is in the way) and wrapping the centre building at a goal",
+      "wrap": "the swarm on street routes, wrapping the centre building (internal_4's swarm pilots' way)",
+      "single_i4": "one drone searching a goal as internal_4's pilots did (S12's pattern)",
+      "sphere2k": "the 360 drone on today's 2K stream (x3.12), flown as `single`"
+    },
+    "cap_s": 1800
+  },
+  "runs": {
+    "calib": "today's density, 30 sessions per condition (k 100-129): wrap, single_i4, street, single under the coverage search; wrap and single_i4 under S12's walk",
+    "main": "the trial city, all eight levels, 250 sessions (k 2000-2249) for single, sphere, street, split, wrap, single_i4; 50 (k 2000-2049) for sphere2k",
+    "held": "cities 2 and 3 of the same design, all eight levels, single, sphere, street, split, 100 sessions each (k 3000-3099)",
+    "walk": "the trial city, S12's walk instead of the coverage search, the four main conditions, 75 sessions (k 2000-2074)",
+    "start": "the trial city, first-sight recognition credit, the four main conditions, 50 sessions (k 2000-2049)"
+  },
+  "primary": {
+    "measure": "task time as the restricted mean to the 1800 s cap (an unfinished session counts 1800 s; a swarm under four drones is unfinished), per condition and level, in the trial city",
+    "figure": "the restricted mean against coverage, one line per condition with its 95% interval, today's city marked",
+    "ratios": "each condition / one drone per level, paired over sessions, 95% bootstrap percentile interval (2000 resamples of sessions); verdict per level: wholly below 0.9 at least 10% faster, wholly above 1/0.9 at least 10% slower, wholly inside [0.9, 1/0.9] equivalent within 10%, otherwise undecided",
+    "scaling": "per condition, the least-squares slope of log restricted mean against coverage (reported per 0.1 of coverage, as a factor), and the same for each condition's ratio to one drone; the bootstrap resamples sessions jointly across levels. 'The advantage grows with density' when the ratio's slope interval lies wholly below 1 (the ratio falls as coverage rises); 'shrinks' when wholly above",
+    "ladder": "sphere / single (all-round coverage), street / single (ten distributed cameras on the streets), split / street (flying through the blocks and wrapping), split / sphere and street / sphere (distributed views beyond all-round coverage), wrap / street (wrapping the goal building only)"
+  },
+  "beside": "the held-out cities per city (never pooled with the trial city), the walk and first-sight sensitivities, internal_4's way of searching a goal (single_i4, wrap) and the 2K stream; secondary measures per cell: the time between goals and at a goal (geometric means per goal), the share of sessions done, the speed between goals, the city looked at per minute, the distances crowds are noticed and hats recognised at, drone-loss events per session with exact Poisson intervals, building contacts",
+  "calibration": {
+    "run": "calib (k 100-129, today's density), read before the main run",
+    "checks": "per condition flown internal_4's way (wrap for the swarm, single_i4 for one drone), the geometric-mean time between goals and at a goal inside internal_4's 95% bootstrap interval over runs (S12's gate, without the sphere, whose people flew another pattern on the cube)",
+    "result": "coverage search 3 of 4: the swarm between goals 72 s against 51-71 (just outside, as in S12), at a goal 38 s against 31-51; one drone between 64 s against 36-65, at a goal 80 s against 55-115. S12's walk 2 of 4 (between goals 78 s and 74 s, both outside). The coverage search is used; the walk is the sensitivity. Task times: swarm (wrap) 480 s, one drone (single_i4) 739 s, ratio 0.65 (internal_4 0.73, S12's model 0.75). Circling the centre building, one drone takes 54 s at a goal (its own way 80 s) and the swarm 56 s (wrapping 38 s)",
+    "use": "a model check, not a tuning step: nothing was changed after it"
+  },
+  "stop_rule": "the stages run in the order main, held, walk, start, every one in rounds (each k flies every level and condition before the next), so a stage stopped for time covers every cell equally; if the machine's budget (36 h for the study) runs short, the later stages are stopped and reported at the size they reached"
+}

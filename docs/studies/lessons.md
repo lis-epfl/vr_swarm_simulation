@@ -3,7 +3,7 @@
 Refinements the studies identified, for whoever designs the next one. Each says what went wrong or what to watch,
 what to do instead, and the study it came from (S1 Goal Visibility, S2 Hidden Goal Search, S3 City Roaming, S4 Split
 and Surround, S5 Block-Shaped Surround, S6 Patch City Tuning, S7 Building Flow, S8 Footprint Avoidance, S9 Street
-Spread, S10 Ellipse Avoidance, S11 Wrap Hold, S12 Distributed Views). Add new ones with the study's ID; mark one **Applied** once the code does it by
+Spread, S10 Ellipse Avoidance, S11 Wrap Hold, S12 Distributed Views, S13 Density Scaling). Add new ones with the study's ID; mark one **Applied** once the code does it by
 default.
 
 ## Measures
@@ -65,6 +65,13 @@ default.
     wall, 6, 9 or 12.5 m off it, answered it directly (the standoff's spread across walls ×0.55, Unity ×0.56) and showed
     the mechanism (the push off a wall correlates 0.96–0.99 with the shape's distance from that wall). When the question
     is about one interaction, isolate it in a probe, then fly the usual flights for what it costs. (S10)
+61. **Split a time where its mechanisms change, and make the parts add up.** S13 reported between goals and at a goal,
+    as S12 did, and one drone's flat curve across densities read as one drone being unaffected. Split once more, where
+    the next goal's crowd is noticed, it was two large opposite changes: its search for the next goal doubled while its
+    time at each goal fell by a quarter. The first version of that split charged a crowd noticed during the previous
+    goal's search to the approach from the moment it was noticed, which double-counted, so the parts did not sum to the
+    goal's time and the reading built on them was wrong. Start each part where the last one ended
+    (`scaling_stats.phases`), and check that the parts sum to the whole before reading them. (S13)
 
 ## Models and validity
 
@@ -112,6 +119,15 @@ default.
     of Unity's), and the follow-up's caution rested on it. Settle a cost that decides a scene setting in Unity, with a
     rule written before the run and the run sized so its interval can exclude the replica's effect: ~300 street routes a
     row for a doubling at ~15 loss events per 100 km, with the earlier benches pooled. (S9)
+62. **Vary one thing and keep everything a session is scored on fixed, then look for what a fixed manoeuvre changes
+    with it.** S13 varied a city's density by resizing every building where it stands, so the streets, the goals, the
+    hats and every random draw were identical at every level and a whole curve was paired session by session. That made
+    the trend visible at 250 sessions a point. But a manoeuvre defined on the streets (circling the goal on the streets
+    round it) is not the same manoeuvre when the buildings shrink: the nearest walkers moved from ~11 m off the circle
+    (today) to ~15 m (the sparsest city), and one drone's time at a goal was about a quarter longer there, most likely
+    for that reason. When a factor reshapes
+    the geometry a manoeuvre is defined on, measure what the manoeuvre now does (here, the walkers' distance from the
+    circle), and fly a second way of doing it (S13's `single_i4`) before reading the curve as the system's. (S13)
 
 ## Statistics
 
@@ -267,6 +283,12 @@ default.
 
 ## Pilots and outcomes
 
+63. **Give a coverage pilot's "done" test a way out that every condition can reach.** S13's search marked a building as
+    searched once a third of its walkers' loop had been on a screen the pilot faced. A swarm wrapped round a building
+    points its cameras outwards, so it never sees that building, and in the smoke run one swarm circled a building for
+    eight minutes at 33%. A limit of three attempts per building fixed it (one session 917 → 612 s). Before a run, fly
+    every condition once and look for a target that one condition cannot finish. (S13)
+
 27. **Seeing more is not finding sooner until a pilot uses what it sees.** S4's surround previewed 7.1 points more of
     a block's streets than a pause of the same length (H1, p ≈ 10⁻³⁴), yet an informed pilot acting on it found
     targets no sooner than the swarm kept in the streets (×1.02). Its knowledge saved 10% of the blocks searched, and
@@ -347,6 +369,10 @@ default.
     - **The flights.** Representative flights of every condition, and Unity's of the same flights where the bench flew
       them. Each replica flight is re-flown from its job with a tape (`citysim.playback.Tape`) and kept only if its
       re-flown scores are identical to the run's, so what plays is what was scored.
+    - **A pick named after an event must show that event.** S13's "lost drones" pick took the session where any swarm
+      condition lost the most drones, then showed only the four main conditions; the losses were in a fifth, so the
+      group was named for something none of its flights did. Pick among the conditions shown, and write the caption's
+      counts from the flights' own rows (`scaling_replays.lost_text`). (S13)
 
     `citysim/playback.py` (recording and encoding) and `citysim/replay_view.js` (the player) are generic, and S4's
     `split_replays.py` and `split_report`'s Cities tab are the worked example. Choose the flights when the study is

@@ -77,7 +77,7 @@ tr:last-child td { border-bottom: 0; }
     <h1>Swarm Study Index</h1>
     <p class="lead">Every study has a permanent ID and a name. To point a new chat or an agent at one, say its ID and name, for example "see S3 City Roaming": the repository holds its full entry in <code>docs/studies/</code>, which every agent working in this project is told to read.</p>
     <p class="lead">The user trials these studies serve, series by series (internal_1 to internal_4), have pages of their own: the <a href="https://claude.ai/artifact/8Vv3kXf2Y8Hdrub1STh2he" target="_blank" rel="noopener"><b>User Trial Index</b></a>.</p>
-    <div class="cite"><span><b>S1</b>Goal Visibility</span><span><b>S2</b>Hidden Goal Search</span><span><b>S3</b>City Roaming</span><span><b>S4</b>Split and Surround</span><span><b>S5</b>Block-Shaped Surround</span><span><b>S6</b>Patch City Tuning</span><span><b>S7</b>Building Flow</span><span><b>S8</b>Footprint Avoidance</span><span><b>S9</b>Street Spread</span><span><b>S10</b>Ellipse Avoidance</span><span><b>S11</b>Wrap Hold</span><span><b>S12</b>Distributed Views</span></div>
+    <div class="cite"><span><b>S1</b>Goal Visibility</span><span><b>S2</b>Hidden Goal Search</span><span><b>S3</b>City Roaming</span><span><b>S4</b>Split and Surround</span><span><b>S5</b>Block-Shaped Surround</span><span><b>S6</b>Patch City Tuning</span><span><b>S7</b>Building Flow</span><span><b>S8</b>Footprint Avoidance</span><span><b>S9</b>Street Spread</span><span><b>S10</b>Ellipse Avoidance</span><span><b>S11</b>Wrap Hold</span><span><b>S12</b>Distributed Views</span><span><b>S13</b>Density Scaling</span></div>
   </header>
 
   <section>
@@ -339,6 +339,27 @@ tr:last-child td { border-bottom: 0; }
           </ul>
         </div>
       </article>
+      <article class="study">
+        <header><span class="id">S13</span><h3>Density Scaling</h3><span class="was">the scaling study · 20–21 Nov 2026</span><span class="status done">Done</span></header>
+        <div>
+          <p class="q">How does the time to do the trials' whole task scale with how built-up the city is (3.5% to 25.6% of the area, every building kept where it stands and resized), for one drone, a 360 drone as sharp as the feeds, the swarm kept to the streets and the swarm flown through the blocks?</p>
+          <h4>Limits</h4>
+          <ul>
+            <li>S12's model: noticing a crowd and recognising a hat are internal_4's rates, fitted in today's city and used unchanged at every density. A coverage search between goals; no altitude, so no views over a dense city's roofs; no Unity bench.</li>
+            <li>One drone's flat curve depends on how it searches a goal: circling on the streets the walkers come nearer as the buildings grow; flown internal_4's way its time grows too.</li>
+          </ul>
+          <div class="links"><a href="https://claude.ai/artifact/CfjqgmbfF1z5vPRXkCjTAo" target="_blank" rel="noopener">Results page</a><span class="mono">docs/studies/S13_density_scaling.md</span></div>
+        </div>
+        <div>
+          <h4>Findings</h4>
+          <ul>
+            <li>As the city fills in, the swarm's lead over one drone shrinks: flown through the blocks 0.50× one drone's time in the sparsest city and 0.81× in the densest; kept to the streets 0.53× and 1.02×, no lead at all. Today's trial city (17.2%): 0.70× and 0.89×; the 360 drone 0.87×.</li>
+            <li>The lead is lost between goals: in a dense city the swarm notices the next goal no sooner than one drone, its ten cameras looking at walls, and it slows more among the bigger buildings.</li>
+            <li>Wrapping and flying through the blocks keep it ahead: wrapping holds the swarm at ~54 s a goal at every density, where circling the block grows 54 → 94 s.</li>
+            <li>Two held-out cities and both sensitivities agree for both swarms; the 360 drone's shrinking lead does not reproduce. Drone losses grow with density (replica). 22,800 sessions.</li>
+          </ul>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -397,6 +418,9 @@ tr:last-child td { border-bottom: 0; }
           <li><b>Before tuning a setting that moves between values in flight, fly those values held, far enough to compare costs</b>: 1.8 held flew exactly like the adaptive spread. <span class="tag">S9</span></li>
           <li><b>Measure the formation, not the setting</b>: holding the spread round a building moved the ring 2%, because the building sets its size. <span class="tag">S11</span></li>
           <li><b>Model the display's resolution, not only what it covers</b>: a 360 view at 5.7 px per degree lost to the swarm where the same camera at the cube's resolution tied it. <span class="tag">S12</span></li>
+          <li><b>Split a time where its mechanisms change, and make the parts add up</b>: searching, the approach and the time at a goal showed where the swarm's lead went; a first split that double-counted told the wrong story. <span class="tag">S13</span></li>
+          <li><b>Vary one thing, then look for what a fixed manoeuvre changes with it</b>: growing the buildings brought the walkers nearer one drone's street circle, which flattened its curve. <span class="tag">S13</span></li>
+          <li><b>Give a coverage pilot's "done" test a way out every condition can reach</b>, or one condition spends its time on a target it cannot finish. <span class="tag">S13</span></li>
         </ol>
       </section>
       <section>
@@ -438,6 +462,7 @@ tr:last-child td { border-bottom: 0; }
         <tr><td><b class="mono">S10</b> Ellipse Avoidance</td><td><code>docs/studies/S10_ellipse_avoidance.md</code></td><td><code>docs/swarm_ellipse/</code></td><td><code>citysim/swarmellipse.py</code></td><td><code>experiment_results/swarm_ellipse/</code></td></tr>
         <tr><td><b class="mono">S11</b> Wrap Hold</td><td><code>docs/studies/S11_wrap_hold.md</code></td><td><code>docs/swarm_wrap/</code></td><td><code>citysim/swarmwrap.py</code>; <code>SwarmPlaneController.cs</code></td><td><code>experiment_results/swarm_wrap/</code></td></tr>
         <tr><td><b class="mono">S12</b> Distributed Views</td><td><code>docs/studies/S12_distributed_views.md</code></td><td><code>docs/views_study/</code></td><td><code>citysim/views.py</code>, <code>views_human.py</code>, <code>views_results.py</code></td><td><code>experiment_results/views_study/</code></td></tr>
+        <tr><td><b class="mono">S13</b> Density Scaling</td><td><code>docs/studies/S13_density_scaling.md</code></td><td><code>docs/scaling_study/</code></td><td><code>citysim/scaling.py</code>, <code>scaling_stats.py</code>, <code>scaling_results.py</code></td><td><code>experiment_results/scaling_study/</code></td></tr>
         <tr><td><b>User trials</b> (<a href="https://claude.ai/artifact/8Vv3kXf2Y8Hdrub1STh2he" target="_blank" rel="noopener">index</a>)</td><td><code>docs/trials/README.md</code></td><td><code>docs/trials/internal_N.md</code></td><td><code>trials_report.py</code>, <code>analyse.py</code></td><td><code>experiment_results/trials/</code></td></tr>
       </tbody>
     </table></div>
@@ -448,7 +473,7 @@ tr:last-child td { border-bottom: 0; }
     <h2>Starting a new study</h2>
     <ol class="steps">
       <li>Read <code>docs/studies/lessons.md</code> and the entries of the studies it builds on; say which lessons apply and how each is handled.</li>
-      <li>Take the next ID (S13), copy the template in <code>docs/studies/README.md</code> to <code>docs/studies/S13_&lt;slug&gt;.md</code> and add it to the table there.</li>
+      <li>Take the next ID (S14), copy the template in <code>docs/studies/README.md</code> to <code>docs/studies/S14_&lt;slug&gt;.md</code> and add it to the table there.</li>
       <li>Keep the detailed manual in <code>docs/&lt;code_name&gt;/README.md</code> and outputs in <code>experiment_results/&lt;code_name&gt;/</code>.</li>
       <li>Give its page a Cities tab and a key to its codes: the cities drawn, and representative flights of every condition replayed (<code>citysim/playback.py</code>, <code>replay_view.js</code>; S4's page is the example). Choose the flights in the design.</li>
       <li>When it finishes, fill in its findings and refinements, add new lessons, and add its card here (source: <code>docs/studies/hub.html</code>).</li>

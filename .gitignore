@@ -139,3 +139,11 @@ experiment_results/swarm_ellipse/swarm_ellipse.html
 experiment_results/swarm_wrap/**/results.jsonl
 experiment_results/swarm_wrap/**/gate.jsonl
 experiment_results/swarm_wrap/swarm_wrap.html
+# S13 Density Scaling: raw per-session results on disk (about 39 MB: main, held, walk, start); calib and smoke, the rule,
+# results.json, the page data and the published page (the bare page and replay/) committed. The
+# full page is the bare page with replay/ inlined.
+experiment_results/scaling_study/main/runs.jsonl
+experiment_results/scaling_study/held/runs.jsonl
+experiment_results/scaling_study/walk/runs.jsonl
+experiment_results/scaling_study/start/runs.jsonl
+experiment_results/scaling_study/scaling_results.html
