@@ -332,6 +332,7 @@ def identify(T):
                          mode=mode, presses=len(pr), correct=int(r.session.get("nCorrect", 0) or 0),
                          goals=len(r.goals), false_alarms=int(r.session.get("falseAlarms", 0) or 0),
                          overrides=int(r.session.get("identifyOverrides", 0) or 0),
+                         inferred=int(r.session.get("inferredAnswers", 0) or 0),
                          out_of_zone=sum(1 for x in pr if x[2] == "out_of_zone"),
                          sight_to_press=float(s2p.median()) if len(s2p) else None))
     return rows
@@ -593,6 +594,12 @@ def flight_record(T, run, loss_rows):
             scored = {"false_alarm": "a false alarm", "out_of_zone": "outside every zone"}.get(outcome, outcome or "unscored")
             outcome, label = "correct", f"{A.hat_name(judged)} (scored {scored} at the time, judged correct afterwards)"
         presses.append(dict(t=round(tp, 2), x=round(float(x), 1), z=round(float(z), 1), outcome=outcome or "", label=label))
+    for g in run.goals:     # test.json inferredAnswers: no press reached the recorder, the moment is read off the flight
+        if g.get("identifySource") == "inferred":
+            presses.append(dict(t=round(float(g["decisionTimeSec"]), 2), x=round(float(g["centroidAtAnswerX"]), 1),
+                                z=round(float(g["centroidAtAnswerZ"]), 1), outcome="correct",
+                                label=f"{A.hat_name(g)} (no press recorded: the moment is inferred from the flight)"))
+    presses.sort(key=lambda p: p["t"])
     s = run.session
     start = None
     if run.start is not None:

@@ -1,19 +1,22 @@
 # internal_4 · The block-shaped patch city
 
-- **Dates:** 6, 10, 16, 18 and 19 November 2026
-- **Pilots:** ERKS, ALEX, SIMI, YEGO, ALXD
-- **City:** BlockShapedPatchCityWorld (SIMI, YEGO and ALXD: ScenicPatchCityWorld, the same city in a realistic look)
+- **Dates:** 6, 10, 16, 18, 19, 23 and 25 November 2026
+- **Pilots:** ERKS, ALEX, SIMI, YEGO, ALXD, ALXE
+- **City:** BlockShapedPatchCityWorld (SIMI, YEGO, ALXD, ALXE and ERKS's 360 sphere runs: ScenicPatchCityWorld, the same city in a realistic look)
 
 ## Summary
 
-Five pilots in the block-shaped patch city: 289 prism buildings that fill their blocks, on streets laid in turned
+Six pilots in the block-shaped patch city: 289 prism buildings that fill their blocks, on streets laid in turned
 patches so that no view runs straight across the city. ERKS (6 November) flew two single-drone runs, three swarm runs
 and a third single-drone run, and ALEX (10 November) two single-drone runs, then two swarm runs, both in
 BlockShapedPatchCityWorld. SIMI (16 November) flew two swarm runs, then the first two runs of a third condition, one
 drone whose 360 camera is shown on a sphere all round the pilot, in ScenicPatchCityWorld: the same city, colliders and
 swarm law with a realistic look. YEGO (18 November) flew two swarm runs, then two single-drone runs, also in
 ScenicPatchCityWorld: the first pilot to fly the swarm before the single drone. ALXD (19 November), a new pilot, flew two swarm
-runs in ScenicPatchCityWorld; their single-drone runs are still to come. Each run's three goals were drawn afresh
+runs in ScenicPatchCityWorld; their single-drone runs are still to come. ALXE (23 November), another new pilot, flew
+two single-drone runs there; the RC's identify button did not reach the recorder, so ALXE's answers are read off the
+flights. ERKS came back on 25 November and flew two runs on the 360 sphere in ScenicPatchCityWorld, at a lower
+sphere resolution than SIMI's. Each run's three goals were drawn afresh
 from the city's own buildings. Practice was not recorded, so every run here counts.
 
 ## Changes since internal_3
@@ -74,6 +77,13 @@ from the city's own buildings. Practice was not recorded, so every run here coun
   `identifyOverrides`). ERKS's fell to rules loosened on 6 November (the range, the look-back, the zone) as well as to the
   central 80% of the frame the hat had to be in; ALEX's, SIMI's and YEGO's to the central 80% alone, so after YEGO's
   runs the recorder accepts the hat anywhere in a shown feed. It refused none of ALXD's presses.
+- **ALXE's presses mostly did not reach the recorder:** the controller's MSDK app was still running, and only two of
+  ALXE's C2 presses arrived, both in the second run. The experimenter saw every hat found, so each of ALXE's six answers
+  is read off the flight (test.json `inferredAnswers`, each with the reasoning and the span it could lie in): the hat
+  close and in the feed, the drone stopping on it, then leaving the goal; the press is put 3 s before the drone flew
+  off, where the other pilots who stopped at a hat most often pressed. For a run's last goal, whose answer ended the
+  session, it is put where the drone stopped on the hat, a few seconds before the session was quit. So ALXE's task times
+  are good to a few seconds, and the split between time at a goal and between goals is less certain (Data notes).
 - **YEGO pressed two or three times per hat** in the first swarm run: the recorder drops a press within 1 s of the last,
   so only the first press of each burst was scored, and the repeats are in the event log as ignored.
 - **The wrap rule:** for ALEX, SIMI, YEGO and ALXD the swarm kept its full spread while a building was inside the formation
@@ -99,9 +109,17 @@ from the city's own buildings. Practice was not recorded, so every run here coun
   it. So losses after it are not comparable with losses before, and its swarm runs may be a touch slower; each run's
   `_swarm.json` says which (`neighbourShield`). A single drone has no neighbours, so the single-drone and 360 sphere
   runs are unaffected.
-- **A third condition, the 360 sphere, flown by SIMI only:** one drone's 360 camera drawn on a sphere round the pilot, with
-  no feed screens and no cockpit room (`b563e408`, `65b7481c`); the rig follows the drone's heading, smoothed between
-  physics steps (`b600544b`). SIMI flew no single-drone run, so SIMI appears only in the swarm ÷ 360 sphere comparison.
+- **A third condition, the 360 sphere, flown by SIMI and ERKS:** one drone's 360 camera drawn on a sphere round the
+  pilot, with no feed screens and no cockpit room (`b563e408`, `65b7481c`); the rig follows the drone's heading,
+  smoothed between physics steps (`b600544b`). SIMI flew no single-drone run, so SIMI appears only in the swarm ÷ 360
+  sphere comparison.
+- **The sphere's resolution differs between its two pilots:** SIMI's sphere showed the 2048 px cube itself (18 to 22
+  pixels per degree of the world at the eye, about the headset's limit), unshaded. ERKS's (25 November) showed the
+  `MatchedToFeeds` preset, a 4096 px cube resampled into a 6016 × 3008 stream (16.7 px per degree, what a feed screen
+  delivers to the eye), shaded as the feeds are (`f181ffe8`), so SIMI's sphere was the sharper. The two are pooled as
+  one condition for now, and SIMI's runs may be taken out later for that reason. ERKS flew the swarm in
+  BlockShapedPatchCityWorld on 6 November and the sphere in ScenicPatchCityWorld nineteen days later, so ERKS's swarm ÷
+  sphere ratio also spans two looks of the city and nineteen days, with the sphere flown last.
 - **Practice:** ALEX practised in PracticeBlockWorld, SIMI in its scenic copy, ScenicPracticeBlockWorld (`e1164cc5`),
   with the start line behind the hat walkers (`965a1fda`). Practice scenes have no recorder, so no practice is in the data.
 
@@ -109,15 +127,15 @@ from the city's own buildings. Practice was not recorded, so every run here coun
 
 | | internal_3 | internal_4 |
 |---|---|---|
-| City | DiamondCityWorld: tile blocks and four diamond parks | BlockShapedPatchCityWorld: 289 prism buildings (SIMI, YEGO, ALXD: the same city in ScenicPatchCityWorld's realistic look) |
-| Conditions | swarm, single drone | swarm, single drone; SIMI: swarm and the 360 sphere; ALXD: swarm so far (single drone to come) |
+| City | DiamondCityWorld: tile blocks and four diamond parks | BlockShapedPatchCityWorld: 289 prism buildings (SIMI, YEGO, ALXD, ALXE and ERKS's sphere runs: the same city in ScenicPatchCityWorld's realistic look) |
+| Conditions | swarm, single drone | swarm, single drone; SIMI: swarm and the 360 sphere; ERKS: also the 360 sphere; ALXD: swarm so far (single drone to come); ALXE: single drone |
 | Goals | three tiles, each a patch of nine buildings | three buildings with their rings, drawn each Play |
 | Spread | the dial, d_ref 0.4 to 1.6 | d_ref 2.0, narrowed to 0.85 of it in the streets |
 | Avoidance | a circle round each building's bounds | an ellipse round each building's footprint |
 | Screens | feeds 1280×720 at scale 1, and the StabStitch panorama | feeds 1920×1080 at scale 1.3, no panorama |
 | Yaw stick | 90 °/s with the swarm, 75 °/s with one drone | 40 °/s with expo, both |
 | Behind the screens | black | a room-fixed grid floor and ceiling |
-| Answers | an RC press, its outcome not keyed | an RC press, scored on the spot |
+| Answers | an RC press, its outcome not keyed | an RC press, scored on the spot (ALXE: read off the flight, the presses not recorded) |
 | Task clock | from Play (here, from the start line, derived) | from the start line |
 
 ## Notable
@@ -188,7 +206,7 @@ instead of flying into it. It does nothing for a straggler pulled through a faca
 Against one drone with an ordinary camera, all three pilots who flew both finished sooner with the swarm, ERKS only
 just: it found each goal's hat in about a third of the time once there, which more than paid for slower travel between
 goals. YEGO flew the swarm first and was still quicker with it, so practice no longer explains the lead away. Against one
-drone with a 360 camera, which only SIMI flew, the swarm was slower at both.
+drone with a 360 camera, which SIMI and ERKS flew, the swarm was slower for both pilots.
 
 At the goals the swarm took between a quarter and a half of the single drone's time for every pilot, which is what ten
 cameras looking round a ring of buildings at once should buy. Between goals it took longer for every pilot, the
@@ -199,18 +217,28 @@ this a direction worth testing, not a result.
 
 The 360 sphere was added to pull apart two things the swarm gives at once: a view all round, and many points of view. The
 sphere has the first without the second, and without the formation's price between goals. In SIMI's runs it took about
-three fifths of the swarm's time at the goals and half its time between them. Three things keep that from being a
-result. It is one pilot with two runs each, flown swarm first, so practice favours the sphere. SIMI's second swarm run
-lost six drones before its first goal and searched the rest of the city with four; it is kept in, but without it the
-sphere's share rises to about four fifths at the goals and three quarters between them (Data notes). And SIMI flew the scenic city, so
-these times compare with YEGO's but not with ERKS's or ALEX's. What the sphere needs next is pilots who fly it first,
-and the single drone as well.
+three fifths of the swarm's time at the goals and half its time between them. ERKS, the first pilot to fly all three
+conditions, finished sooner on the sphere than with either the swarm or the single drone, and the sphere's lead was at
+the goals, where it took about half the swarm's time; between goals the two were close. Several things keep this from
+being a result. It is two pilots, and both flew the sphere last: ERKS nineteen days after the other conditions, in the
+scenic city where hats stand out more, with practice in between. SIMI's second swarm run lost six drones before its
+first goal and searched the rest of the city with four; without it SIMI's sphere share rises to about four fifths at
+the goals and three quarters between them (Data notes). And the two flew different spheres: SIMI's sharper, so the
+two may yet be separated (Within the series). What the sphere needs next is pilots who fly it first, in the same city
+as their other conditions.
 
 ALXD flew only the swarm, twice, and took longer with it than any other pilot: about three times the other swarm runs'
 time, most of it between goals. The cruise speed was normal, but each route between goals was about four times the
 straight line, and in the first run the formation went back to a goal already answered. That is finding the way, not
 the formation's price, and with no single-drone run yet it cannot be set against anything. ALXD's runs enter neither
 comparison until the single-drone runs are flown.
+
+ALXE, another new pilot, flew only the single drone, twice, and took longer with it than any other pilot, most of it
+at the goals. The time there went on long still hovers: several times the drone sat for close to a minute with the hat
+out of view, or at the edge of the frame 60 to 90 m off, before flying in to it. In the second run the cap took most
+of that, with two such waits after the drone had already circled it close. Flying one drone, ALXE searched a goal's
+ring much as ALXD did with the swarm between goals: slowly, with long pauses. ALXE flew no swarm run, so these runs
+enter no comparison either.
 
 The swarm's drone losses are this series' other finding (Why the swarm lost drones, under Other results): all four
 pairs came from the stick shield braking one drone at a facade while its partner flew on into it. The pilots who lost
@@ -252,3 +280,20 @@ ALXD's single loss was the other route to a facade: a straggler pulled through i
   run yet; those runs are to come.
 - In ALXD's first swarm run the pilot pressed again at the cowboy hat's goal nearly nine minutes after answering it; the
   recorder logged it as a repeat, which costs nothing.
+- ALXE's second single-drone run was recorded as t1 and is relabelled t2 (its session file says so). Two false starts
+  before the first run, 0 and 2 s long with the 360 sphere display still selected, are archived.
+- ALXE's answers are inferred from the flights (Within the series), and the experimenter confirmed all three hats in
+  both runs. Each run's total ends where the drone stopped on its last hat, 5 s and 2 s before the session was quit, so
+  the totals are good to a few seconds. Where each goal's time ends is less sure in three places: the first run's cap
+  may have been recognised from 55 m, when the drone stopped dead with it in view, 12 s before the moment taken; the
+  second run's cowboy hat may have been recognised as the drone flew past it, about half a minute before; and the second
+  run's cap is the hardest. The drone circled it at 15 to 29 m, and one C2 press did reach the recorder 41 s later,
+  while the drone waited at the edge of the goal's zone with the cap out of view, so it was scored a false alarm. The
+  drone then stayed in the zone for nearly three minutes, flew back, centred the cap at 24 to 30 m and left the goal.
+  The experimenter took the return as the answer; the earlier press stays a false alarm. Taking the press instead would
+  move about two and a half minutes from that goal to the way to the next, and leave the total unchanged.
+- One other press reached the recorder in ALXE's second run, 2.5 s after the start line, outside every goal's zone; it
+  answers nothing.
+- ERKS flew three 360 sphere runs on 25 November; the second was quit after two goals and is archived
+  (`ERKS_t2_SingleSphere_20261125_160456`), so the third, already recorded as t2, is ERKS's second sphere run. Practice
+  was not recorded, so both remaining runs count. The recorder scored every press in them correct.

@@ -610,12 +610,12 @@ const CARD = {
       if (!xs.length) return "";
       const sum = k => xs.reduce((a, x) => a + (x[k] || 0), 0), s2p = median(xs.map(x => x.sight_to_press));
       const keyed = !xs.every(x => /not keyed|none recorded/.test(x.mode));
-      return `<tr><td class="l"><span class="dot" style="background:${kCol(c)}"></span>${esc(p)} · ${CONDS[c]}</td><td>${xs.length}</td><td>${keyed ? `${sum("correct")} / ${sum("goals")}` : "not keyed"}</td><td>${sum("presses")}</td><td>${sum("false_alarms")}</td><td>${sum("overrides")}</td><td>${secs(s2p)}</td></tr>`;
+      return `<tr><td class="l"><span class="dot" style="background:${kCol(c)}"></span>${esc(p)} · ${CONDS[c]}</td><td>${xs.length}</td><td>${keyed ? `${sum("correct")} / ${sum("goals")}` : "not keyed"}</td><td>${sum("presses")}</td><td>${sum("false_alarms")}</td><td>${sum("overrides")}</td><td>${sum("inferred")}</td><td>${secs(s2p)}</td></tr>`;
     })).join("");
     return `<h3>${esc(capTitle("identify", "Identification"))}</h3>
       <p class="small">How answers were given: <b>${esc(modes.join("; ") || "–")}</b>.</p>
-      <div class="tablewrap"><table class="dt"><thead><tr><th class="l"></th><th>runs</th><th>correct</th><th>presses</th><th>false al.</th><th>overrides</th><th>seen → press</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="small muted">Counted runs only. "Seen → press" is the median time from the hat's first sight on a shown feed to the press. "Overrides" are presses the recorder's scoring refused and the experimenter judged correct (test.json); they count as correct.</p>${cap("identify")}`;
+      <div class="tablewrap"><table class="dt"><thead><tr><th class="l"></th><th>runs</th><th>correct</th><th>presses</th><th>false al.</th><th>overrides</th><th>inferred</th><th>seen → press</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="small muted">Counted runs only. "Seen → press" is the median time from the hat's first sight on a shown feed to the press. "Overrides" are presses the recorder's scoring refused and the experimenter judged correct (test.json); they count as correct. "Inferred" are answers with no press recorded (the RC's button did not reach the recorder), read off the flight: the hat close and in view, the drone stopping on it, then leaving; they count as correct.</p>${cap("identify")}`;
   },
   smoothness() {
     const sm = ST.smooth || {};

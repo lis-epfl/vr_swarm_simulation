@@ -322,7 +322,48 @@ def load_test(root, test):
         if len(group) > 1:
             warn(f"{pid} t{trial} has {len(group)} runs ({', '.join(group)}); all are analysed")
     apply_identify_overrides(runs, manifest.get("identifyOverrides", []))
+    apply_inferred_answers(runs, manifest.get("inferredAnswers", []))
     return folder, manifest, runs
+
+
+def apply_inferred_answers(runs, entries):
+    """test.json "inferredAnswers": goals the pilot identified with no press recorded (the RC's C2 did not reach the
+    recorder), as [{"run", "t", "goal", "why", "window": [earliest, latest]}] -- the moment inferred from the flight
+    (the hat in the feed, close; the drone stopping on it and then leaving the goal), and the span it could lie in.
+    Applied like an identify override: the goal is answered correct at t (identifySource "inferred"), and nCorrect and
+    totalTaskTime are recomputed. The run files stay as recorded."""
+    by_stem = {r.stem: r for r in runs}
+    for e in entries:
+        r = by_stem.get(e["run"])
+        if r is None:
+            warn(f"{MANIFEST}: inferred answer for {e['run']}, which is not in the test")
+            continue
+        g = next((g for g in r.goals if g.get("goalIndex") == int(e["goal"])), None)
+        if g is None:
+            raise SystemExit(f"{MANIFEST}: {e['run']} has no goal {e['goal']}")
+        if g.get("answered") and answer_time(g) is not None:
+            raise SystemExit(f"{MANIFEST}: {e['run']} goal {e['goal']} is already answered at {answer_time(g):.1f} s")
+        t = float(e["t"])
+        i = min(np.searchsorted(r.ct, t), len(r.ct) - 1)
+        centroid = np.array([r.cx[i], r.cy[i], r.cz[i]])
+        walker_dist = -1.0
+        w = r.walkers[r.walkers.goalIndex == g["goalIndex"]] if r.walkers is not None else None
+        if w is not None and len(w):
+            k = int(np.argmin(np.abs(w.t.to_numpy() - t)))
+            walker_dist = float(np.linalg.norm(w[["specialX", "specialY", "specialZ"]].to_numpy()[k] - centroid))
+        g.update(answered=True, outcome="correct", identifySource="inferred", decisionTimeSec=t,
+                 swarmToWalkerDist=walker_dist, centroidAtAnswerX=centroid[0], centroidAtAnswerY=centroid[1],
+                 centroidAtAnswerZ=centroid[2], scoredAs="inferred", overrideWhy=e.get("why", ""),
+                 inferredWindow=e.get("window"))
+        r.session["nCorrect"] = sum(x.get("outcome") == "correct" for x in r.goals)
+        last = max([float(x["decisionTimeSec"]) for x in r.goals if x.get("answered") and
+                    float(x.get("decisionTimeSec", -1.0)) >= 0], default=0.0)
+        r.session["totalTaskTime"] = max(float(r.session.get("totalTaskTime", 0.0) or 0.0), last)
+        if float(r.session.get("startLineSec", -1.0)) >= 0:
+            r.session["taskTimeFromStartLine"] = r.session["totalTaskTime"] - float(r.session["startLineSec"])
+        r.session["inferredAnswers"] = r.session.get("inferredAnswers", 0) + 1
+        print(f"[info] {r.stem}: goal {g['goalIndex']} ({hat_name(g)}) answered at {t:.1f} s, inferred from the "
+              f"flight (no press recorded) -- {e.get('why', '')}")
 
 
 def apply_identify_overrides(runs, overrides):
@@ -2373,7 +2414,8 @@ def build_tables(runs, res):
                    nCorrect=r.session.get("nCorrect"), goalsReached=len(res["legs"][r.stem]))
         if "identifyMode" in r.session:     # runs from 2026-10-12 on
             row.update(identifyMode=r.session["identifyMode"], falseAlarms=r.session.get("falseAlarms", 0),
-                       identifyOverrides=r.session.get("identifyOverrides", 0), layout=r.layout_id)
+                       identifyOverrides=r.session.get("identifyOverrides", 0),
+                       inferredAnswers=r.session.get("inferredAnswers", 0), layout=r.layout_id)
         if "gitCommit" in r.session:        # runs from 2026-11-03 on
             row.update(gitCommit=r.session["gitCommit"][:8], gitDirty=r.session.get("gitDirty"))
         row.update(res["task"][r.stem])
