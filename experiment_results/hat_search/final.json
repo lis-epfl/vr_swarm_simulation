@@ -1,0 +1,122 @@
+{
+ "single": {
+  "main_winner": "inner_side",
+  "final": "inner_side@stick=1.0",
+  "refine": [
+   {
+    "strat": "inner_side@stick=1.0",
+    "mean": 70.88,
+    "ratio": {
+     "r": 0.9475,
+     "lo": 0.9009,
+     "hi": 0.996,
+     "n": 350,
+     "sites": 175
+    }
+   },
+   {
+    "strat": "inner_side@pitch=-18.0",
+    "mean": 73.88,
+    "ratio": {
+     "r": 0.9877,
+     "lo": 0.9845,
+     "hi": 0.9907,
+     "n": 350,
+     "sites": 175
+    }
+   },
+   {
+    "strat": "inner_side@pitch=-2.0",
+    "mean": 92.35,
+    "ratio": {
+     "r": 1.2344,
+     "lo": 1.1926,
+     "hi": 1.2786,
+     "n": 350,
+     "sites": 175
+    }
+   },
+   {
+    "strat": "inner_side@stick=0.51",
+    "mean": 102.59,
+    "ratio": {
+     "r": 1.3714,
+     "lo": 1.2238,
+     "hi": 1.5405,
+     "n": 350,
+     "sites": 175
+    }
+   }
+  ],
+  "refine_base_mean": 74.81
+ },
+ "sphere": {
+  "main_winner": "inner_side",
+  "final": "inner_side@stick=1.0",
+  "refine": [
+   {
+    "strat": "inner_side@stick=1.0",
+    "mean": 58.99,
+    "ratio": {
+     "r": 0.9045,
+     "lo": 0.8569,
+     "hi": 0.9497,
+     "n": 350,
+     "sites": 175
+    }
+   },
+   {
+    "strat": "inner_side@head=traces",
+    "mean": 87.71,
+    "ratio": {
+     "r": 1.3448,
+     "lo": 1.2658,
+     "hi": 1.4336,
+     "n": 350,
+     "sites": 175
+    }
+   },
+   {
+    "strat": "inner_side@stick=0.51",
+    "mean": 96.6,
+    "ratio": {
+     "r": 1.4811,
+     "lo": 1.3137,
+     "hi": 1.6601,
+     "n": 350,
+     "sites": 175
+    }
+   }
+  ],
+  "refine_base_mean": 65.22
+ },
+ "swarm": {
+  "main_winner": "wrap_spin20",
+  "final": "wrap_spin20",
+  "refine": [
+   {
+    "strat": "wrap_spin20@view=pan",
+    "mean": 54.34,
+    "ratio": {
+     "r": 1.3581,
+     "lo": 1.2672,
+     "hi": 1.4549,
+     "n": 350,
+     "sites": 175
+    }
+   },
+   {
+    "strat": "wrap_spin20@view=still",
+    "mean": 88.33,
+    "ratio": {
+     "r": 2.2076,
+     "lo": 1.9687,
+     "hi": 2.452,
+     "n": 350,
+     "sites": 175
+    }
+   }
+  ],
+  "refine_base_mean": 40.01
+ }
+}

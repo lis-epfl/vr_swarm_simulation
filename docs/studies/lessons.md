@@ -3,7 +3,7 @@
 Refinements the studies identified, for whoever designs the next one. Each says what went wrong or what to watch,
 what to do instead, and the study it came from (S1 Goal Visibility, S2 Hidden Goal Search, S3 City Roaming, S4 Split
 and Surround, S5 Block-Shaped Surround, S6 Patch City Tuning, S7 Building Flow, S8 Footprint Avoidance, S9 Street
-Spread, S10 Ellipse Avoidance, S11 Wrap Hold, S12 Distributed Views, S13 Density Scaling). Add new ones with the study's ID; mark one **Applied** once the code does it by
+Spread, S10 Ellipse Avoidance, S11 Wrap Hold, S12 Distributed Views, S13 Density Scaling, S14 Hat Search Strategies). Add new ones with the study's ID; mark one **Applied** once the code does it by
 default.
 
 ## Measures
@@ -153,6 +153,13 @@ default.
     0.01), and 7 came before the flight had wrapped any building, where the two rows fly the same law. The twins lost
     8 against 6 on the same starts and the replica 45 against 45 over 30 h a row: run-to-run divergence. Log the rule's
     own state with every loss (`swarmwrap_bench losses`) and report where each fell. (S11; S9's phases, lesson 47)
+64. **Where the flight does not depend on the outcome's threshold, integrate over the threshold instead of drawing
+    it.** A pilot does not react to the hat until it is recognised, so S14 flew each trial on past its likely press and
+    took the exact expectation over the recognition threshold, `E[T] = 1 s + ∫ exp(-Λ(t)) dt`, from the flight's
+    integrated hazard. That removes the threshold's noise from every comparison: 175 goal sites × 4 draws separated
+    strategies 5% apart, and the paired altitude variants to within 1% (0.99, 0.989-0.995). Every hazard variant is a
+    second integral over the same flight. It is only valid while nothing the pilot does depends on the threshold; S12
+    and S13 drew it because their pilots move on to the next goal at the press. (S14)
 
 ## Running studies on this machine
 
@@ -357,6 +364,19 @@ default.
     noticing curve's steepness moved the likelihood by under 0.3 from k 1 to 20, and the free fit wandered between a
     step and a power law as other settings changed. Fixing k at 8 (a near-step) and varying the half-rate distance
     (200 and 400 m) moved swarm ÷ 360 drone by under 0.05. (S12)
+65. **When recognition falls steeply with distance, showing the target sooner or covering more of the scene is not
+    finding it sooner.** In S14 one drone's camera pointed ahead put the hat on screen at 19 s and the camera turned onto
+    the ring buildings across the street at 34 s, yet the second found it in 77 s against 98: the hat is recognised at
+    half rate by 26 m, and looking down a street shows it too far away. The vantage points that watch the most ring
+    buildings (two all-round points cover a goal's ring at 163 of 175 goals) lost to plain laps of the inner streets by
+    ×1.45. Score a view by the hazard it accumulates, not by first sight or by what it covers, and fly the laps before
+    trusting a viewpoint. (S14)
+66. **When the hat is shown long before it is seen, the lever is the pilot's attention, and only the variant that
+    removes it shows that.** Every swarm wrap in S14 put the hat on a shown screen within 12-16 s and found it in 21 s
+    with perfect attention, but took 40-54 s through the recorded head traces; the only thing that separated the wrap
+    variants was how the screens were turned past the pilot's head (still 109 s, panned 54 s, turning at 20 deg/s 40
+    s). Report the perfect-attention variant beside the primary to see which limit binds, and when it is attention,
+    look for strategies that move the picture rather than the drones. (S14)
 
 ## Reporting
 

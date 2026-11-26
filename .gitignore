@@ -147,3 +147,11 @@ experiment_results/scaling_study/held/runs.jsonl
 experiment_results/scaling_study/walk/runs.jsonl
 experiment_results/scaling_study/start/runs.jsonl
 experiment_results/scaling_study/scaling_results.html
+# S14 Hat Search Strategies: the stages' raw trials on disk (about 56 MB: screen, main, refine, extra, post) and the
+# vantage atlas (11 MB, a cache `hatsearch atlas` rebuilds); smoke, the rule, sites, shortlist, refine/final picks,
+# results.json, the page data and the published page (the bare page and replay/) committed. The full page is the bare
+# page with replay/ inlined.
+experiment_results/hat_search/*/runs.jsonl
+!experiment_results/hat_search/smoke/runs.jsonl
+experiment_results/hat_search/atlas/
+experiment_results/hat_search/hatsearch_results.html

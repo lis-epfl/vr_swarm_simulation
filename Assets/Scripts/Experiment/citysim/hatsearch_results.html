@@ -1,0 +1,488 @@
+<title>S14 Hat Search Strategies</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* The study pages' family: S4's page's styles, inlined at build (hatsearch_results via split_report.html), then S14's
+   additions. Layout: the answer first (each system's best way against how it was flown before), the detail behind
+   tabs. Data colour: one hue per system (one drone, the 360 drone, the swarm); within a system the chosen strategy is
+   filled, the baseline (S13's circle / wrap) an open square, internal_4's own way an open triangle. */
+/*__S4_STYLE__*/
+:root {
+  --k-single: #e87ba4; --k-sphere: #1baf7a; --k-swarm: #2a78d6;
+  --strip: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --k-single: #d55181; --k-sphere: #199e70; --k-swarm: #3987e5; }
+}
+:root[data-theme="dark"] { --k-single: #d55181; --k-sphere: #199e70; --k-swarm: #3987e5; }
+table.dt td.l, table.dt th.l { text-align: left; white-space: normal; min-width: 150px; font-family: var(--font-body); }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px 22px; }
+.trio > div { min-width: 0; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px 22px; }
+.pair > div { min-width: 0; }
+.vtag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: 0.8rem; white-space: nowrap; }
+.vtag.faster { background: var(--good-bg); color: var(--good); }
+.vtag.slower { background: var(--bad-bg); color: var(--bad); }
+.vtag.equivalent { background: var(--chip); color: var(--ink); }
+.vtag.undecided { background: var(--warn-bg); color: var(--warn); }
+.keyline { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.88rem; color: var(--ink-2); margin-top: 10px; }
+.keyline .sw { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: 4px; margin-right: 6px; border-radius: 2px; }
+/* the interval charts: one row per strategy, the label beside its strip (stacked on a phone) */
+.ic { display: grid; gap: 2px; }
+.ic .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 4px 14px; align-items: center; padding: 3px 0; border-radius: 6px; }
+.ic .row:hover, .ic .row:focus-within { background: var(--strip); }
+.ic .lab { font-size: 0.86rem; line-height: 1.3; min-width: 0; }
+.ic .lab .code { font-family: var(--font-mono); font-size: 0.74rem; color: var(--ink-2); margin-left: 4px; }
+.ic .lab .val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 0.8rem; margin-left: 6px; white-space: nowrap; }
+.ic .strip { position: relative; height: 22px; }
+.ic .strip .g { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+.ic .strip .ref { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 1.5px dashed var(--ink-2); }
+.ic .strip .ci { position: absolute; top: 10px; height: 2px; border-radius: 2px; }
+.ic .strip .dot { position: absolute; top: 5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid; box-sizing: border-box; }
+.ic .strip .dot.base { border-radius: 2px; }
+.ic .strip .dot.people { border-radius: 0; width: 0; height: 0; border-width: 0 7px 12px 7px; border-color: transparent; margin-left: -7px; }
+.ic .axis { position: relative; height: 22px; font: 500 11px var(--font-mono); color: var(--ink-2); }
+.ic .axis span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
+.ic .axrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 4px 14px; }
+.ic .axrow .xl { grid-column: 2; font-size: 0.8rem; color: var(--ink-2); text-align: center; }
+.ic .band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--good) 12%, transparent); }
+@media (max-width: 560px) {
+  .ic .row, .ic .axrow { grid-template-columns: minmax(0, 1fr); }
+  .ic .axrow > div:first-child { display: none; }
+  .ic .axrow .xl { grid-column: 1; }
+}
+.lc text { fill: var(--ink-2); font: 500 11px var(--font-mono); font-variant-numeric: tabular-nums; }
+.lc text.axl { font: 500 12px var(--font-body); fill: var(--ink-2); }
+.lc text.lab { font: 600 12px var(--font-body); }
+.lc .gridl { stroke: var(--grid); }
+.lc .hit { fill: transparent; cursor: crosshair; }
+.legend-l { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.84rem; color: var(--ink-2); margin: 6px 0 2px; }
+.legend-l .sw { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: 4px; margin-right: 6px; }
+.legend-l .sw.dash { border-top-style: dashed; }
+.legend-l .sw.dot { border-top-style: dotted; }
+.mk { display: inline-block; width: 11px; height: 11px; border: 2px solid var(--ink-2); vertical-align: -1px; margin-right: 6px; box-sizing: border-box; }
+.mk.final { border-radius: 50%; background: var(--ink-2); }
+.mk.base { border-radius: 2px; }
+.mk.people { width: 0; height: 0; border-width: 0 6px 11px 6px; border-color: transparent transparent var(--ink-2) transparent; }
+.mapframe { position: relative; }
+.mapframe canvas { width: 100%; display: block; border-radius: var(--r); }
+.gl { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.84rem; color: var(--ink-2); margin-top: 8px; }
+.gl i { display: inline-block; width: 16px; height: 10px; vertical-align: -1px; margin-right: 6px; border-radius: 2px; }
+.sitebar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; font-size: 0.9rem; }
+.sitebar select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.caveat { margin: 14px 0 4px; padding: 12px 16px; border-radius: 10px; background: var(--warn-bg); border-left: 4px solid var(--warn); color: var(--ink); max-width: 86ch; line-height: 1.5; }
+.caveat b { color: var(--warn); }
+.takeaways { display: grid; gap: 10px; margin: 0; padding-left: 1.2rem; max-width: 88ch; }
+.subhead { margin: 18px 0 6px; font-size: 1rem; }
+.stack { display: grid; gap: 4px; }
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <a class="back" href="https://claude.ai/artifact/R9BnwiqixJBNjbXkeqzJLg" target="_blank" rel="noopener">← Swarm Study Index</a>
+      <p class="eyebrow">Study S14 · Hat Search Strategies · for the human trials</p>
+      <h1>Once a goal is found, how should each system search it for the hat?</h1>
+      <p class="lead">At every goal of the trials the pilot knows which building is the goal: the one nobody walks round, inside a ring of buildings whose pedestrians walk round them, one of them in a hat.
+        S14 asks which way of searching that goal finds the hat soonest, for one drone with the trials' camera, one drone with a 360 camera as sharp as the feeds, and the swarm, and whether that beats the way each was flown before.</p>
+      <p class="lead">Only the goal is simulated: every one of the 175 goals the trial city can draw, the pilot arriving at the edge of its zone from a random street, the hat on a random walker of a random ring building.
+        The clock runs from the zone's edge to the press. How far away a hat is recognised is internal_4's fit (S12); the swarm flies the 2-D replica of today's law.</p>
+      <div class="keyline" id="keyline"></div>
+    </div>
+    <div class="answer-box" id="answer-box"></div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Sections" id="tabs"></nav>
+  <main id="main"></main>
+</div>
+
+<!--__RV_INLINE__-->
+<script>/*__REPLAY_VIEW__*/</script>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+try { const el = document.getElementById("rv-inline"); if (el) window.RV_INLINE = JSON.parse(el.textContent); } catch (e) { /* none */ }
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const ok = x => x !== null && x !== undefined && !Number.isNaN(x);
+const fmt = (x, nd = 2) => ok(x) ? Number(x).toFixed(nd) : "–";
+const pc = (x, nd = 0) => ok(x) ? `${(100 * x).toFixed(nd)}%` : "–";
+const CONDS = D.conds.map(c => c.key), COND = Object.fromEntries(D.conds.map(c => [c.key, c]));
+const COL = c => `var(--k-${c})`;
+const ST = D.stages || {}, MAIN = ST.main, SCREEN = ST.screen, REFINE = ST.refine;
+const NM = (c, s) => (D.names[c] && D.names[c][s]) ? D.names[c][s].name : s;
+const row = (S, c, s) => S && S.table ? S.table[`${c}|${s}`] : null;
+const finalOf = c => D.final && D.final[c] ? D.final[c].final : (MAIN ? MAIN.cmp.best[c] : (SCREEN ? SCREEN.cmp.best[c] : null));
+const winnerOf = c => D.final && D.final[c] ? D.final[c].main_winner : (MAIN ? MAIN.cmp.best[c] : (SCREEN ? SCREEN.cmp.best[c] : null));
+const VLAB = {"faster": "faster", "slower": "slower", "not separated": "not separated", "equivalent within 10%": "within 10%",
+  "faster (within 10%)": "faster, by under 10%", "slower (within 10%)": "slower, by under 10%"};
+const vcls = v => !v ? "" : v.startsWith("faster") ? "faster" : v.startsWith("slower") ? "slower" : v.startsWith("equivalent") ? "equivalent" : "undecided";
+const vtag = v => v ? `<span class="vtag ${vcls(v)}">${esc(VLAB[v] || v)}</span>` : "";
+const ratio = x => x ? `${fmt(x.r)} <span class="muted">(${fmt(x.lo)}–${fmt(x.hi)})</span>` : "–";
+
+// ---------------------------------------------------------------- tooltip
+const TIP = document.createElement("div");
+TIP.className = "tip"; TIP.hidden = true; TIP.setAttribute("role", "status");
+document.body.appendChild(TIP);
+function tipShow(x, y, title, rows) {
+  TIP.replaceChildren();
+  const t = document.createElement("div"); t.className = "t"; t.textContent = title; TIP.appendChild(t);
+  for (const [col, val, lab] of rows) {
+    const r = document.createElement("div"); r.className = "tr";
+    const k = document.createElement("span"); k.className = "k"; k.style.borderColor = col;
+    const b = document.createElement("b"); b.textContent = val;
+    const l = document.createElement("span"); l.textContent = lab;
+    r.append(k, b, l); TIP.appendChild(r);
+  }
+  TIP.hidden = false;
+  const pad = 14, w = TIP.offsetWidth, h = TIP.offsetHeight;
+  let px = x + pad, py = y + pad;
+  if (px + w > innerWidth - 8) px = x - w - pad;
+  if (py + h > innerHeight - 8) py = y - h - pad;
+  TIP.style.left = Math.max(8, px) + "px"; TIP.style.top = Math.max(8, py) + "px";
+}
+function tipHide() { TIP.hidden = true; }
+const cw = (el, lo = 300, hi = 1040) => Math.max(lo, Math.min(hi, Math.round(el.clientWidth || 720)));
+function observe(el, draw) {
+  let w = 0;
+  new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && Math.abs(n - w) > 24) { w = n; requestAnimationFrame(draw); } }).observe(el);
+}
+function niceTicks(a, b, n = 6) {
+  const span = b - a, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const st = [1, 2, 2.5, 5, 10].map(s => s * p).find(s => span / s <= n) || p * 10;
+  const out = []; for (let t = Math.ceil(a / st) * st; t <= b + 1e-9; t += st) out.push(+t.toFixed(6));
+  return out;
+}
+function table(head, rows, o = {}) {
+  const l = o.left || [0];
+  return `<div class="tablewrap"><table class="dt"><thead><tr>${head.map((h, i) => `<th class="${l.includes(i) ? "l" : ""}">${h}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${l.includes(i) ? "l" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+
+/* An interval chart: rows [{label, code, est, lo, hi, col, mark, note}], one strip each on a shared axis.
+   o: {x0, x1, xl, ref (a dashed line), unit, log, band [a, b]} */
+function intervalChart(el, rows, o = {}) {
+  const vals = rows.flatMap(r => [r.lo, r.hi, r.est]).filter(ok);
+  let x0 = o.x0 ?? 0, x1 = o.x1 ?? Math.max(...vals) * 1.05;
+  if (o.log) { x0 = o.x0 ?? Math.min(...vals) * 0.95; x1 = o.x1 ?? Math.max(...vals) * 1.05; }
+  const X = v => o.log ? 100 * (Math.log(v) - Math.log(x0)) / (Math.log(x1) - Math.log(x0)) : 100 * (v - x0) / (x1 - x0);
+  const ticks = o.ticks || (o.log ? [0.25, 0.33, 0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 3, 4].filter(t => t >= x0 && t <= x1) : niceTicks(x0, x1, 6));
+  const clip = v => Math.max(0, Math.min(100, X(v)));
+  const grid = ticks.map(t => `<div class="g" style="left:${X(t)}%"></div>`).join("")
+    + (o.band ? `<div class="band" style="left:${clip(o.band[0])}%;width:${clip(o.band[1]) - clip(o.band[0])}%"></div>` : "")
+    + (ok(o.ref) ? `<div class="ref" style="left:${X(o.ref)}%"></div>` : "");
+  const unit = o.unit ? ` ${o.unit}` : "";
+  el.innerHTML = `<div class="ic" role="list">${rows.map(r => {
+    const m = r.mark || "final";
+    const dotStyle = m === "people" ? `border-bottom-color:${r.col}` : (m === "final" ? `border-color:${r.col};background:${r.col}` : `border-color:${r.col};background:var(--panel)`);
+    return `<div class="row" role="listitem" tabindex="0" aria-label="${esc(r.label)}: ${fmt(r.est, o.nd ?? 1)}${unit}">
+      <div class="lab">${esc(r.label)}${r.code ? `<span class="code">${esc(r.code)}</span>` : ""}<span class="val">${fmt(r.est, o.nd ?? 1)}${unit}${ok(r.lo) ? ` (${fmt(r.lo, o.nd ?? 1)}–${fmt(r.hi, o.nd ?? 1)})` : ""}</span>${r.note ? ` <span class="muted small">${r.note}</span>` : ""}</div>
+      <div class="strip">${grid}${ok(r.lo) ? `<div class="ci" style="left:${clip(r.lo)}%;width:${Math.max(0.4, clip(r.hi) - clip(r.lo))}%;background:${r.col}"></div>` : ""}<div class="dot ${m}" style="left:${clip(r.est)}%;${dotStyle}"></div></div></div>`;
+  }).join("")}<div class="axrow"><div></div><div class="axis">${ticks.map(t => `<span style="left:${X(t)}%">${o.log ? t + "×" : t}</span>`).join("")}</div></div>
+    ${o.xl ? `<div class="axrow"><div></div><div class="xl">${esc(o.xl)}</div></div>` : ""}</div>`;
+}
+
+/* P(the hat pressed by t) curves: series [{name, col, dash, surv (every 10 s from 0)}] */
+function curveChart(el, series, o = {}) {
+  const draw = () => {
+    const tmax = o.tmax || 240, Wd = cw(el, 280, 900), H = o.h || Math.round(Math.min(340, Math.max(220, Wd * 0.5)));
+    const m = {l: 44, r: 12, t: 12, b: 40};
+    const X = t => m.l + t / tmax * (Wd - m.l - m.r), Y = p => H - m.b - p * (H - m.t - m.b);
+    let g = "";
+    for (const p of [0, 0.25, 0.5, 0.75, 1]) { g += `<line class="gridl" x1="${m.l}" x2="${Wd - m.r}" y1="${Y(p)}" y2="${Y(p)}"/><text x="${m.l - 6}" y="${Y(p) + 4}" text-anchor="end">${Math.round(p * 100)}%</text>`; }
+    for (let t = 0; t <= tmax; t += (Wd < 460 ? 60 : 30)) { g += `<line class="gridl" x1="${X(t)}" x2="${X(t)}" y1="${H - m.b}" y2="${H - m.b + 4}"/><text x="${X(t)}" y="${H - m.b + 16}" text-anchor="middle">${t}</text>`; }
+    g += `<text class="axl" x="${(m.l + Wd - m.r) / 2}" y="${H - 6}" text-anchor="middle">seconds since entering the goal's zone</text>`;
+    for (const s of series) {
+      const pts = s.surv.map((v, i) => [i * 10, 1 - v]).filter(([t]) => t <= tmax);
+      const d = pts.map(([t, p], i) => `${i ? "L" : "M"}${X(t).toFixed(1)},${Y(p).toFixed(1)}`).join("");
+      g += `<path d="${d}" fill="none" stroke="${s.col}" stroke-width="${s.dash ? 1.8 : 2.4}" ${s.dash === "dash" ? 'stroke-dasharray="7 4"' : s.dash === "dot" ? 'stroke-dasharray="2 4" stroke-linecap="round"' : ""}/>`;
+    }
+    g += `<rect class="hit" x="${m.l}" y="${m.t}" width="${Wd - m.l - m.r}" height="${H - m.t - m.b}"/><line class="cross" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink-2)" stroke-dasharray="3 3" visibility="hidden"/>`;
+    el.innerHTML = `<div class="chart lc"><svg viewBox="0 0 ${Wd} ${H}" style="max-width:${Wd}px;width:100%" role="img" aria-label="${esc(o.label || "chance the hat has been pressed, by time")}">${g}</svg></div>
+      <div class="legend-l">${series.map(s => `<span><span class="sw ${s.dash || ""}" style="border-color:${s.col}"></span>${esc(s.name)}</span>`).join("")}</div>`;
+    const svg = el.querySelector("svg"), hit = el.querySelector(".hit"), cross = el.querySelector(".cross");
+    const at = ev => { const b = svg.getBoundingClientRect(); return Math.max(0, Math.min(tmax, ((ev.clientX - b.left) * Wd / b.width - m.l) / (Wd - m.l - m.r) * tmax)); };
+    hit.addEventListener("pointermove", ev => {
+      const t = at(ev), i = Math.round(t / 10);
+      cross.setAttribute("x1", X(i * 10)); cross.setAttribute("x2", X(i * 10)); cross.setAttribute("visibility", "visible");
+      tipShow(ev.clientX, ev.clientY, `by ${i * 10} s`, series.map(s => [s.col, pc(1 - (s.surv[Math.min(i, s.surv.length - 1)]), 0), s.name]));
+    });
+    hit.addEventListener("pointerleave", () => { tipHide(); cross.setAttribute("visibility", "hidden"); });
+  };
+  draw(); observe(el, draw);
+}
+
+// ---------------------------------------------------------------- the masthead
+$("#keyline").innerHTML = D.conds.map(c => `<span><span class="sw" style="border-color:${COL(c.key)}"></span><b>${esc(c.name)}</b>: ${esc(c.about)}</span>`).join("");
+$("#answer-box").innerHTML = `<p class="eyebrow">The short answer</p><ol>${(D.answer || []).map(a => `<li>${a}</li>`).join("") || "<li>The runs are still going.</li>"}</ol>${D.notes.short ? `<p class="bottom">${D.notes.short}</p>` : ""}`;
+
+// ---------------------------------------------------------------- tabs
+const TABS = [["answer", "The answer"], ["strategies", "Every strategy"], ["robust", "How sure"], ["flights", "Goals and flights"], ["terms", "Terms"]];
+const RENDER = {}, KEEP = {};
+let CURRENT = null, PLAYER = null;
+function show(id) {
+  for (const b of document.querySelectorAll(".tab-btn")) b.setAttribute("aria-selected", b.dataset.id === id);
+  if (CURRENT === "flights" && PLAYER && id !== "flights" && PLAYER.hide) PLAYER.hide();
+  const mm = $("#main");
+  mm.replaceChildren();
+  let sec = KEEP[id];
+  if (sec) { mm.appendChild(sec); if (id === "flights" && PLAYER && PLAYER.show) PLAYER.show(); }
+  else {
+    sec = document.createElement("section");
+    sec.className = "tab"; sec.id = `tab-${id}`; sec.setAttribute("role", "tabpanel");
+    mm.appendChild(sec);
+    RENDER[id](sec);
+    if (id === "flights") KEEP[id] = sec;
+  }
+  CURRENT = id;
+  try { localStorage.setItem("s14tab", id); } catch (e) { /* private window */ }
+}
+$("#tabs").innerHTML = TABS.map(([id, label]) => `<button class="tab-btn" role="tab" data-id="${id}" aria-selected="false">${label}</button>`).join("");
+for (const b of document.querySelectorAll(".tab-btn")) b.addEventListener("click", () => show(b.dataset.id));
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const h = a.getAttribute("href").slice(1);
+  if (TABS.some(t => t[0] === h)) { e.preventDefault(); show(h); $("#tabs").scrollIntoView({block: "start"}); }
+});
+
+/* a stage's rows for a condition, as interval-chart rows, marked: the chosen strategy filled, the baseline a square,
+   internal_4's way a triangle */
+function stageRows(S, c, o = {}) {
+  if (!S) return [];
+  const rows = Object.values(S.table).filter(r => r.cond === c && (!o.only || o.only.includes(r.strat)));
+  rows.sort((a, b) => a.press.et - b.press.et);
+  const v = o.variant || "press";
+  return rows.map(r => ({label: NM(c, r.strat), code: r.strat, est: r[v].et, lo: r[v].lo, hi: r[v].hi, col: COL(c),
+    mark: r.strat === D.baseline[c] ? "base" : r.strat === D.people[c] ? "people" : "final",
+    note: o.note ? o.note(r) : ""}));
+}
+const markKey = `<div class="legend-l"><span><span class="mk final"></span>a strategy</span><span><span class="mk base"></span>the baseline: S13's way at a goal</span><span><span class="mk people"></span>internal_4's own way (S12's model of how the pilots flew)</span></div>`;
+
+// ---------------------------------------------------------------- the answer
+RENDER.answer = el => {
+  const N = D.notes;
+  const S = MAIN || SCREEN;
+  const stageName = MAIN ? "the main stage" : "the screen";
+  el.innerHTML = `<div class="intro"><h2>The answer</h2><p>${N.answer_intro || ""}</p></div>
+    <div class="box"><h3>Time from reaching a goal to the press on its hat</h3><p>${N.main_text || ""}</p>${markKey}
+      <div class="stack">${CONDS.map(c => `<div><h4 class="subhead" style="color:${COL(c)}">${esc(COND[c].name)}</h4><div id="ia-${c}"></div></div>`).join("")}</div>
+      <p class="small muted">Mean expected time over ${S ? "every trial of " + stageName : "the trials"} (the 175 goals × their draws), with the 95% interval over goal sites. The dashed line is the baseline.</p></div>
+    <div class="box"><h3>The chance the hat has been pressed, by time</h3><p>${N.curve_text || ""}</p><div class="trio">${CONDS.map(c => `<div><h4 style="color:${COL(c)}">${esc(COND[c].name)}</h4><div id="cu-${c}"></div></div>`).join("")}</div>
+      <h4 class="subhead">The three systems, each flown its best way</h4><div id="cu-all"></div></div>
+    <div class="box"><h3>The systems against each other</h3><p>${N.across_text || ""}</p><div id="across"></div></div>
+    ${N.why && N.why.length ? `<div class="box"><h3>Why these win</h3><ul class="takeaways">${N.why.map(a => `<li>${a}</li>`).join("")}</ul></div>` : ""}
+    ${N.advice ? `<div class="box"><h3>What it means for the trials</h3><ul class="takeaways">${N.advice.map(a => `<li>${a}</li>`).join("")}</ul></div>` : ""}
+    <div class="caveat"><b>What this model cannot see.</b> ${N.caveat || ""}</div>`;
+  const onlyOf = c => MAIN ? Object.values(MAIN.table).filter(r => r.cond === c && !r.strat.includes("@alt")).map(r => r.strat) : null;
+  const xmax = S ? Math.max(...CONDS.flatMap(c => stageRows(S, c, {only: onlyOf(c)}).map(r => r.hi).filter(ok))) * 1.04 : 1;
+  for (const c of CONDS) {
+    if (!S) continue;
+    const base = row(S, c, D.baseline[c]);
+    intervalChart($(`#ia-${c}`, el), stageRows(S, c, {only: onlyOf(c)}).map(r => Object.assign(r, {code: ""})),
+      {xl: "seconds from entering the goal's zone to the press", ref: base ? base.press.et : null, unit: "s", x0: 0, x1: xmax});
+    const fin = winnerOf(c), cur = [];
+    if (fin && row(S, c, fin)) cur.push({name: NM(c, fin), col: COL(c), surv: row(S, c, fin).surv});
+    if (fin !== D.baseline[c] && row(S, c, D.baseline[c])) cur.push({name: "baseline: " + NM(c, D.baseline[c]), col: COL(c), dash: "dash", surv: row(S, c, D.baseline[c]).surv});
+    if (fin !== D.people[c] && row(S, c, D.people[c])) cur.push({name: "internal_4's way", col: "var(--ink-2)", dash: "dot", surv: row(S, c, D.people[c]).surv});
+    curveChart($(`#cu-${c}`, el), cur, {h: 230});
+  }
+  if (S) {
+    curveChart($("#cu-all", el), CONDS.filter(c => row(S, c, winnerOf(c))).map(c => ({name: `${COND[c].name}: ${NM(c, winnerOf(c))}`, col: COL(c), surv: row(S, c, winnerOf(c)).surv})));
+    const A = S.cmp.across || {};
+    const rows = Object.entries(A).map(([k, v]) => {
+      const [a, b] = k.split("|");
+      const x = v.ratio.press, y = v.baselines;
+      return [`<b>${esc(COND[a].name)}</b> ÷ <b>${esc(COND[b].name)}</b>`, `${esc(NM(a, v.a))} ÷ ${esc(NM(b, v.b))}`, `${ratio(x)} ${vtag(x && x.verdict)}`,
+        y ? `${ratio(y)} ${vtag(y.verdict)}` : "–", v.ratio.start ? ratio(v.ratio.start) : "–", v.ratio.attend ? ratio(v.ratio.attend) : "–"];
+    });
+    $("#across", el).innerHTML = table(["", "each flown its best way", "ratio of times", "each flown the baseline way", "first-sight credit", "perfect attention"], rows, {left: [0, 1]})
+      + `<p class="small muted">The ratio of the two systems' mean times on the same goals, hats and arrivals, with its 95% interval over goal sites. Below 1 the first is faster.</p>`;
+  }
+};
+
+// ---------------------------------------------------------------- every strategy
+RENDER.strategies = el => {
+  const N = D.notes;
+  el.innerHTML = `<div class="intro"><h2>Every strategy</h2><p>${N.strategies_intro || ""}</p></div>
+    ${SCREEN ? `<div class="box"><h3>The screen: every strategy at every goal, one draw each</h3><p>${N.screen_text || ""}</p>${markKey}
+      ${CONDS.map(c => `<h4 class="subhead" style="color:${COL(c)}">${esc(COND[c].name)}</h4><div id="sc-${c}"></div>`).join("")}</div>` : '<p class="notrun">The screen has not run yet.</p>'}
+    ${MAIN ? `<div class="box"><h3>The main stage: the shortlist on four fresh draws per goal</h3><p>${N.main_stage_text || ""}</p><div id="mt"></div></div>` : ""}
+    ${REFINE ? `<div class="box"><h3>The refinement: the winner's one-factor variants</h3><p>${N.refine_text || ""}</p><div id="rf"></div></div>` : ""}
+    ${D.extra ? `<div class="box"><h3>Exploratory: all-round cover points, and faster-turning screens</h3><p>${N.extra_text || ""}</p><div id="ex"></div></div>` : ""}
+    <div class="box"><h3>How each strategy flies</h3><p>${N.process_text || ""}</p><div id="proc"></div></div>`;
+  if (D.extra) $("#ex", el).innerHTML = table(["system", "strategy", "added", "trials", "mean time (s)", "÷ the main winner", "÷ the baseline", "first sight (s)", "perfect attention (s)"],
+    Object.values(D.extra).map(v => {
+      const w = v.vs && v.vs.winner ? v.vs.winner.press : null, b = v.vs && v.vs.baseline ? v.vs.baseline.press : null;
+      return [`<span style="color:${COL(v.cond)}">●</span> ${esc(COND[v.cond].name)}`, `${esc(NM(v.cond, v.strat))} <span class="muted mono small">${esc(v.strat)}</span>`, v.stage === "post" ? "after the screen" : "before the screen", v.n,
+        `${fmt(v.press.et, 1)} <span class="muted">(${fmt(v.press.lo, 1)}–${fmt(v.press.hi, 1)})</span>`, w ? `${ratio(w)} ${vtag(w.verdict)}` : "–", b ? `${ratio(b)} ${vtag(b.verdict)}` : "–",
+        fmt(v.start.et, 1), fmt(v.attend.et, 1)];
+    }), {left: [0, 1, 2]}) + `<p class="small muted">Each ratio is the exploratory strategy's time over the main stage strategy's, on the same goals, hats and arrivals (draws 2 and 3).</p>`;
+  if (SCREEN) {
+    const xmax = Math.max(...CONDS.flatMap(c => stageRows(SCREEN, c).map(r => r.hi).filter(ok))) * 1.03;
+    for (const c of CONDS) {
+      const base = row(SCREEN, c, D.baseline[c]);
+      intervalChart($(`#sc-${c}`, el), stageRows(SCREEN, c), {xl: "seconds (mean over 175 goals, one draw each)", ref: base ? base.press.et : null, unit: "s", x0: 0, x1: xmax});
+    }
+  }
+  const fullRows = (S, conds) => conds.flatMap(c => Object.values(S.table).filter(r => r.cond === c).sort((a, b) => a.press.et - b.press.et).map(r => {
+    const w = S.cmp.within[c], x = w && w.against[r.strat] ? w.against[r.strat].press : null;
+    return [`<span style="color:${COL(c)}">●</span> ${esc(COND[c].name)}`, `${esc(NM(c, r.strat))} <span class="muted mono small">${esc(r.strat)}</span>`, r.n,
+      `${fmt(r.press.et, 1)} <span class="muted">(${fmt(r.press.lo, 1)}–${fmt(r.press.hi, 1)})</span>`, pc(r.press.p60), fmt(r.median, 0),
+      w && w.winner === r.strat ? "<b>winner</b>" : (x ? `${ratio(x)} ${vtag(x.verdict)}` : "–"), fmt(r.start.et, 1), fmt(r.attend.et, 1)];
+  }));
+  if (MAIN) $("#mt", el).innerHTML = table(["system", "strategy", "trials", "mean time (s)", "pressed in 60 s", "median (s)", "winner ÷ this", "first sight (s)", "perfect attention (s)"], fullRows(MAIN, CONDS), {left: [0, 1]});
+  if (REFINE) $("#rf", el).innerHTML = table(["system", "strategy", "trials", "mean time (s)", "pressed in 60 s", "median (s)", "best ÷ this", "first sight (s)", "perfect attention (s)"], fullRows(REFINE, CONDS), {left: [0, 1]})
+    + `<p class="small muted">${esc(N.final_rule || "")}</p>`;
+  const S = MAIN || SCREEN;
+  if (S) $("#proc", el).innerHTML = table(["system", "strategy", "speed (m/s)", "time stopped", "distance (m)", "first sight of the hat (s)", "never on screen", "hat on screen (s)", "wrapped", "loss events", "contacts"],
+    CONDS.flatMap(c => Object.values(S.table).filter(r => r.cond === c).sort((a, b) => a.press.et - b.press.et).map(r => [
+      `<span style="color:${COL(c)}">●</span> ${esc(COND[c].name)}`, `${esc(NM(c, r.strat))}`, fmt(r.speed, 1), pc(r.stopped), fmt(r.dist, 0), fmt(r.first_vis, 0), pc(r.never_vis, 1), fmt(r.vis_s, 0),
+      c === "swarm" ? pc(r.wrapped) : "–", c === "swarm" ? r.loss_events : "–", c === "swarm" ? r.contacts : "–"])), {left: [0, 1]})
+    + `<p class="small muted">Means over the trials of ${MAIN ? "the main stage" : "the screen"}, each flown until the hat would almost surely have been pressed (or 360 s). "First sight" is when the hat was first on a screen the pilot faced, at any distance; "never on screen" the share of trials it never was. Loss events and contacts are totals over the stage's swarm trials.</p>`;
+};
+
+// ---------------------------------------------------------------- how sure
+RENDER.robust = el => {
+  const N = D.notes;
+  const S = MAIN || SCREEN;
+  el.innerHTML = `<div class="intro"><h2>How sure is it?</h2><p>${N.robust_intro || ""}</p></div>
+    <div class="box"><h3>The ranking under other assumptions about seeing</h3><p>${N.variant_text || ""}</p><div id="vr"></div></div>
+    <div class="box"><h3>Flying lower or higher</h3><p>${N.alt_text || ""}</p><div id="alt"></div></div>
+    <div class="box"><h3>By the shape of the goal</h3><p>${N.sub_text || ""}</p><div id="sub"></div></div>
+    <div class="box"><h3>One strategy everywhere, or the best one for each goal?</h3><p>${N.site_text || ""}</p><div id="ps"></div></div>`;
+  if (!S) return;
+  const V = [["press", "as fitted (press)"], ["start", "first-sight credit"], ["attend", "perfect attention"], ["d50x0.75", "hats seen 25% less far"], ["d50x1.33", "hats seen 33% further"]];
+  $("#vr", el).innerHTML = table(["system", "strategy", ...V.map(v => v[1])], CONDS.flatMap(c => Object.values(S.table).filter(r => r.cond === c && !r.strat.includes("@alt")).sort((a, b) => a.press.et - b.press.et).map(r => {
+    return [`<span style="color:${COL(c)}">●</span> ${esc(COND[c].name)}`, esc(NM(c, r.strat)), ...V.map(([v]) => {
+      const rk = S.cmp.rank[c] ? S.cmp.rank[c][v].filter(s => !s.includes("@alt")).indexOf(r.strat) + 1 : null;
+      return `${fmt(r[v].et, 0)} s <span class="muted">#${rk}</span>`;
+    })];
+  })), {left: [0, 1]}) + `<p class="small muted">Mean time (s) and the strategy's rank within its system under each assumption, on the same flights. Perfect attention credits a hat on any shown screen or anywhere on the sphere, wherever the pilot's head was; the single drone's one screen is always in view, so it is unchanged there.</p>`;
+  if (MAIN) {
+    const alts = CONDS.flatMap(c => Object.values(MAIN.table).filter(r => r.cond === c && r.strat.includes("@alt")).map(r => {
+      const base = row(MAIN, c, r.strat.split("@")[0]);
+      const x = MAIN.cmp.within[c].against[r.strat];
+      return [`<span style="color:${COL(c)}">●</span> ${esc(COND[c].name)}`, esc(NM(c, r.strat)), `${fmt(r.press.et, 1)} <span class="muted">(${fmt(r.press.lo, 1)}–${fmt(r.press.hi, 1)})</span>`,
+        base ? fmt(base.press.et, 1) : "–", base ? `${fmt(r.press.et / base.press.et)}×` : "–", pc(r.press.p60)];
+    }));
+    $("#alt", el).innerHTML = alts.length ? table(["system", "strategy, at another height", "mean time (s)", "at the trials' height (s)", "ratio", "pressed in 60 s"], alts, {left: [0, 1]}) : '<p class="notrun">Not flown.</p>';
+  }
+  const SG = S.subgroups || {};
+  const subRows = [];
+  for (const [g, levs] of Object.entries(SG)) for (const [lev, d] of Object.entries(levs)) {
+    subRows.push([esc(g), `${esc(lev)} <span class="muted">(${d.sites} goals)</span>`, ...CONDS.map(c => {
+      const r = d.ranking[c]; if (!r) return "–";
+      const w = r.filter(x => !x[0].includes("@alt"))[0];
+      const b = r.find(x => x[0] === D.baseline[c]);
+      return `${esc(NM(c, w[0]))} <span class="muted">${fmt(w[1], 0)} s${b && b[0] !== w[0] ? `; baseline ${fmt(b[1], 0)} s` : ""}</span>`;
+    })]);
+  }
+  $("#sub", el).innerHTML = table(["goals by", "group", ...CONDS.map(c => `fastest: ${esc(COND[c].name)}`)], subRows, {left: [0, 1, 2, 3, 4]});
+  const PS = S.per_site || {};
+  $("#ps", el).innerHTML = `<div class="trio">${CONDS.filter(c => PS[c]).map(c => {
+    const p = PS[c], rows = Object.entries(p.regret).sort((a, b) => a[1] - b[1]).filter(([s]) => !s.includes("@alt"));
+    return `<div><h4 style="color:${COL(c)}">${esc(COND[c].name)}</h4>${table(["strategy", "goals it is fastest at", "cost against each goal's best (s)"],
+      rows.map(([s, r]) => [esc(NM(c, s)), `${p.wins[s]} of ${p.sites}`, `+${fmt(r, 1)}`]))}<p class="small muted">Each goal's best strategy, flown everywhere, would average ${fmt(p.oracle, 1)} s.</p></div>`;
+  }).join("")}</div>`;
+};
+
+// ---------------------------------------------------------------- goals and flights
+const RP = D.replay;
+const RPATH = {city: n => `replay/cities/${n}.json`, flight: n => `replay/flights/${n}.json`};
+const CITY = "hatsearch_trialcity";
+RENDER.flights = el => {
+  const N = D.notes;
+  const G = D.geo || [];
+  el.innerHTML = `<div class="intro"><h2>Goals and flights</h2><p>${N.cities_intro || ""}</p></div>
+    <div class="box"><h3>The 175 goals of the trial city</h3><p>${N.sites_text || ""}</p>
+      <div class="sitebar"><label for="site-pick">Goal</label><select id="site-pick"></select><span id="site-info" class="muted"></span></div>
+      <div class="pair"><div><div class="mapframe"><canvas id="c-city" aria-label="The trial city with every goal marked"></canvas></div></div>
+      <div><div class="mapframe"><canvas id="c-site" aria-label="One goal and the paths the strategies fly"></canvas></div></div></div>
+      <div class="gl" id="site-key"></div></div>
+    <div class="box"><h3>The flights</h3><p>${N.flights_intro || ""}</p><div id="c-player"></div></div>`;
+  const sel = $("#site-pick", el);
+  const pickSites = new Set((RP && RP.picks || []).map(p => p[1]));
+  sel.innerHTML = G.map((g, i) => `<option value="${i}">site ${g.site}${pickSites.has(g.site) ? " (replayed below)" : ""}</option>`).join("");
+  let cur = Math.max(0, G.findIndex(g => pickSites.has(g.site)));
+  sel.value = String(cur);
+  const CV = new RV.MapView($("#c-city", el), {aspect: 1, minH: 260, maxH: 560});
+  const SV = new RV.MapView($("#c-site", el), {aspect: 1, minH: 260, maxH: 560});
+  let city = null;
+  const T = () => RV.tokens();
+  const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const poly = (c, v, pts, close = true) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(v.sx(p[0]), v.sy(p[1])) : c.moveTo(v.sx(p[0]), v.sy(p[1]))); if (close) c.closePath(); };
+  CV.draw = (c, v) => {
+    if (!city) return;
+    RV.drawCity(c, v, city, {});
+    const best = MAIN && MAIN.site_best ? MAIN.site_best : (SCREEN ? SCREEN.site_best : {});
+    G.forEach((g, i) => {
+      c.beginPath(); c.arc(v.sx(g.centre[0]), v.sy(g.centre[1]), i === cur ? 6 : 3.2, 0, 2 * Math.PI);
+      c.fillStyle = i === cur ? cssv("--k-swarm") : RV.rgba(T().ink, 0.65); c.fill();
+      if (i === cur) { c.strokeStyle = T().panel; c.lineWidth = 2; c.stroke(); }
+    });
+    RV.drawScale(c, v);
+  };
+  SV.draw = (c, v) => {
+    if (!city) return;
+    RV.drawCity(c, v, city, {});
+    const g = G[cur]; if (!g) return;
+    const t = T();
+    c.lineWidth = 1.2;
+    c.strokeStyle = t["ink-2"]; c.setLineDash([3, 5]); c.beginPath(); c.arc(v.sx(g.centre[0]), v.sy(g.centre[1]), g.zone * v.k, 0, 2 * Math.PI); c.stroke(); c.setLineDash([]);
+    poly(c, v, g.own); c.fillStyle = RV.rgba(t.ink, 0.85); c.fill();
+    for (const p of g.ring) { poly(c, v, p); c.fillStyle = RV.rgba(t.warn || "#b77a00", 0.5); c.fill(); }
+    c.strokeStyle = t.good || "#0c8a0c"; c.lineWidth = 1.2; c.setLineDash([2, 2]); for (const p of g.loops) { poly(c, v, p); c.stroke(); } c.setLineDash([]);
+    c.lineWidth = 2.4; c.strokeStyle = cssv("--k-single"); poly(c, v, g.inner); c.stroke();
+    c.lineWidth = 1.8; c.setLineDash([7, 4]); c.strokeStyle = cssv("--k-sphere"); poly(c, v, g.outer); c.stroke(); c.setLineDash([]);
+    for (const f of g.faces) { c.beginPath(); c.rect(v.sx(f[0]) - 3.5, v.sy(f[1]) - 3.5, 7, 7); c.fillStyle = cssv("--k-single"); c.fill(); }
+    for (const a of (g.atlas && g.atlas.single) || []) {
+      const x = v.sx(a[0]), y = v.sy(a[1]), h = a[2] * Math.PI / 180;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + 26 * Math.sin(h - 0.32), y - 26 * Math.cos(h - 0.32)); c.lineTo(x + 26 * Math.sin(h + 0.32), y - 26 * Math.cos(h + 0.32)); c.closePath();
+      c.fillStyle = RV.rgba(t.ink, 0.25); c.fill();
+      c.beginPath(); c.arc(x, y, 4.5, 0, 2 * Math.PI); c.fillStyle = t.ink; c.fill(); c.strokeStyle = t.panel; c.lineWidth = 1.5; c.stroke();
+    }
+    RV.drawScale(c, v);
+  };
+  $("#site-key", el).innerHTML = `<span><i style="background:var(--ink)"></i>the goal building: nobody walks round it</span><span><i style="background:color-mix(in srgb, var(--warn) 55%, transparent)"></i>the ring: buildings across a street from it, each walked round by 16 pedestrians</span>
+    <span><i style="border:1px dashed var(--good);height:8px"></i>where the pedestrians walk</span><span><i style="border-top:3px solid var(--k-single);height:0"></i>the inner streets: circling the goal building</span>
+    <span><i style="border-top:2px dashed var(--k-sphere);height:0"></i>the outer streets: circling the ring</span><span><i style="background:var(--k-single);width:8px;height:8px"></i>mid-way along an inner street, facing the ring building across it</span>
+    <span><i style="background:var(--ink);border-radius:50%;width:9px;height:9px"></i>the atlas' vantage points for one drone, with the camera's bearing</span><span><i style="border:1px dashed var(--ink-2);border-radius:50%;height:10px;width:10px"></i>the zone: the clock starts at its edge</span>`;
+  function pick(i) {
+    cur = i;
+    const g = G[i];
+    const st = (MAIN && MAIN.site_best) || (SCREEN && SCREEN.site_best) || {};
+    $("#site-info", el).innerHTML = g ? `${g.ring.length} ring buildings · patch ${fmt(g.patch, 0)} m · fastest here: ${CONDS.map(c => st[c] && st[c][g.site] ? `<span style="color:${COL(c)}">${esc(COND[c].name)}</span> ${esc(NM(c, st[c][g.site]))}` : "").filter(Boolean).join(" · ")}` : "";
+    if (g) SV.fit([g.centre[0] - g.zone - 6, g.centre[0] + g.zone + 6, g.centre[1] - g.zone - 6, g.centre[1] + g.zone + 6], 6);
+    CV.request(); SV.request();
+  }
+  sel.addEventListener("change", () => pick(+sel.value));
+  RV.load(RPATH.city(CITY)).then(RV.city).then(C => { city = C; CV.fit(C.arena, 8); pick(cur); }).catch(() => {
+    $("#c-city", el).parentElement.innerHTML = `<p class="notrun">The city map is published with the replays.</p>`;
+  });
+  if (!RP || !RP.groups || !RP.groups.length) { $("#c-player", el).innerHTML = `<p class="notrun">The flights have not been replayed yet.</p>`; return; }
+  const labels = Object.fromEntries(D.conds.map(c => [c.key, c.name])), colors = Object.fromEntries(D.conds.map(c => [c.key, COL(c.key)]));
+  PLAYER = RV.Player($("#c-player", el), RP.groups.map(g => Object.assign({short: g.short || g.title}, g)), {labels, colors, path: RPATH, summaryRows});
+  PLAYER.start(0);
+};
+function summaryRows(F, s) {
+  return [["expected time to the press", ok(s.expected_s) ? `${fmt(s.expected_s, 0)} s` : "–"], ["even odds by", ok(s.median_s) ? `${fmt(s.median_s, 0)} s` : "not within 360 s"],
+    ["pressed within 60 s", pc(s.p60)], ["mean speed", `${fmt(s.speed, 1)} m/s`], ["drones lost", String(s.lost ?? "–")], ["building contacts", String(s.contacts ?? "–")]];
+}
+
+// ---------------------------------------------------------------- terms
+RENDER.terms = el => {
+  const codes = CONDS.map(c => [`${COND[c].name}: the strategies`, Object.entries(D.names[c] || {}).filter(([s]) => !s.includes("@")).map(([s, v]) => [s, v.name])]);
+  el.innerHTML = `<div class="intro"><h2>Terms</h2></div>` + [...D.terms, ...codes].map(([h, items]) => `<div class="box"><h3>${esc(h)}</h3><dl class="terms">${items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("")}</dl></div>`).join("")
+    + `<p class="small muted">${esc(D.foot)}</p>`;
+};
+
+let first = "answer";
+try { const t = localStorage.getItem("s14tab"); if (t && TABS.some(x => x[0] === t)) first = t; } catch (e) { /* private window */ }
+const fromHash = () => { const h = location.hash.slice(1); return TABS.some(x => x[0] === h) ? h : null; };
+show(fromHash() || first);
+addEventListener("hashchange", () => { const h = fromHash(); if (h) show(h); });
+</script>
