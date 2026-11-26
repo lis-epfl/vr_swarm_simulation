@@ -31,6 +31,8 @@ public class VideoShotRunner : MonoBehaviour
         public int width = 1920, height = 1080, fps = 30;
         public float initialSettle = 10f;
         public int drones = 0;                     // drones to spawn (a circle pattern's count); 0 = as the scene says
+        public string displayMode = "";            // "SPHERE": one drone's 360 camera on a sphere; "" = as the scene says
+        public string spherePreset = "";           // with SPHERE: a Sphere360Display.Preset name ("MatchedToFeeds")
         public Shot[] shots = new Shot[0];
     }
 
@@ -62,6 +64,10 @@ public class VideoShotRunner : MonoBehaviour
         public float ifaceBack = 0.9f, ifaceUp = 0.45f, ifaceFov = 90f, ifaceLookAhead = 2f, ifaceLookDown = 0.25f;
         public float ifaceSmooth = 1.2f;           // seconds the interface camera takes to follow the head round; 0 = locked
                                                    // to it, so what turns with the pilot (one drone's screen) holds still
+        public float look = 0f;                    // the pilot's head turned this far from the seat's forward (degrees,
+                                                   // + = right): the interface camera and the drawn head both turn
+        public bool ifaceHat = false;              // SPHERE: log where the hat is in the interface camera's picture
+                                                   // (<shot>_interface_hat.csv, the front feed's columns)
         public Seg[] segs = new Seg[0];
     }
 
@@ -94,6 +100,10 @@ public class VideoShotRunner : MonoBehaviour
         public bool untilHat = true;               // patrol: stop for the hat (false: just fly the path for dur)
         public float approach = 0f;                // patrol: once seen, fly towards the hat to this horizontal distance
                                                    // before stopping (0 = stop where it was seen)
+        public bool turnToHat = true;              // patrol: once seen, turn the drone to the hat (false: just stop)
+        public float lookTo = 999f;                // any kind: turn the pilot's head to this (as Shot.look) over lookTime,
+        public float lookTime = 1.5f;              // alongside what the segment does; 999 = leave it
+        public float lookDownTo = 999f;            // the same for the interface camera's tilt down (degrees)
     }
 
     static Config cfg;
@@ -103,6 +113,9 @@ public class VideoShotRunner : MonoBehaviour
     float nextTrace;
     float dial;                                    // the gimbal dial as last set
     float gimbalFrom = float.NaN;
+    float look;                                    // the pilot's head, degrees right of the seat's forward
+    float lookFrom = float.NaN;
+    float lookDown, lookDownFrom;                  // the interface camera's extra tilt down, degrees
     Camera closeCam;
     Renderer compass;
     float nextCompassScan;
@@ -128,6 +141,18 @@ public class VideoShotRunner : MonoBehaviour
                 if (sp.IsCirclePattern) sp.circleDroneCount = cfg.drones;
                 else { sp.dronesAlongX = cfg.drones; sp.dronesAlongZ = 1; }
                 Debug.Log($"[VideoShots] spawning {cfg.drones} drone(s)");
+            }
+        // After every Awake and before any Start, as ProceduralCityProbe sets it: the spawn and the display read it then.
+        if (cfg.displayMode == "SPHERE")
+            foreach (var im in FindObjectsOfType<InterfaceManager>(true))
+            {
+                im.displayMode = InterfaceManager.DisplayMode.SPHERE;
+                if (!string.IsNullOrEmpty(cfg.spherePreset))
+                {
+                    if (Enum.TryParse(cfg.spherePreset, out Sphere360Display.Preset p)) im.sphere360.preset = p;
+                    else { Fatal($"unknown sphere preset {cfg.spherePreset}"); return; }
+                }
+                Debug.Log($"[VideoShots] SPHERE display, preset {im.sphere360.preset}");
             }
         new GameObject("VideoShotRunner").AddComponent<VideoShotRunner>();
         Debug.Log($"[VideoShots] booted: {cfg.shots.Length} shots -> {cfg.outDir}");
@@ -209,6 +234,10 @@ public class VideoShotRunner : MonoBehaviour
         rig.interfaceLookAhead = shot.ifaceLookAhead;
         rig.interfaceLookDown = shot.ifaceLookDown;
         rig.headYawSmoothTime = Mathf.Max(0.0001f, shot.ifaceSmooth);
+        look = shot.look;
+        lookDown = 0f;
+        rig.lookYawOffset = look;
+        rig.lookPitchOffset = 0f;
         if (shot.gimbal < 900f) SetDial(shot.gimbal);
         rig.useFixedCentre = shot.centre != null && shot.centre.Length >= 2;
         if (rig.useFixedCentre) rig.fixedCentre = new Vector2(shot.centre[0], shot.centre[1]);
@@ -250,6 +279,9 @@ public class VideoShotRunner : MonoBehaviour
         }
         float shotT0 = Time.time;
         capture.BeginLog(Path.Combine(cfg.outDir, $"{shot.name}_log.csv"), LogHeader(), () => LogRow(shotT0));
+        if (shot.ifaceHat && shot.iface)
+            capture.BeginExtraLog(Path.Combine(cfg.outDir, $"{shot.name}_interface_hat.csv"),
+                                  "frame,t,drone,u,v,depth,range,clear", () => InterfaceHatRow(shot, shotT0));
         if (shot.front)
         {
             var fw = VideoShotCapture.Open(cfg, null, null, $"{shot.name}_front.mp4");
@@ -303,6 +335,8 @@ public class VideoShotRunner : MonoBehaviour
     {
         float t0 = Time.time;
         gimbalFrom = float.NaN;
+        lookFrom = look;
+        lookDownFrom = lookDown;
         Vector2 holdAt = seg.target != null && seg.target.Length >= 2 ? new Vector2(seg.target[0], seg.target[1]) : Centroid();
         float foundAt = -1f;
         bool seen = false;          // patrol: the hat is in view and the drone has stopped for it
@@ -317,6 +351,15 @@ public class VideoShotRunner : MonoBehaviour
             {
                 nextTrace = Time.time + 2f;
                 Trace(shot, seg, c, shotT0);
+            }
+            if (seg.lookTo < 900f || seg.lookDownTo < 900f)
+            {
+                float k = Mathf.Clamp01((Time.time - t0) / Mathf.Max(0.01f, seg.lookTime));
+                k = k * k * (3f - 2f * k);
+                if (seg.lookTo < 900f) look = Mathf.Lerp(lookFrom, seg.lookTo, k);
+                if (seg.lookDownTo < 900f) lookDown = Mathf.Lerp(lookDownFrom, seg.lookDownTo, k);
+                rig.lookYawOffset = look;
+                rig.lookPitchOffset = lookDown;
             }
             switch (seg.kind)
             {
@@ -382,6 +425,15 @@ public class VideoShotRunner : MonoBehaviour
                         stopAt = c;
                         events.AppendLine($"{shot.name}\that_seen\t{Time.time - shotT0:F2}\t{d0:F1} m");
                         Debug.Log($"[VideoShots] {shot.name}: hat seen at {Time.time - shotT0:F2} s ({d0:F1} m)");
+                    }
+                    if (seen && !seg.turnToHat)
+                    {
+                        // Just stop where it was seen and keep looking (the pilot need not centre the hat).
+                        if (foundAt < 0f) foundAt = Time.time;
+                        Vector2 hold = Hold(stopAt, c);
+                        SetStick(hold.x, hold.y, 0f, 0f);
+                        if (Time.time - foundAt > seg.after) yield break;
+                        break;
                     }
                     if (seen)
                     {
@@ -696,6 +748,20 @@ public class VideoShotRunner : MonoBehaviour
         if (hat == null || best > 150f) return false;
         Vector3 h = hat.HatCentre;
         int obstacles = LayerMask.GetMask("Obstacle");
+        if (Sphere360Display.Active)
+        {
+            // The 360 camera shows every direction, so "in view" is in the pilot's own view of the sphere: the
+            // interface camera's picture, which looks where the head does.
+            if (!SphereView(h, out Vector3 vp, out Vector3 from)) return false;
+            float range = Vector3.Distance(from, h);
+            float m = central ? 0.1f : 0f;
+            if (vp.x < m || vp.x > 1f - m || vp.y < m || vp.y > 1f - m || range > shot.hatRange) return false;
+            if (Physics.Linecast(from, h, obstacles)) return false;
+            camYaw = PyUniSharingFast.BodyYawDegrees;
+            dist = range;
+            bearing = Mathf.Atan2(h.x - from.x, h.z - from.z) * Mathf.Rad2Deg;
+            return true;
+        }
         float bestOff = float.MaxValue;
         bool found = false;
         foreach (var d in Drones())
@@ -721,6 +787,34 @@ public class VideoShotRunner : MonoBehaviour
             }
         }
         return found;
+    }
+
+    // Where a city point appears in the interface camera's picture of the sphere. The sphere is looked up by direction,
+    // so the point is seen from where the cube was rendered (the drone), turned into the arena by DisplayToCity's
+    // inverse, and projected from the interface camera as a point at infinity. false while it is behind the camera.
+    bool SphereView(Vector3 p, out Vector3 vp, out Vector3 from)
+    {
+        vp = Vector3.zero;
+        var sd = Sphere360Display.Instance;
+        from = sd != null && sd.HasRendered ? sd.LastRenderPosition : Vector3.zero;
+        Camera ic = rig != null ? rig.InterfaceCamera : null;
+        if (sd == null || !sd.HasRendered || ic == null) return false;
+        Vector3 dir = Quaternion.Inverse(Sphere360Display.DisplayToCity) * (p - from).normalized;
+        vp = ic.WorldToViewportPoint(ic.transform.position + dir * 50f);
+        return vp.z > 0f;
+    }
+
+    // One row of <shot>_interface_hat.csv: the goal's hat in the interface camera's picture (the front feed's columns).
+    string InterfaceHatRow(Shot shot, float shotT0)
+    {
+        string row = $"{capture.Frames},{Time.time - shotT0:F3},sphere,,,,,";
+        SpecialWalker hat = HatWearer(shot);
+        if (hat == null || !Sphere360Display.Active) return row;
+        Vector3 h = hat.HatCentre;
+        if (!SphereView(h, out Vector3 vp, out Vector3 from)) return row;
+        float range = Vector3.Distance(from, h);
+        bool clear = !Physics.Linecast(from, h, LayerMask.GetMask("Obstacle"));
+        return $"{capture.Frames},{Time.time - shotT0:F3},sphere,{vp.x:F4},{vp.y:F4},{vp.z:F2},{range:F1},{(clear ? 1 : 0)}";
     }
 }
 
@@ -798,9 +892,20 @@ public class VideoShotCapture : MonoBehaviour
         logRow = row;
     }
 
+    StreamWriter extraLog;
+    System.Func<string> extraRow;
+
+    public void BeginExtraLog(string path, string header, System.Func<string> row)
+    {
+        extraLog = new StreamWriter(path);
+        extraLog.WriteLine(header);
+        extraRow = row;
+    }
+
     public int End()
     {
         if (log != null) { log.Close(); log = null; logRow = null; }
+        if (extraLog != null) { extraLog.Close(); extraLog = null; extraRow = null; }
         if (front != null)
         {
             front.stream.Close();
@@ -823,6 +928,7 @@ public class VideoShotCapture : MonoBehaviour
     {
         if (writers == null || writers.Count == 0) return;
         if (log != null) log.WriteLine(logRow());
+        if (extraLog != null) extraLog.WriteLine(extraRow());
         if (front != null) WriteFront();
         foreach (var w in writers)
         {

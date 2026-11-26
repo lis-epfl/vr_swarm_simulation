@@ -69,6 +69,11 @@ public class VideoCaptureRig : MonoBehaviour
     public float headYawSmoothTime = 1.2f;
     [Tooltip("Draw a simple head and shoulders where the pilot sits (for this camera only).")]
     public bool drawPilot = true;
+    [Tooltip("Turn the camera and the drawn head this far (degrees, + = right) from where the head looks: a pilot " +
+             "looking round the 360 sphere, which no headset is there to do in a recording.")]
+    public float lookYawOffset = 0f;
+    [Tooltip("...and tilt the camera this far down (degrees; the drawn head does not tilt).")]
+    public float lookPitchOffset = 0f;
 
     // The video's palette (Video/tools/vidkit.py DRONE_HUES), so a recording matches the schematics.
     static readonly Color32[] Hues =
@@ -86,7 +91,7 @@ public class VideoCaptureRig : MonoBehaviour
 
     Camera overhead, iface;
     RenderTexture overheadRT, ifaceRT;
-    Mesh arrowMesh, discMesh, pyramidMesh, pyramidWire, ringMesh, sphereMesh, capsuleMesh;
+    Mesh arrowMesh, discMesh, pyramidMesh, pyramidWire, ringMesh, thinRingMesh, sphereMesh, capsuleMesh;
     Material markerMat, pilotMat;
     MaterialPropertyBlock mpb;
 
@@ -115,6 +120,7 @@ public class VideoCaptureRig : MonoBehaviour
         arrowMesh = BuildArrow();
         discMesh = BuildDisc(1f, 24);
         ringMesh = BuildRing(0.8f, 1f, 32);
+        thinRingMesh = BuildRing(0.975f, 1f, 64);
         pyramidMesh = BuildPyramid(false);
         pyramidWire = BuildPyramid(true);
         sphereMesh = PrimitiveMesh(PrimitiveType.Sphere);
@@ -230,7 +236,15 @@ public class VideoCaptureRig : MonoBehaviour
             if (hullMode && SwarmRegistry.TryGet(d, out var entry) && entry.attitude != null)
                 edge = entry.attitude.BoundaryEstimate;
             Color c = edge ? EdgeGreen : InsideRed;
-            if (coneLength > 0f && fpv != null)
+            if (coneLength > 0f && Sphere360Display.Active)
+            {
+                // The 360 camera sees every way at once: a disc round the drone rather than a frustum ahead of it.
+                Draw(discMesh, Matrix4x4.TRS(pos - Vector3.up * 2f, Quaternion.identity, Vector3.one * coneLength),
+                     new Color(c.r, c.g, c.b, coneAlpha), overhead);
+                Draw(thinRingMesh, Matrix4x4.TRS(pos - Vector3.up * 1.9f, Quaternion.identity, Vector3.one * coneLength),
+                     c, overhead);
+            }
+            else if (coneLength > 0f && fpv != null)
             {
                 float vfov = fcam != null ? fcam.fieldOfView : 46.2f;
                 float aspect = fcam != null && fcam.aspect > 0f ? fcam.aspect : 16f / 9f;
@@ -283,13 +297,14 @@ public class VideoCaptureRig : MonoBehaviour
         if (!headSeeded) { smoothHeadYaw = headYaw; headSeeded = true; }
         smoothHeadYaw = Mathf.SmoothDampAngle(smoothHeadYaw, headYaw, ref headYawVel, headYawSmoothTime, Mathf.Infinity,
                                               Time.unscaledDeltaTime);
-        var yawRot = Quaternion.Euler(0f, smoothHeadYaw, 0f);
+        var yawRot = Quaternion.Euler(0f, smoothHeadYaw + lookYawOffset, 0f);
         Vector3 fwd = yawRot * Vector3.forward;
         Vector3 e = eye.position;
         iface.transform.position = e - fwd * interfaceBack + Vector3.up * interfaceUp;
         iface.fieldOfView = interfaceFov;
         iface.transform.rotation = Quaternion.LookRotation(
-            (e + fwd * interfaceLookAhead - Vector3.up * interfaceLookDown) - iface.transform.position);
+            (e + fwd * interfaceLookAhead - Vector3.up * interfaceLookDown) - iface.transform.position)
+            * Quaternion.Euler(lookPitchOffset, 0f, 0f);
 
         if (drawPilot)
         {

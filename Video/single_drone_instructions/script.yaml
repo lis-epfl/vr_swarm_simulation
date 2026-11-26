@@ -102,22 +102,25 @@ cues:
     params: {control: forward, log: ctl_forward}
     footage:
       file: ctl_forward_interface.mp4      # take single1 (high view, the forward arrow on the floor ahead of the seat)
-      start: 0.5
+      start: 0.9
+      end: 9.6
+      speed: 1
       rect: [960, 290, 900, 506]
       label: "In the headset"
       shot: Interface camera (raised); forward stick, release, back stick.
     inset:
       file: ctl_forward_overhead.mp4
-      start: 0.5
+      start: 0.9
+      end: 9.6
+      speed: 1
       rect: [1590, 642, 260, 146]
       shot: (the same take, from above)
     overlays:
-      - {kind: log_point, at: 0.3, name: ctl_forward, src_at: 0.8, rect: [960, 290, 900, 506], label: "the forward arrow",
+      - {kind: log_point, at: 0.3, name: ctl_forward, src_at: 1.20, speed: 1, rect: [960, 290, 900, 506], label: "the forward arrow",
          dx: 50, dy: 40}
     say: >
-      You fly with this controller. Push the right stick up to fly forward, and down to fly back. Forward is the
-      way your screen faces, and the arrow on the floor in front of you points the same way.
-    duration: 11.5
+      On this controller, push the right stick up to fly forward, and down to fly back. Forward is the way your screen faces, shown by the arrow on the floor.
+    duration: clip
 
   - id: ctl_sideways
     section: Controls
@@ -125,18 +128,24 @@ cues:
     params: {control: sideways, log: ctl_sideways}
     footage:
       file: ctl_sideways_overhead.mp4
-      start: 0.5
+      start: 0.9
+      end: 9.6
+      speed: 2
       rect: [960, 290, 900, 506]
       label: "The drone, from above"
       shot: Overhead camera (east up); right stick right, release, left.
     inset:
       file: ctl_sideways_interface.mp4
       crop: [0.2, 0.2, 0.6, 0.6]   # the one screen, zoomed in
-      start: 0.5
+      start: 0.9
+      end: 9.6
+      speed: 2
       rect: [1590, 642, 260, 146]
       shot: (the same take, in the headset)
+    overlays:
+      - {kind: badge, at: 0.0, pos: [1100, 345], size: 34, text: "2x SPEED"}
     say: Push it left or right to fly sideways.
-    duration: 11.5
+    duration: clip
 
   - id: ctl_updown
     section: Controls
@@ -145,16 +154,19 @@ cues:
     footage:
       file: ctl_updown_interface.mp4
       crop: [0.2, 0.2, 0.6, 0.6]   # the one screen, zoomed in
-      start: 0.5
+      start: 0.9
+      end: 11.1
+      speed: 1.5
       rect: [930, 300, 780, 439]
       label: "In the headset"
       shot: Interface camera (over the shoulder); climb, pause, descend.
     overlays:
-      - {kind: altitude, at: 0.2, name: ctl_updown, src_at: 0.7, pos: [1790, 300], max: 50, limit: 45}
+      - {kind: badge, at: 0.0, pos: [1070, 355], size: 34, text: "1.5x SPEED"}
+      - {kind: altitude, at: 0.2, name: ctl_updown, src_at: 1.20, speed: 1.5, pos: [1790, 300], max: 50, limit: 45}
     say: >
       The left stick climbs and descends. You can't fly above the rooftops, so you'll always fly
       between and around the buildings.
-    duration: 12
+    duration: clip
 
   - id: ctl_yaw
     section: Controls
@@ -163,18 +175,22 @@ cues:
     footage:
       file: ctl_yaw_interface.mp4
       crop: [0.2, 0.2, 0.6, 0.6]   # the one screen, zoomed in
-      start: 0.5
+      start: 0.9
+      end: 8.1
+      speed: 1
       rect: [960, 290, 900, 506]
       label: "In the headset"
       shot: Interface camera; yaw right, release, yaw left.
     inset:
       file: ctl_yaw_overhead.mp4
-      start: 0.5
+      start: 0.9
+      end: 8.1
+      speed: 1
       rect: [1590, 642, 260, 146]
       shot: (the same take, from above, east up, so the drone is seen turning)
     say: >
       Push it left or right to turn the drone. Your screen stays in front of you, and the view in it turns.
-    duration: 10
+    duration: clip
 
   - id: ctl_pitch
     section: Controls
@@ -183,13 +199,17 @@ cues:
     footage:
       file: ctl_pitch_interface.mp4
       crop: [0.2, 0.2, 0.6, 0.6]   # the one screen, zoomed in
-      start: 0.5
+      start: 1
+      end: 9.5
+      speed: 1.5
       rect: [960, 290, 900, 506]
       label: "In the headset"
       shot: Interface camera (over the shoulder); gimbal down, hold, up, back to level.
+    overlays:
+      - {kind: badge, at: 0.0, pos: [1100, 345], size: 34, text: "1.5x SPEED"}
     say: >
       The dial on the top left tilts the camera up or down. When you let go, it stays where you left it.
-    duration: 9.5
+    duration: clip
 
   - id: landmarks
     section: Finding your way
@@ -199,14 +219,14 @@ cues:
       cols: 2
       rect: [200, 140, 1520, 820]
       tiles:
-        - {start: 0.0, len: 3.0, at: 1.6, label: "Mountains: south"}
-        - {start: 3.0, len: 3.0, at: 3.4, label: "Lake: north"}
-        - {start: 6.0, len: 3.0, at: 5.0, label: "Wind turbines: east"}
-        - {start: 9.0, len: 3.0, at: 6.6, label: "Tall mast: west, behind the start"}
+        - {start: 3.0, len: 3.0, at: 10, label: "Lake: on your left"}
+        - {start: 0.0, len: 3.0, at: 7.6, label: "Mountains: on your right"}
+        - {start: 6.0, len: 3.0, at: 5.4, label: "Wind turbines: in front of you"}
+        - {start: 9.0, len: 3.0, at: 11.9, label: "Tall mast: behind you"}
     say: >
-      Four landmarks stand around the city to help you keep your bearings: mountains to the south, a lake to
-      the north, wind turbines to the east, and a tall mast to the west, behind where you start.
-    duration: 11
+      Four landmarks stand around the city to help you keep your bearings. At the start, the wind turbines are
+      in front of you, the mountains are on your right, the lake is on your left, and a tall mast is behind you.
+    duration: 12
 
   # ------------------------------------------------------------------------------------------
   - id: practice_city
@@ -291,22 +311,22 @@ cues:
     section: The task
     visual: practice_map
     params: {start_zoomed: true, zoom: false, goal_at: 0.0, hat_at: 2.0}
-    duration: clip
+    duration: 7.5
     fallback_duration: 12
     footage:
       file: search_w6_interface.mp4
       crop: [0.2, 0.2, 0.6, 0.6]   # the one screen, zoomed in
       start: 50          # take single4 (events.txt): the hat in clear view ~53 s, seen at 30 m 54.4 s, in the middle 57.1 s
-      end: 63.1
+      end: 54.4          # held here: the hat on the right of the screen, before the recorded pilot turns to it
       shot: The practice goal, the last part of the lap to the find.
     overlays:
       - {kind: badge, at: 0.2, until: 3.0, pos: [250, 150], size: 64, text: "REAL SPEED"}
-      - {kind: hat_closeup, at: 6.6, name: search_w6_front, src_at: 56.6, from_rect: [503, 197, 1010, 560],
-         rect: [120, 110, 1360, 765], mark: 0.6, grow: 0.8, zoom: 3.0, zoom_time: 0.8,
+      # a still of the moment it is seen (speed 0), the hat near the right edge (u 0.85, 29 m)
+      - {kind: hat_closeup, at: 3.4, name: search_w6_front, src_at: 54.3, speed: 0, from_rect: [503, 197, 1010, 560],
+         rect: [120, 110, 1360, 765], mark: 0.6, grow: 0.8, zoom: 1.4, zoom_time: 0.8,
          label: "your screen, zoomed in for this video only"}
-      - {kind: rc_c2, at: 9.6, pos: [1690, 760], scale: 0.8, text: "press C2, say the hat"}
-    say: >
-      When you spot the hat, stop, and turn the drone so the hat is in the middle of your screen.
+      - {kind: rc_c2, at: 5.6, pos: [1690, 760], scale: 0.8, text: "press C2, say the hat"}
+    # no narration: the find is shown, and the next cue says what to do
 
   - id: identify
     section: The task
@@ -314,7 +334,7 @@ cues:
     params: {control: c2}
     say: >
       When you see the hat, press the C2 button on the back of the controller, and say which hat it is
-      out loud, so the moderator can verify it. Make sure the hat is clearly on your screen when you press.
+      out loud, so the moderator can verify it. Press while the hat is still on your screen.
     duration: 10
 
   - id: hats

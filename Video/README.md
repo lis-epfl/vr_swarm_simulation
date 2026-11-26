@@ -6,6 +6,7 @@ Instruction and explainer videos, one folder each, built from a script by one sh
 |---|---|
 | [participant_instructions/](participant_instructions/) | The swarm, its controls and the hat search, shown to participants before the practice run. |
 | [single_drone_instructions/](single_drone_instructions/) | The same for one drone: its screen, controls and the hat search. Reuses the swarm video's pictures (its `visuals.py` loads theirs) and its drone-free clips. |
+| [sphere_instructions/](sphere_instructions/) | The same for one drone with a 360 camera (the SingleSphere condition, MatchedToFeeds preset): the view all round, its controls, and the hat search circling the centre building with the head turned. Built the way the single-drone video is. |
 | [tools/](tools/) | `build_video.py` (the builder) and `vidkit.py` (drawing, narration, captions, rendering). |
 | `_recordings/` | Raw Unity takes from `Tools/Video` (git-ignored). |
 
@@ -98,6 +99,14 @@ moment to `events.txt`), `patrol` (fly a loop of waypoints facing the way it fli
 (`highlightHats`), film named objects close up (`closeups`), and record the front screen's own feed with the
 hat's place in it (`front`). Every shot also writes `<shot>_log.csv`, the flight frame by frame, which the
 video's overlays read.
+
+For the 360 camera, `displayMode: "SPHERE"` and `spherePreset` (a `Sphere360Display.Preset` name) in the config fly
+that display (the 360 video's `shots.py` sets `MatchedToFeeds`). No headset is there to look round the sphere, so a
+shot turns the pilot's head itself: `look` (degrees right of the seat's forward) at the start, and on any segment
+`lookTo` / `lookDownTo` over `lookTime`; the interface camera and the drawn head turn with it. Under SPHERE the hat
+counts as in view when it is in the interface camera's picture of the sphere, a patrol with `turnToHat: false` just
+stops there, and `ifaceHat` logs the hat's place in that picture (`<shot>_interface_hat.csv`, for the close-up).
+The overhead view draws a disc round the drone instead of a frustum: the 360 camera sees all round.
 
 Trees are not colliders, so "no building in the way" does not mean the hat is unobstructed: look at the find
 before using a take. Do not pass `-nographics` (the cameras must render), and keep `STITCH_SHM_SUFFIX` set:

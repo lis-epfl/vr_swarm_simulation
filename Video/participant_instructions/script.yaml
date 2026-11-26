@@ -182,22 +182,25 @@ cues:
     params: {control: forward, log: ctl_forward}
     footage:
       file: ctl_forward_interface.mp4      # take 11 (high view, the forward arrow on the floor ahead of the seat)
-      start: 0.5
+      start: 0.9
+      end: 9.6
+      speed: 1
       rect: [960, 290, 900, 506]
       label: "In the headset"
       shot: Interface camera (raised) and overhead; forward stick, release, back stick.
     inset:
       file: ctl_forward_overhead.mp4
-      start: 0.5
+      start: 0.9
+      end: 9.6
+      speed: 1
       rect: [1590, 642, 260, 146]
       shot: (the same take, from above)
     overlays:
-      - {kind: log_point, at: 0.3, name: ctl_forward, src_at: 0.8, rect: [960, 290, 900, 506], label: "the forward arrow",
+      - {kind: log_point, at: 0.3, name: ctl_forward, src_at: 1.20, speed: 1, rect: [960, 290, 900, 506], label: "the forward arrow",
          dx: 50, dy: 40}
     say: >
-      You fly with this controller. Push the right stick up to fly forward, and down to fly back. Forward is
-      the way the arrow on the floor in front of you points, which won't always line up exactly with a screen.
-    duration: 11.5
+      On this controller, push the right stick up to fly forward, and down to fly back. Forward is where the arrow on the floor points, which won't always line up with a screen.
+    duration: clip
 
   - id: ctl_sideways
     section: Controls
@@ -205,12 +208,16 @@ cues:
     params: {control: sideways, log: ctl_sideways}
     footage:
       file: ctl_sideways_overhead.mp4      # take 8
-      start: 0.5
+      start: 0.9
+      end: 9.6
+      speed: 2
       rect: [960, 290, 900, 506]
       label: "The swarm, from above"
       shot: Overhead camera; right stick right, release, left.
+    overlays:
+      - {kind: badge, at: 0.0, pos: [1100, 345], size: 34, text: "2x SPEED"}
     say: Push it left or right to fly sideways.
-    duration: 11.5
+    duration: clip
 
   - id: ctl_updown
     section: Controls
@@ -218,16 +225,19 @@ cues:
     params: {control: updown, log: ctl_updown}
     footage:
       file: ctl_updown_interface.mp4
-      start: 0.5
+      start: 0.9
+      end: 11.1
+      speed: 1.5
       rect: [930, 300, 780, 439]
       label: "In the headset"
       shot: Interface camera (over the shoulder); climb, pause, descend.
     overlays:
-      - {kind: altitude, at: 0.2, name: ctl_updown, src_at: 0.7, pos: [1790, 300], max: 50, limit: 45}
+      - {kind: badge, at: 0.0, pos: [1070, 355], size: 34, text: "1.5x SPEED"}
+      - {kind: altitude, at: 0.2, name: ctl_updown, src_at: 1.20, speed: 1.5, pos: [1790, 300], max: 50, limit: 45}
     say: >
       The left stick climbs and descends. You can't fly above the rooftops, so you'll always fly
       between and around the buildings.
-    duration: 12
+    duration: clip
 
   - id: ctl_yaw
     section: Controls
@@ -235,14 +245,16 @@ cues:
     params: {control: yaw, log: ctl_yaw}
     footage:
       file: ctl_yaw_interface.mp4
-      start: 0.5
+      start: 0.9
+      end: 8.1
+      speed: 1
       rect: [960, 290, 900, 506]
       label: "In the headset"
       shot: Interface camera (raised); yaw right, release, yaw left.
     say: >
       Push it left or right to turn. The ring of screens turns around you, so whatever you turn
       towards comes round to the front.
-    duration: 10
+    duration: clip
 
   - id: ctl_pitch
     section: Controls
@@ -250,14 +262,18 @@ cues:
     params: {control: pitch, log: ctl_pitch}
     footage:
       file: ctl_pitch_interface.mp4
-      start: 0.5
+      start: 1
+      end: 9.5
+      speed: 1.5
       rect: [960, 290, 900, 506]
       label: "In the headset"
       shot: Interface camera (over the shoulder); gimbal down, hold, up, back to level.
+    overlays:
+      - {kind: badge, at: 0.0, pos: [1100, 345], size: 34, text: "1.5x SPEED"}
     say: >
       The dial on the top left tilts all of the cameras up or down. When you let go, they stay where
       you left them.
-    duration: 9.5
+    duration: clip
 
   - id: landmarks
     section: Finding your way
@@ -267,14 +283,14 @@ cues:
       cols: 2
       rect: [200, 140, 1520, 820]
       tiles:
-        - {start: 0.0, len: 3.0, at: 1.6, label: "Mountains: south"}
-        - {start: 3.0, len: 3.0, at: 3.4, label: "Lake: north"}
-        - {start: 6.0, len: 3.0, at: 5.0, label: "Wind turbines: east"}
-        - {start: 9.0, len: 3.0, at: 6.6, label: "Tall mast: west, behind the start"}
+        - {start: 3.0, len: 3.0, at: 10, label: "Lake: on your left"}
+        - {start: 0.0, len: 3.0, at: 7.6, label: "Mountains: on your right"}
+        - {start: 6.0, len: 3.0, at: 5.4, label: "Wind turbines: in front of you"}
+        - {start: 9.0, len: 3.0, at: 11.9, label: "Tall mast: behind you"}
     say: >
-      Four landmarks stand around the city to help you keep your bearings: mountains to the south, a lake to
-      the north, wind turbines to the east, and a tall mast to the west, behind where you start.
-    duration: 11
+      Four landmarks stand around the city to help you keep your bearings. At the start, the wind turbines are
+      in front of you, the mountains are on your right, the lake is on your left, and a tall mast is behind you.
+    duration: 12
 
   # ------------------------------------------------------------------------------------------
   - id: practice_city
