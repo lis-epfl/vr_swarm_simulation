@@ -528449,6 +528449,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayMode: 0
   sphere360:
+    preset: 3
+    cyclePresetKey: 112
     cubeSize: 2048
     refreshHz: 36
     splitFaces: 1
@@ -528597,7 +528599,7 @@ MonoBehaviour:
   dronesAlongX: 3
   dronesAlongZ: 3
   droneSpacing: 5
-  circleDroneCount: 1
+  circleDroneCount: 10
   circleRadius: 5
   start_x: -456
   start_y: 0
@@ -528636,9 +528638,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dc57387dd9a883740b6af778f897e6b8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  participantId: ALXD
-  trialNumber: 2
-  condition: 1
+  participantId: YUYU
+  trialNumber: 1
+  condition: 0
   sampleHz: 10
   correctKey: 49
   incorrectKey: 50
