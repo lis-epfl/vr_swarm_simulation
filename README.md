@@ -1,75 +1,179 @@
-# Unity Drone Simulator
+# VR Swarm Simulation
 
-**A drone created for Unity with realistic drone physics, intended for Reinforcement Learning Simulation.**
+This Unity project is a drone simulator for virtual reality (VR).
+A pilot flies a swarm of drones, or one drone, through a city.
+Each drone has a camera. The headset shows the camera images on screens around the pilot.
 
-*Project AutoQuad, Spring 2018, UAVs @ Berkeley & Machine Learning @ Berkeley*
+We use the project for research on swarm interfaces. The main task is a visual search:
+the pilot finds goals in the city and identifies a person with a special hat.
+The project compares three conditions:
 
-![alt text](sim_image.png)
+- **Swarm**: 10 drones. Each drone shows its camera image on a screen around the pilot.
+- **SingleDrone**: 1 drone with one camera screen.
+- **SingleSphere**: 1 drone with a 360° camera. The image is on a sphere around the pilot.
 
----
+The project also contains:
 
-### Setup Instructions
+- The swarm flight control (Olfati-Saber flocking, obstacle avoidance).
+- An experiment recorder that writes each run to files.
+- Python tools to analyse runs and to simulate studies (`Assets/Scripts/Experiment`).
+- An optional Python image-stitching pipeline (`Assets/Scripts/ImageStitching`).
+- A scene for real DJI drones (`DJIScene`).
 
-1. Download Blender: <a>https://www.blender.org/download/</a>
-2. Download Unity 2017: <a>https://unity3d.com/get-unity/download/</a>
-3. Clone this repo, master
-    1. **master**: Currently velocity_control, stable (supports ML-Agents)
-    2. velocity_control: for development of realistic velocity control for drone, supports ML-Agents interface
-		1. ML-Agents v0.3.1b as of right now (0.3 necessary)
-    3. custom_physics: Roll, Pitch, Yaw, Throttle PID control [1]
-    4. cubedrone: precursor to velocity control branch
-4. Open Up Unity, and select Open and navigate to the root directory of this repository.
-5. Press Play to run the simulation
-    1. velocity control branch
-        1. I: FORWARD + STRAIGHT (default action in player mode)
-        2. J: FORWARD + LEFT
-        3. L: FORWARD + RIGHT
-    2. custom_physics branch (behind on environment and ml-agents code)
-        1. I: PITCH FORWARD
-        2. K: PITCH BACKWARD
-        3. J: ROLL LEFT
-        4. L: ROLL RIGHT
-        5. W: THROTTLE UP
-        6. S: THROTTLE DOWN
-        7. A: YAW LEFT
-        8. D: YAW RIGHT
-6. To Build: File -> Build Settings, Build, and then select the 
-    1. Make sure the build settings are all correct for your environment
-7. See the <a href="https://github.com/suneelbelkhale/AutoQuad">AutoQuad repository</a> for ML-Agents code to interface with the environment.
-    1. Includes sample Imitation Learning and RL approaches
+For more data, read [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md).
 
----
-### State Spaces
+## Main scenes
 
-Choose between the following two states by toggling the use_new_state boolean in the DroneAgent.cs script (or in inspector under DroneParent -> DroneAgent).
+All main scenes are in `Assets/Scenes`. Old scenes are in `Assets/Scenes/_Archive`.
 
-1. New state space (5 elements in this order)
-    1. Heading (direction, normalized -1 to 1)
-    2. Distance from target
-    3. forward velocity (normalized)
-    4. yaw rate (normalized)
-    5. collision (1 or 0)
-2. Old state (13 elements in this order)
-    1. (X,Y,Z) velocity
-    2. (X,Y,Z) position
-    3. (X,Y,Z) Euler angles
-    4. (X,Y,Z) Target Position
-    5. collision (1 or 0)
+| Scene | Use |
+|---|---|
+| `ScenicPatchCityWorld` | The trial scene. A realistic city with goals and pedestrians. |
+| `ScenicPracticeBlockWorld` | The practice scene. A small city with one goal and examples of each hat. |
+| `BlockShapedPatchCityWorld` | The source of the two scenic scenes, with a simple look. The tools and studies use it. Do not use it for trials. |
+| `DJIScene` | Real drones. It shows the feeds from the DJI_Swarm repository. It has no simulated drones. |
+| `NBackExperiment`, `RingChallenge` | Other research tasks. |
 
-Observations are 128x128 grayscale images.
+> **NOTE:** The scenic scenes are generated from `BlockShapedPatchCityWorld`.
+> Do not edit them by hand. A rebuild removes hand edits.
 
----
-### Members 
+## Getting started
 
-#### ML@Berkeley:
-*Project Managers:* Suneel Belkhale, Alex Li  
-*Project Members:* Gefen Kohavi, Murtaza Dalal, Daniel Ho, Franklin Rice, Allan Levy
+### 1. Equipment
 
-##### UAV's@Berkeley:
-*Project Managers:* Suneel Belkhale  
-*Project Members:* Alex Chan, Kevin Yang, Valmik Prabhu, Isabella Maceda, Erin Song, Dilan Bhalla, Asad Abbasi, Jason Kim
+- A Windows 10 or 11 computer.
+- Unity **2022.3.59f1**.
+- Optional: a Meta Quest Pro headset, a Link cable and the
+  [Meta Horizon Link app](https://www.meta.com/quest/setup/).
+  You can test on the computer screen without a headset.
+  For the full VR experience, you must use a headset.
+- Optional: a DJI RC Pro controller. If you do not have it, use the keyboard.
 
----
-### References
+### 2. Install
 
-[1] For RPY PID Controller code: https://github.com/WebdiverShaka/DroneControl
+1. Clone this repository.
+2. If you use the RC, clone the `DJI_Swarm` repository into the same parent folder.
+   If you use the keyboard, skip this step.
+   ```
+   <parent>/vr_swarm_simulation
+   <parent>/DJI_Swarm
+   ```
+3. Open Unity Hub. Add the `vr_swarm_simulation` folder. Open it with Unity 2022.3.59f1.
+4. Wait until the first import is complete. This can take a long time.
+
+### 3. Add the Unity packages
+
+Unity installs the packages in `Packages/manifest.json` automatically (for example the Meta XR SDK 67).
+Some Asset Store packs are not in git, because of their licences. Import them yourself.
+
+1. In Unity, open **Window > Package Manager > My Assets**.
+2. Download and import these packs:
+
+   | Pack | Necessary? | Used for |
+   |---|---|---|
+   | Modular City Pack | **Yes** | Roads, street furniture, trees. All city scenes use it. |
+   | AQUAS Lite | No | The lake water texture in the landmarks. |
+
+3. Keep the default import folders (`Assets/Modular City Pack`, `Assets/AQUAS-Lite`).
+   If you move them, the references in the scenes can break.
+4. If Unity asks to import the **TMP Essential Resources**, push **Import**.
+   You can also do this in **Window > TextMeshPro > Import TMP Essential Resources**.
+
+> **CAUTION:** Import the Modular City Pack before you open a city scene.
+> If it is missing, the scene shows missing prefabs. Do not save the scene in this condition.
+
+Other folders in `.gitignore` (`TobiiPro`, `GVOZDY`, `Asphalt_materials`, `TerrainTexturesPackFree`)
+are used only by archived scenes or by optional eye-tracking prefabs. The main scenes do not need them.
+
+### 4. Connect the headset (optional)
+
+Skip this section if you test on the computer screen.
+
+1. Start the Meta Horizon Link app on the computer.
+2. Connect the headset to the computer with the Link cable.
+3. In the headset, start Quest Link.
+
+### 5. Start the RC (optional)
+
+Skip this section if you use the keyboard.
+
+1. Connect the RC to the computer with an Ethernet cable.
+2. Turn on the RC. Open the **LIS_CONTROLLER** app on the RC.
+   For the first setup of the RC, read `DJI_Swarm/rc-joystick/README.md`.
+3. Open PowerShell in the project folder.
+4. Run this command:
+   ```powershell
+   .\launch_sim_scripts.ps1
+   ```
+   The script starts the RC bridge. It also sets Oculus ASW to off.
+5. If the bridge shows "searching" for a long time, give the RC IP address:
+   ```powershell
+   .\launch_sim_scripts.ps1 -RcIP 192.168.100.50
+   ```
+
+### 6. Prepare the scene
+
+1. In the Project window, go to `Assets/Scenes`.
+2. Open `ScenicPracticeBlockWorld` (practice) or `ScenicPatchCityWorld` (trial).
+3. Select the `gameManager` object. In `ExperimentRecorder`, set these fields:
+   - **Participant Id**: four letters, for example `ABCD`.
+   - **Trial Number**.
+   - **Condition**: `Swarm`, `SingleDrone` or `SingleSphere`.
+4. On the same object, in `swarmSpawn`, set **Circle Drone Count**:
+   - `Swarm`: 10.
+   - `SingleDrone` or `SingleSphere`: 1.
+5. For `SingleSphere`, in `InterfaceManager` on the same object, set **Display Mode** to `SPHERE`.
+
+> **CAUTION:** Make sure that the condition and the drone count agree.
+> If they do not agree, the recorder shows an error and marks the run.
+
+### 7. Fly
+
+1. In the Game view, set **Play Maximized**.
+2. If you use the headset, put it on.
+3. Push **Play**.
+4. Fly the first drone across the start line. The task clock starts at the start line.
+5. Find each goal. When you see the target hat, push **C2** on the RC.
+6. The session stops when all goals are found. To stop it before, push **Backspace**.
+
+The recorder writes the results to this folder:
+`%USERPROFILE%\AppData\LocalLow\UAVS@BERKELEY\DroneSim\experiment`
+
+### 8. Controls
+
+The RC uses stick mode 2.
+
+| Action | RC | Keyboard |
+|---|---|---|
+| Fly forward / back | Right stick up / down | I / K |
+| Fly left / right | Right stick left / right | J / L |
+| Climb / descend | Left stick up / down | Up arrow / Down arrow |
+| Turn left / right (yaw) | Left stick left / right | Left arrow / Right arrow |
+| Spread of the swarm | Right dial | A / D |
+| Camera pitch | Left dial | - |
+| Identify the hat | C2 button | - |
+| Score the last press (experimenter) | - | 1 correct, 2 incorrect, 3 skip |
+| Stop the session | - | Backspace |
+
+> **NOTE:** In the scenic scenes, the swarm sets its own spread. The right dial has no effect there.
+> The camera pitch does not change until you turn the left dial.
+
+### 9. Image stitching (optional)
+
+The scenic scenes do not use stitching. Do these steps only for a scene that stitches.
+
+1. Install Miniconda. Make a conda environment with the name `stitching` (Python with PyTorch and CUDA).
+2. Download StabStitch2 into `Assets/Scripts/ImageStitching/StabStitch2_main`, with its model files.
+3. In `StabStitch2_main/Codes`, apply the project patch:
+   ```powershell
+   git apply <repo>/Assets/Scripts/ImageStitching/tools/stabstitch2_perf.patch
+   ```
+4. Start the scripts with the stitcher:
+   ```powershell
+   .\launch_sim_scripts.ps1 -Stitcher
+   ```
+
+### 10. Analyse the results
+
+Use [Assets/Scripts/Experiment/analyse.py](Assets/Scripts/Experiment/analyse.py) in the `stitching` environment.
+Start with `python analyse.py status`. The process is in [CLAUDE.md](CLAUDE.md), section "Analysing experiment runs".
