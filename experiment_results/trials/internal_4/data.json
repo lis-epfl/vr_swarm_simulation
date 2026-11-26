@@ -1,14 +1,14 @@
 {
- "built": "2026-11-25 16:24",
+ "built": "2026-11-26 14:29",
  "test": "internal_4",
  "notes": {
   "title": "internal_4 \u00b7 The block-shaped patch city",
   "meta": {
    "dates": "6, 10, 16, 18, 19, 23 and 25 November 2026",
-   "pilots": "ERKS, ALEX, SIMI, YEGO, ALXD, ALXE",
-   "city": "BlockShapedPatchCityWorld (SIMI, YEGO, ALXD, ALXE and ERKS's 360 sphere runs: ScenicPatchCityWorld, the same city in a realistic look)"
+   "pilots": "ERKS, ALEX, SIMI, YEGO, ALXD, ALXE, YUYU",
+   "city": "BlockShapedPatchCityWorld (SIMI, YEGO, ALXD, ALXE, YUYU and ERKS's 360 sphere runs: ScenicPatchCityWorld, the same city in a realistic look)"
   },
-  "summary": "<p>Six pilots in the block-shaped patch city: 289 prism buildings that fill their blocks, on streets laid in turned patches so that no view runs straight across the city. ERKS (6 November) flew two single-drone runs, three swarm runs and a third single-drone run, and ALEX (10 November) two single-drone runs, then two swarm runs, both in BlockShapedPatchCityWorld. SIMI (16 November) flew two swarm runs, then the first two runs of a third condition, one drone whose 360 camera is shown on a sphere all round the pilot, in ScenicPatchCityWorld: the same city, colliders and swarm law with a realistic look. YEGO (18 November) flew two swarm runs, then two single-drone runs, also in ScenicPatchCityWorld: the first pilot to fly the swarm before the single drone. ALXD (19 November), a new pilot, flew two swarm runs in ScenicPatchCityWorld; their single-drone runs are still to come. ALXE (23 November), another new pilot, flew two single-drone runs there; the RC's identify button did not reach the recorder, so ALXE's answers are read off the flights. ERKS came back on 25 November and flew two runs on the 360 sphere in ScenicPatchCityWorld, at a lower sphere resolution than SIMI's. Each run's three goals were drawn afresh from the city's own buildings. Practice was not recorded, so every run here counts.</p>",
+  "summary": "<p>Seven pilots in the block-shaped patch city: 289 prism buildings that fill their blocks, on streets laid in turned patches so that no view runs straight across the city. ERKS (6 November) flew two single-drone runs, three swarm runs and a third single-drone run, and ALEX (10 November) two single-drone runs, then two swarm runs, both in BlockShapedPatchCityWorld. SIMI (16 November) flew two swarm runs, then the first two runs of a third condition, one drone whose 360 camera is shown on a sphere all round the pilot, in ScenicPatchCityWorld: the same city, colliders and swarm law with a realistic look. YEGO (18 November) flew two swarm runs, then two single-drone runs, also in ScenicPatchCityWorld: the first pilot to fly the swarm before the single drone. ALXD (19 November), a new pilot, flew two swarm runs in ScenicPatchCityWorld; their single-drone runs are still to come. ALXE (23 November), another new pilot, flew two single-drone runs there; the RC's identify button did not reach the recorder, so ALXE's answers are read off the flights. ERKS came back on 25 November and flew two runs on the 360 sphere in ScenicPatchCityWorld, at a lower sphere resolution than SIMI's. YUYU, a new pilot, flew two swarm runs and then two single-drone runs there the same day, the first pilot to fly both conditions with the neighbour shield on. Each run's three goals were drawn afresh from the city's own buildings. Practice was not recorded, so every run here counts.</p>",
   "changes_title": "Changes since internal_3",
   "changes": [
    {
@@ -87,14 +87,14 @@
    }
   ],
   "within": [
-   "<b>Scoring:</b> ERKS's presses were scored at 40 m with no look-back, each counting for the goal whose zone held the formation's centre; ALEX's at 80 m, looking back 3 s, for any goal (<span class=\"code\">abef940b</span>); SIMI's at 80 m, looking back 5 s (<span class=\"code\">8974165a</span>); YEGO's as SIMI's; ALXD's as SIMI's, with the hat allowed anywhere in a shown feed. Every press the recorder refused in this series was the right hat, as the experimenter judged it: five of ERKS's, one of ALEX's, one of SIMI's and three of YEGO's count as correct here (test.json <span class=\"code\">identifyOverrides</span>). ERKS's fell to rules loosened on 6 November (the range, the look-back, the zone) as well as to the central 80% of the frame the hat had to be in; ALEX's, SIMI's and YEGO's to the central 80% alone, so after YEGO's runs the recorder accepts the hat anywhere in a shown feed. It refused none of ALXD's presses.",
+   "<b>Scoring:</b> ERKS's presses were scored at 40 m with no look-back, each counting for the goal whose zone held the formation's centre; ALEX's at 80 m, looking back 3 s, for any goal (<span class=\"code\">abef940b</span>); SIMI's at 80 m, looking back 5 s (<span class=\"code\">8974165a</span>); YEGO's as SIMI's; ALXD's as SIMI's, with the hat allowed anywhere in a shown feed. Every press the recorder refused in this series was the right hat, as the experimenter judged it: five of ERKS's, one of ALEX's, one of SIMI's and three of YEGO's count as correct here (test.json <span class=\"code\">identifyOverrides</span>). ERKS's fell to rules loosened on 6 November (the range, the look-back, the zone) as well as to the central 80% of the frame the hat had to be in; ALEX's, SIMI's and YEGO's to the central 80% alone, so after YEGO's runs the recorder accepts the hat anywhere in a shown feed. It refused none of ALXD's or YUYU's presses.",
    "<b>ALXE's presses mostly did not reach the recorder:</b> the controller's MSDK app was still running, and only two of ALXE's C2 presses arrived, both in the second run. The experimenter saw every hat found, so each of ALXE's six answers is read off the flight (test.json <span class=\"code\">inferredAnswers</span>, each with the reasoning and the span it could lie in): the hat close and in the feed, the drone stopping on it, then leaving the goal; the press is put 3 s before the drone flew off, where the other pilots who stopped at a hat most often pressed. For a run's last goal, whose answer ended the session, it is put where the drone stopped on the hat, a few seconds before the session was quit. So ALXE's task times are good to a few seconds, and the split between time at a goal and between goals is less certain (Data notes).",
    "<b>YEGO pressed two or three times per hat</b> in the first swarm run: the recorder drops a press within 1 s of the last, so only the first press of each burst was scored, and the repeats are in the event log as ignored.",
-   "<b>The wrap rule:</b> for ALEX, SIMI, YEGO and ALXD the swarm kept its full spread while a building was inside the formation (S11's Hold, <span class=\"code\">1a4877ad</span>); for ERKS it did not.",
+   "<b>The wrap rule:</b> for ALEX, SIMI, YEGO, ALXD and YUYU the swarm kept its full spread while a building was inside the formation (S11's Hold, <span class=\"code\">1a4877ad</span>); for ERKS it did not.",
    "<b>The screens:</b> ERKS's hung 0.3 m below eye level, the others' at eye level, where the layout also no longer turned into a map when the camera pointed down (<span class=\"code\">333b53bb</span>).",
-   "<b>SIMI's, YEGO's and ALXD's city looked real:</b> ScenicPatchCityWorld draws the same buildings with photographed facades, gentle sun shadows, a realistic ground and restyled street furniture, and unlit feed screens (<span class=\"code\">78be29af</span>); its colliders, goals and swarm settings are the trial scene's, and the run files agree field for field (until the neighbour shield, below). Its pedestrians stand out more against the street there (about a quarter more clearly, measured on the bench before it was flown), so identifying a hat is easier in it and SIMI's, YEGO's and ALXD's times are not comparable with ERKS's and ALEX's. Each pilot's swarm \u00f7 single-drone ratio compares two conditions in one city, so YEGO's still pools with ERKS's and ALEX's. SIMI's were its first flights in the headset, and it held the headset's 72 Hz for both pilots.",
-   "<b>Walkers asleep past 500 m, not 350 m,</b> from YEGO's last single-drone run (<span class=\"code\">9d9d3079</span>, committed during the session): a patrol farther than that from every drone camera stops and hides its walkers' bodies, though never the hat. The run files do not record the distance, so YEGO's earlier runs most likely flew 350 m, as every earlier pilot did; ALXD's flew 500 m.",
-   "<b>The neighbour shield, from 20 November:</b> the swarm in ScenicPatchCityWorld and its practice scene flies with a shield that holds back a drone closing on a neighbour faster than it could stop 4 m short of it (<span class=\"code\">3a080e04</span>, switched on in <span class=\"code\">db1506d7</span>). It answers this series' losses (Why the swarm lost drones): on the bench it took colliding pairs from 15 to 2 in 340 flights, at about 1% of speed, slightly fewer drones on the edge of the formation and a little more time split round buildings. Runs flown before it, every run up to and including ALXD's swarm runs, did not have it. So losses after it are not comparable with losses before, and its swarm runs may be a touch slower; each run's <span class=\"code\">_swarm.json</span> says which (<span class=\"code\">neighbourShield</span>). A single drone has no neighbours, so the single-drone and 360 sphere runs are unaffected.",
+   "<b>SIMI's, YEGO's, ALXD's, ALXE's and YUYU's city looked real:</b> ScenicPatchCityWorld draws the same buildings with photographed facades, gentle sun shadows, a realistic ground and restyled street furniture, and unlit feed screens (<span class=\"code\">78be29af</span>); its colliders, goals and swarm settings are the trial scene's, and the run files agree field for field (until the neighbour shield, below). Its pedestrians stand out more against the street there (about a quarter more clearly, measured on the bench before it was flown), so identifying a hat is easier in it and the scenic pilots' times are not comparable with ERKS's and ALEX's. Each pilot's swarm \u00f7 single-drone ratio compares two conditions in one city, so YEGO's and YUYU's still pool with ERKS's and ALEX's. SIMI's were its first flights in the headset, and it held the headset's 72 Hz for both pilots.",
+   "<b>Walkers asleep past 500 m, not 350 m,</b> from YEGO's last single-drone run (<span class=\"code\">9d9d3079</span>, committed during the session): a patrol farther than that from every drone camera stops and hides its walkers' bodies, though never the hat. The run files do not record the distance, so YEGO's earlier runs most likely flew 350 m, as every earlier pilot did; ALXD's and every later pilot's flew 500 m.",
+   "<b>The neighbour shield, from 20 November:</b> the swarm in ScenicPatchCityWorld and its practice scene flies with a shield that holds back a drone closing on a neighbour faster than it could stop 4 m short of it (<span class=\"code\">3a080e04</span>, switched on in <span class=\"code\">db1506d7</span>). It answers this series' losses (Why the swarm lost drones): on the bench it took colliding pairs from 15 to 2 in 340 flights, at about 1% of speed, slightly fewer drones on the edge of the formation and a little more time split round buildings. Runs flown before it, every run up to and including ALXD's swarm runs, did not have it. So losses after it are not comparable with losses before, and its swarm runs may be a touch slower; each run's <span class=\"code\">_swarm.json</span> says which (<span class=\"code\">neighbourShield</span>). A single drone has no neighbours, so the single-drone and 360 sphere runs are unaffected. YUYU's two swarm runs (25 November) are the only ones in the swarm \u00f7 single-drone comparison flown with it.",
    "<b>A third condition, the 360 sphere, flown by SIMI and ERKS:</b> one drone's 360 camera drawn on a sphere round the pilot, with no feed screens and no cockpit room (<span class=\"code\">b563e408</span>, <span class=\"code\">65b7481c</span>); the rig follows the drone's heading, smoothed between physics steps (<span class=\"code\">b600544b</span>). SIMI flew no single-drone run, so SIMI appears only in the swarm \u00f7 360 sphere comparison.",
    "<b>The sphere's resolution differs between its two pilots:</b> SIMI's sphere showed the 2048 px cube itself (18 to 22 pixels per degree of the world at the eye, about the headset's limit), unshaded. ERKS's (25 November) showed the <span class=\"code\">MatchedToFeeds</span> preset, a 4096 px cube resampled into a 6016 \u00d7 3008 stream (16.7 px per degree, what a feed screen delivers to the eye), shaded as the feeds are (<span class=\"code\">f181ffe8</span>), so SIMI's sphere was the sharper. The two are pooled as one condition for now, and SIMI's runs may be taken out later for that reason. ERKS flew the swarm in BlockShapedPatchCityWorld on 6 November and the sphere in ScenicPatchCityWorld nineteen days later, so ERKS's swarm \u00f7 sphere ratio also spans two looks of the city and nineteen days, with the sphere flown last.",
    "<b>Practice:</b> ALEX practised in PracticeBlockWorld, SIMI in its scenic copy, ScenicPracticeBlockWorld (<span class=\"code\">e1164cc5</span>), with the start line behind the hat walkers (<span class=\"code\">965a1fda</span>). Practice scenes have no recorder, so no practice is in the data."
@@ -109,7 +109,7 @@
     [
      "City",
      "DiamondCityWorld: tile blocks and four diamond parks",
-     "BlockShapedPatchCityWorld: 289 prism buildings (SIMI, YEGO, ALXD, ALXE and ERKS's sphere runs: the same city in ScenicPatchCityWorld's realistic look)"
+     "BlockShapedPatchCityWorld: 289 prism buildings (SIMI, YEGO, ALXD, ALXE, YUYU and ERKS's sphere runs: the same city in ScenicPatchCityWorld's realistic look)"
     ],
     [
      "Conditions",
@@ -161,7 +161,7 @@
   "notable": {
    "setups": {
     "title": "Each pilot's setup",
-    "html": "<p>The five sessions span thirteen days and the software changed between them; the shaded rows are where the pilots' own run files disagree.</p>"
+    "html": "<p>The sessions span nineteen days and the software changed between them; the shaded rows are where the pilots' own run files disagree.</p>"
    },
    "legs": {
     "title": "The longest legs",
@@ -169,10 +169,10 @@
    },
    "losses": {
     "title": "Why the swarm lost drones",
-    "html": "<p>Every drone lost in this series but one was one of a colliding pair, and the four pairs came about the same way. One drone of the pair reached a building and was braked there by the stick shield, which takes away the part of the pilot's command that points into a building; its partner, still clear of the building and about 20 m behind it on the line of the stick, kept the full command and flew into it, closing at up to 9 m/s in SIMI's three. The shield stops every drone short of a facade at about the same distance, so a drone arriving second on the same line is stopped where the first is already parked. At full stick the pilot's command outweighs the formation's own repulsion between drones, and the close-range damper reaches only 3 m, too short to shed that speed. The replica's force-by-force account of the recorded states (<span class=\"code\">swarm_replica.py forces</span>) shows the same sequence in all four: the shield's difference between the two drones builds the closing speed over about two seconds, the building pushes the braked drone back towards its partner, and both drones are at their tilt limit when the damper acts in the last fifth of a second.</p><p>SIMI's second swarm run lost three pairs within about a minute of entering the city. Five times in that minute two drones closing fast came within a metre of each other, which no other run in the series did. SIMI did not push the formation into buildings more than ERKS or ALEX, measured by how much of the stick the shield took away. What differed is how SIMI steered: by swinging the stick's direction at full deflection rather than with the yaw stick, which turns the command at once where yaw turns it at 40 \u00b0/s and can stop a drone that was sliding along a facade in another's path. ALEX steered the same way and lost the series' other pair; ERKS turned with yaw and lost none. YEGO then swung the stick's direction more than any of them and lost none either, though two fast closings in YEGO's second swarm run passed within a metre. So steering by the stick is at most one ingredient, not the cause.</p><p>A second look (19 November) found nothing that made SIMI's second run riskier, only that its risky moments ended worse. It did not meet the danger more often: it had the fewest arrivals at a facade at full stick pointing straight into it, 3.7 per km against 5.9 to 20 in the other runs, and the least time with one drone 15 to 30 m straight behind another on the line of the stick, a quarter of its full-stick time against 45% to 57%. What set its three collisions apart is the run-up: each time the drone that hit started 16 to 22 m behind the braked one, within about 1.5 m of the line of the stick, with no drone between them, so it had the whole distance to build speed and nothing to deflect it. ALEX's pair was two neighbours closing sideways. Elsewhere in the series a drone stopped at a facade with another that far back and that close to the line once, in YEGO's second run, and the two passed 3.4 m apart. The formation was as flat and as round as in every other run (the drones within a few centimetres of one height throughout, so any near miss in plan is a collision). Where it happened cannot be tested: two of the three were in a part of the city no other run came within 29 m of, and ERKS's third run passed the first within 5 m and lost nothing. If losses fell in proportion to the distance flown, one of the nine swarm runs would collect three of the four pairs about one time in fifteen. The best reading is that SIMI's run met the worst form of a hazard every run carries three times in a minute, not that SIMI flew differently. SIMI's swarm practice in ScenicPracticeBlockWorld lost one more pair, which only the editor log records.</p><p>The one loss that was not a pair is ALXD's, nine minutes into the first swarm run: one drone flew into a facade on its own and flipped. It had fallen 30 to 40 m behind the formation's centre, with a building between them, and was flying back towards the formation at about 10 m/s while the pilot held the stick forward and the throttle fully down, taking the formation from 36 m to 21 m. It hit the corner of the building between it and the formation. This is the contact the patch-city tuning (S6) traced to cohesion: the shield removes the pilot's command into a building, but not the pull of the other drones. That pull drags a straggler behind a building through the facade. Until this run, such contacts had cost no drone.</p><p>From 20 November the scenic scenes fly with a neighbour shield built for the pairs' mechanism (Within the series): a drone may not close on a neighbour faster than it could brake before 4 m, so the drone behind a braked one waits instead of flying into it. It does nothing for a straggler pulled through a facade, ALXD's case.</p>"
+    "html": "<p>Every drone lost in this series but one was one of a colliding pair, and the four pairs came about the same way. One drone of the pair reached a building and was braked there by the stick shield, which takes away the part of the pilot's command that points into a building; its partner, still clear of the building and about 20 m behind it on the line of the stick, kept the full command and flew into it, closing at up to 9 m/s in SIMI's three. The shield stops every drone short of a facade at about the same distance, so a drone arriving second on the same line is stopped where the first is already parked. At full stick the pilot's command outweighs the formation's own repulsion between drones, and the close-range damper reaches only 3 m, too short to shed that speed. The replica's force-by-force account of the recorded states (<span class=\"code\">swarm_replica.py forces</span>) shows the same sequence in all four: the shield's difference between the two drones builds the closing speed over about two seconds, the building pushes the braked drone back towards its partner, and both drones are at their tilt limit when the damper acts in the last fifth of a second.</p><p>SIMI's second swarm run lost three pairs within about a minute of entering the city. Five times in that minute two drones closing fast came within a metre of each other, which no other run in the series did. SIMI did not push the formation into buildings more than ERKS or ALEX, measured by how much of the stick the shield took away. What differed is how SIMI steered: by swinging the stick's direction at full deflection rather than with the yaw stick, which turns the command at once where yaw turns it at 40 \u00b0/s and can stop a drone that was sliding along a facade in another's path. ALEX steered the same way and lost the series' other pair; ERKS turned with yaw and lost none. YEGO then swung the stick's direction more than any of them and lost none either, though two fast closings in YEGO's second swarm run passed within a metre. So steering by the stick is at most one ingredient, not the cause.</p><p>A second look (19 November) found nothing that made SIMI's second run riskier, only that its risky moments ended worse. It did not meet the danger more often: it had the fewest arrivals at a facade at full stick pointing straight into it, 3.7 per km against 5.9 to 20 in the other runs, and the least time with one drone 15 to 30 m straight behind another on the line of the stick, a quarter of its full-stick time against 45% to 57%. What set its three collisions apart is the run-up: each time the drone that hit started 16 to 22 m behind the braked one, within about 1.5 m of the line of the stick, with no drone between them, so it had the whole distance to build speed and nothing to deflect it. ALEX's pair was two neighbours closing sideways. Elsewhere in the series a drone stopped at a facade with another that far back and that close to the line once, in YEGO's second run, and the two passed 3.4 m apart. The formation was as flat and as round as in every other run (the drones within a few centimetres of one height throughout, so any near miss in plan is a collision). Where it happened cannot be tested: two of the three were in a part of the city no other run came within 29 m of, and ERKS's third run passed the first within 5 m and lost nothing. If losses fell in proportion to the distance flown, one of the nine swarm runs would collect three of the four pairs about one time in fifteen. The best reading is that SIMI's run met the worst form of a hazard every run carries three times in a minute, not that SIMI flew differently. SIMI's swarm practice in ScenicPracticeBlockWorld lost one more pair, which only the editor log records.</p><p>The one loss that was not a pair is ALXD's, nine minutes into the first swarm run: one drone flew into a facade on its own and flipped. It had fallen 30 to 40 m behind the formation's centre, with a building between them, and was flying back towards the formation at about 10 m/s while the pilot held the stick forward and the throttle fully down, taking the formation from 36 m to 21 m. It hit the corner of the building between it and the formation. This is the contact the patch-city tuning (S6) traced to cohesion: the shield removes the pilot's command into a building, but not the pull of the other drones. That pull drags a straggler behind a building through the facade. Until this run, such contacts had cost no drone.</p><p>From 20 November the scenic scenes fly with a neighbour shield built for the pairs' mechanism (Within the series): a drone may not close on a neighbour faster than it could brake before 4 m, so the drone behind a braked one waits instead of flying into it. It does nothing for a straggler pulled through a facade, ALXD's case. YUYU's two swarm runs, the first flown with it in a series that compares swarm and single drone, lost no drone in 28 minutes from the start line.</p>"
    }
   },
-  "reading": "<p>Against one drone with an ordinary camera, all three pilots who flew both finished sooner with the swarm, ERKS only just: it found each goal's hat in about a third of the time once there, which more than paid for slower travel between goals. YEGO flew the swarm first and was still quicker with it, so practice no longer explains the lead away. Against one drone with a 360 camera, which only SIMI flew, the swarm was slower at both.</p><p>At the goals the swarm took between a quarter and a half of the single drone's time for every pilot, which is what ten cameras looking round a ring of buildings at once should buy. Between goals it took longer for every pilot, the formation's price in narrow streets, as the simulation studies predicted, but by little except for ERKS, whose third swarm run spent most of its travel on one leg. Until YEGO, each pilot was quicker in the condition flown later, and the swarm had been flown later; YEGO's runs are the first against that order, and the swarm's lead held. Three pilots make this a direction worth testing, not a result.</p><p>The 360 sphere was added to pull apart two things the swarm gives at once: a view all round, and many points of view. The sphere has the first without the second, and without the formation's price between goals. In SIMI's runs it took about three fifths of the swarm's time at the goals and half its time between them. Three things keep that from being a result. It is one pilot with two runs each, flown swarm first, so practice favours the sphere. SIMI's second swarm run lost six drones before its first goal and searched the rest of the city with four; it is kept in, but without it the sphere's share rises to about four fifths at the goals and three quarters between them (Data notes). And SIMI flew the scenic city, so these times compare with YEGO's but not with ERKS's or ALEX's. What the sphere needs next is pilots who fly it first, and the single drone as well.</p><p>ALXD flew only the swarm, twice, and took longer with it than any other pilot: about three times the other swarm runs' time, most of it between goals. The cruise speed was normal, but each route between goals was about four times the straight line, and in the first run the formation went back to a goal already answered. That is finding the way, not the formation's price, and with no single-drone run yet it cannot be set against anything. ALXD's runs enter neither comparison until the single-drone runs are flown.</p><p>ALXE, another new pilot, flew only the single drone, twice, and took longer with it than any other pilot, most of it at the goals. The time there went on long still hovers: several times the drone sat for close to a minute with the hat out of view, or at the edge of the frame 60 to 90 m off, before flying in to it. In the second run the cap took most of that, with two such waits after the drone had already circled it close. Flying one drone, ALXE searched a goal's ring much as ALXD did with the swarm between goals: slowly, with long pauses. ALXE flew no swarm run, so these runs enter no comparison either.</p><p>The swarm's drone losses are this series' other finding (Why the swarm lost drones, under Other results): all four pairs came from the stick shield braking one drone at a facade while its partner flew on into it. The pilots who lost them steered by swinging the stick rather than with yaw, but YEGO steered that way more than anyone and lost none. ALXD's single loss was the other route to a facade: a straggler pulled through it by the formation.</p>",
+  "reading": "<p>Against one drone with an ordinary camera, three of the four pilots who flew both finished sooner with the swarm, ERKS only just: it found each goal's hat in about a third of the time once there, which more than paid for slower travel between goals. YEGO flew the swarm first and was still quicker with it, so practice does not explain the lead away. YUYU, the fourth, also flew the swarm first and was the first pilot slower with it, by about a tenth. Against one drone with a 360 camera, which SIMI and ERKS flew, the swarm was slower for both pilots.</p><p>At the goals the swarm took between a quarter and a half of the single drone's time for ERKS, ALEX and YEGO, which is what ten cameras looking round a ring of buildings at once should buy. Between goals it took longer for those three, the formation's price in narrow streets, as the simulation studies predicted, but by little except for ERKS, whose third swarm run spent most of its travel on one leg. YUYU's runs went the other way on both counts: the swarm was a little quicker between goals and slower at them. Until YEGO, each pilot was quicker in the condition flown later, and the swarm had been flown later; YEGO and YUYU flew it first, and one kept the swarm's lead while the other lost it. Four pilots split three to one make this a direction worth testing, not a result.</p><p>YUYU's swarm reached the goals no later than the single drone did, and put the hats on the screens for longer than any other pilot's swarm: over the six goals a hat was on a shown feed for about seven minutes, against one and a half with one drone. What took the time was the step after: from the first moment a hat was on a screen to the press took a median of about two minutes with the swarm, against about one with the single drone and under a minute and a quarter for every other swarm pilot. At the bucket in the first swarm run the hat passed through the feeds a dozen times over six minutes before YUYU pressed. As with every swarm pilot but ALEX, most of the time a hat was on a screen it was on one the pilot was not facing (three fifths of it for YUYU). So YUYU's swarm runs are the clearest case yet of the limit the hat-search study (S14) puts on the swarm: the cameras see the hat, and the pilot has to notice it on one of ten screens. Two of YUYU's single-drone goals, by contrast, were answered within seconds of arriving, the hat already in view.</p><p>The 360 sphere was added to pull apart two things the swarm gives at once: a view all round, and many points of view. The sphere has the first without the second, and without the formation's price between goals. In SIMI's runs it took about three fifths of the swarm's time at the goals and half its time between them. ERKS, the first pilot to fly all three conditions, finished sooner on the sphere than with either the swarm or the single drone, and the sphere's lead was at the goals, where it took about half the swarm's time; between goals the two were close. Several things keep this from being a result. It is two pilots, and both flew the sphere last: ERKS nineteen days after the other conditions, in the scenic city where hats stand out more, with practice in between. SIMI's second swarm run lost six drones before its first goal and searched the rest of the city with four; without it SIMI's sphere share rises to about four fifths at the goals and three quarters between them (Data notes). And the two flew different spheres: SIMI's sharper, so the two may yet be separated (Within the series). What the sphere needs next is pilots who fly it first, in the same city as their other conditions.</p><p>ALXD flew only the swarm, twice, and took longer with it than any other pilot: about three times the other swarm runs' time, most of it between goals. The cruise speed was normal, but each route between goals was about four times the straight line, and in the first run the formation went back to a goal already answered. That is finding the way, not the formation's price, and with no single-drone run yet it cannot be set against anything. ALXD's runs enter neither comparison until the single-drone runs are flown.</p><p>ALXE, another new pilot, flew only the single drone, twice, and took longer with it than any other pilot, most of it at the goals. The time there went on long still hovers: several times the drone sat for close to a minute with the hat out of view, or at the edge of the frame 60 to 90 m off, before flying in to it. In the second run the cap took most of that, with two such waits after the drone had already circled it close. Flying one drone, ALXE searched a goal's ring much as ALXD did with the swarm between goals: slowly, with long pauses. ALXE flew no swarm run, so these runs enter no comparison either.</p><p>The swarm's drone losses are this series' other finding (Why the swarm lost drones, under Other results): all four pairs came from the stick shield braking one drone at a facade while its partner flew on into it. The pilots who lost them steered by swinging the stick rather than with yaw, but YEGO steered that way more than anyone and lost none. ALXD's single loss was the other route to a facade: a straggler pulled through it by the formation.</p>",
   "data_notes": [
    "Practice was flown in PracticeBlockWorld or its scenic copy, ScenicPracticeBlockWorld, which have no recorder: every run here counts.",
    "Trial numbers count within each condition in this series (in internal_2 and internal_3 they run across both).",
@@ -186,19 +186,20 @@
    "In ALXD's first swarm run the pilot pressed again at the cowboy hat's goal nearly nine minutes after answering it; the recorder logged it as a repeat, which costs nothing.",
    "ALXE's second single-drone run was recorded as t1 and is relabelled t2 (its session file says so). Two false starts before the first run, 0 and 2 s long with the 360 sphere display still selected, are archived.",
    "ALXE's answers are inferred from the flights (Within the series), and the experimenter confirmed all three hats in both runs. Each run's total ends where the drone stopped on its last hat, 5 s and 2 s before the session was quit, so the totals are good to a few seconds. Where each goal's time ends is less sure in three places: the first run's cap may have been recognised from 55 m, when the drone stopped dead with it in view, 12 s before the moment taken; the second run's cowboy hat may have been recognised as the drone flew past it, about half a minute before; and the second run's cap is the hardest. The drone circled it at 15 to 29 m, and one C2 press did reach the recorder 41 s later, while the drone waited at the edge of the goal's zone with the cap out of view, so it was scored a false alarm. The drone then stayed in the zone for nearly three minutes, flew back, centred the cap at 24 to 30 m and left the goal. The experimenter took the return as the answer; the earlier press stays a false alarm. Taking the press instead would move about two and a half minutes from that goal to the way to the next, and leave the total unchanged.",
+   "YUYU's second single-drone run was recorded as t1 and is relabelled t2 (its session file says so). Practice was not recorded, so all four of YUYU's runs count. The recorder scored every press in them correct, and no drone was lost.",
    "One other press reached the recorder in ALXE's second run, 2.5 s after the start line, outside every goal's zone; it answers nothing.",
    "ERKS flew three 360 sphere runs on 25 November; the second was quit after two goals and is archived (<span class=\"code\">ERKS_t2_SingleSphere_20261125_160456</span>), so the third, already recorded as t2, is ERKS's second sphere run. Practice was not recorded, so both remaining runs count. The recorder scored every press in them correct."
   ],
-  "summary_text": "Six pilots in the block-shaped patch city: 289 prism buildings that fill their blocks, on streets laid in turned patches so that no view runs straight across the city. ERKS (6 November) flew two single-drone runs, three swarm runs and a third single-drone run, and ALEX (10 November) two single-drone runs, then two swarm runs, both in BlockShapedPatchCityWorld. SIMI (16 November) flew two swarm runs, then the first two runs of a third condition, one drone whose 360 camera is shown on a sphere all round the pilot, in ScenicPatchCityWorld: the same city, colliders and swarm law with a realistic look. YEGO (18 November) flew two swarm runs, then two single-drone runs, also in ScenicPatchCityWorld: the first pilot to fly the swarm before the single drone. ALXD (19 November), a new pilot, flew two swarm runs in ScenicPatchCityWorld; their single-drone runs are still to come. ALXE (23 November), another new pilot, flew two single-drone runs there; the RC's identify button did not reach the recorder, so ALXE's answers are read off the flights. ERKS came back on 25 November and flew two runs on the 360 sphere in ScenicPatchCityWorld, at a lower sphere resolution than SIMI's. Each run's three goals were drawn afresh from the city's own buildings. Practice was not recorded, so every run here counts."
+  "summary_text": "Seven pilots in the block-shaped patch city: 289 prism buildings that fill their blocks, on streets laid in turned patches so that no view runs straight across the city. ERKS (6 November) flew two single-drone runs, three swarm runs and a third single-drone run, and ALEX (10 November) two single-drone runs, then two swarm runs, both in BlockShapedPatchCityWorld. SIMI (16 November) flew two swarm runs, then the first two runs of a third condition, one drone whose 360 camera is shown on a sphere all round the pilot, in ScenicPatchCityWorld: the same city, colliders and swarm law with a realistic look. YEGO (18 November) flew two swarm runs, then two single-drone runs, also in ScenicPatchCityWorld: the first pilot to fly the swarm before the single drone. ALXD (19 November), a new pilot, flew two swarm runs in ScenicPatchCityWorld; their single-drone runs are still to come. ALXE (23 November), another new pilot, flew two single-drone runs there; the RC's identify button did not reach the recorder, so ALXE's answers are read off the flights. ERKS came back on 25 November and flew two runs on the 360 sphere in ScenicPatchCityWorld, at a lower sphere resolution than SIMI's. YUYU, a new pilot, flew two swarm runs and then two single-drone runs there the same day, the first pilot to fly both conditions with the neighbour shield on. Each run's three goals were drawn afresh from the city's own buildings. Practice was not recorded, so every run here counts."
  },
  "timed": true,
  "total_col": "time_s",
  "pages": {
-  "index": "https://claude.ai/artifact/H7UGMEWkhYUxao7MkCc4Kr",
+  "index": "https://claude.ai/artifact/8Vv3kXf2Y8Hdrub1STh2he",
   "internal_1": "https://claude.ai/artifact/57xqwjy4e8HM8dtBqDknph",
   "internal_2": "https://claude.ai/artifact/VAeV4ME137fe6NdwrYXf5e",
   "internal_3": "https://claude.ai/artifact/6bakNxhgxPK6Uwp5vef53k",
-  "internal_4": "https://claude.ai/artifact/H4ay6BrtGggAo7QB4W13UB"
+  "internal_4": "https://claude.ai/artifact/6WXfV2V13BHz9p3hfVWn1q"
  },
  "hub": "https://claude.ai/artifact/R9BnwiqixJBNjbXkeqzJLg",
  "nav": {
@@ -213,22 +214,21 @@
   "ALXD",
   "ALXE",
   "ERKS",
-  "SIMI",
-  "YEGO"
+  "YEGO",
+  "YUYU"
  ],
  "n_runs": 24,
  "n_practice": 0,
  "dates": [
   "20261106",
   "20261110",
-  "20261116",
   "20261118",
   "20261119",
   "20261123",
   "20261125"
  ],
  "city": [
-  "BlockShapedPatchCityWorld (SIMI, YEGO, ALXD, ALXE and ERKS's 360 sphere runs: ScenicPatchCityWorld, the same city in a realistic look)"
+  "BlockShapedPatchCityWorld (SIMI, YEGO, ALXD, ALXE, YUYU and ERKS's 360 sphere runs: ScenicPatchCityWorld, the same city in a realistic look)"
  ],
  "start_sources": {
   "line": 24
@@ -718,126 +718,6 @@
    "cond": "single"
   },
   {
-   "run": "SIMI_t1_Swarm_20261116_141431",
-   "pid": "SIMI",
-   "order": 1,
-   "trial": 1,
-   "condition": "Swarm",
-   "practice": false,
-   "date": "20261116",
-   "durationSec": 342.1419,
-   "startSec": 18.6676,
-   "startSource": "line",
-   "time_s": 323.4743,
-   "time_source": "identify",
-   "transit_s": 145.2741,
-   "search_s": 178.1868,
-   "goalsReached": 3,
-   "nGoals": 3,
-   "nCorrect": 3,
-   "falseAlarms": 0,
-   "identifyOverrides": 0,
-   "drones_lost": 0,
-   "crashes": 0,
-   "stick_tv_per_min": 73.9982,
-   "adj_per_min": 14.0424,
-   "mean_hold_s": 4.2728,
-   "course_turn_per_min": 804.5169,
-   "cmd_straightness": 0.8155,
-   "act_path_ratio": 1.2376,
-   "cond": "swarm"
-  },
-  {
-   "run": "SIMI_t1_SingleSphere_20261116_143756",
-   "pid": "SIMI",
-   "order": 3,
-   "trial": 1,
-   "condition": "SingleSphere",
-   "practice": false,
-   "date": "20261116",
-   "durationSec": 230.2316,
-   "startSec": 23.852,
-   "startSource": "line",
-   "time_s": 206.3796,
-   "time_source": "identify",
-   "transit_s": 107.2857,
-   "search_s": 99.1097,
-   "goalsReached": 3,
-   "nGoals": 3,
-   "nCorrect": 3,
-   "falseAlarms": 0,
-   "identifyOverrides": 0,
-   "drones_lost": 0,
-   "crashes": 0,
-   "stick_tv_per_min": 63.3896,
-   "adj_per_min": 21.2517,
-   "mean_hold_s": 2.8233,
-   "course_turn_per_min": 1283.585,
-   "cmd_straightness": 0.8745,
-   "act_path_ratio": 1.1229,
-   "cond": "sphere"
-  },
-  {
-   "run": "SIMI_t2_Swarm_20261116_142145",
-   "pid": "SIMI",
-   "order": 2,
-   "trial": 2,
-   "condition": "Swarm",
-   "practice": false,
-   "date": "20261116",
-   "durationSec": 682.5953,
-   "startSec": 44.3094,
-   "startSource": "line",
-   "time_s": 631.7186,
-   "time_source": "identify",
-   "transit_s": 352.5721,
-   "search_s": 279.0908,
-   "goalsReached": 3,
-   "nGoals": 3,
-   "nCorrect": 3,
-   "falseAlarms": 0,
-   "identifyOverrides": 1,
-   "drones_lost": 6,
-   "crashes": 3,
-   "stick_tv_per_min": 53.2084,
-   "adj_per_min": 18.5494,
-   "mean_hold_s": 3.2346,
-   "course_turn_per_min": 833.7668,
-   "cmd_straightness": 0.4891,
-   "act_path_ratio": 2.2344,
-   "cond": "swarm"
-  },
-  {
-   "run": "SIMI_t2_SingleSphere_20261116_144220",
-   "pid": "SIMI",
-   "order": 4,
-   "trial": 2,
-   "condition": "SingleSphere",
-   "practice": false,
-   "date": "20261116",
-   "durationSec": 324.3076,
-   "startSec": 19.5719,
-   "startSource": "line",
-   "time_s": 304.7357,
-   "time_source": "identify",
-   "transit_s": 110.5974,
-   "search_s": 194.1101,
-   "goalsReached": 3,
-   "nGoals": 3,
-   "nCorrect": 3,
-   "falseAlarms": 0,
-   "identifyOverrides": 0,
-   "drones_lost": 0,
-   "crashes": 0,
-   "stick_tv_per_min": 59.1682,
-   "adj_per_min": 22.2428,
-   "mean_hold_s": 2.6975,
-   "course_turn_per_min": 814.2672,
-   "cmd_straightness": 0.8536,
-   "act_path_ratio": 1.2606,
-   "cond": "sphere"
-  },
-  {
    "run": "YEGO_t1_Swarm_20261118_163203",
    "pid": "YEGO",
    "order": 1,
@@ -955,6 +835,126 @@
    "course_turn_per_min": 685.5033,
    "cmd_straightness": 0.3985,
    "act_path_ratio": 2.6888,
+   "cond": "single"
+  },
+  {
+   "run": "YUYU_t1_Swarm_20261125_170828",
+   "pid": "YUYU",
+   "order": 1,
+   "trial": 1,
+   "condition": "Swarm",
+   "practice": false,
+   "date": "20261125",
+   "durationSec": 1134.4083,
+   "startSec": 38.6215,
+   "startSource": "line",
+   "time_s": 1095.7868,
+   "time_source": "identify",
+   "transit_s": 497.4384,
+   "search_s": 598.3065,
+   "goalsReached": 3,
+   "nGoals": 3,
+   "nCorrect": 3,
+   "falseAlarms": 0,
+   "identifyOverrides": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": 86.3655,
+   "adj_per_min": 20.0226,
+   "mean_hold_s": 2.9966,
+   "course_turn_per_min": 513.6277,
+   "cmd_straightness": 0.4797,
+   "act_path_ratio": 2.6807,
+   "cond": "swarm"
+  },
+  {
+   "run": "YUYU_t1_SingleDrone_20261125_174445",
+   "pid": "YUYU",
+   "order": 3,
+   "trial": 1,
+   "condition": "SingleDrone",
+   "practice": false,
+   "date": "20261125",
+   "durationSec": 1076.8871,
+   "startSec": 29.2688,
+   "startSource": "line",
+   "time_s": 1047.6182,
+   "time_source": "identify",
+   "transit_s": 562.2492,
+   "search_s": 485.4112,
+   "goalsReached": 3,
+   "nGoals": 3,
+   "nCorrect": 3,
+   "falseAlarms": 0,
+   "identifyOverrides": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": 73.6538,
+   "adj_per_min": 25.9316,
+   "mean_hold_s": 2.3138,
+   "course_turn_per_min": 720.9501,
+   "cmd_straightness": 0.4345,
+   "act_path_ratio": 2.726,
+   "cond": "single"
+  },
+  {
+   "run": "YUYU_t2_Swarm_20261125_173114",
+   "pid": "YUYU",
+   "order": 2,
+   "trial": 2,
+   "condition": "Swarm",
+   "practice": false,
+   "date": "20261125",
+   "durationSec": 658.2,
+   "startSec": 70.9684,
+   "startSource": "line",
+   "time_s": 587.2316,
+   "time_source": "identify",
+   "transit_s": 309.0041,
+   "search_s": 278.2546,
+   "goalsReached": 3,
+   "nGoals": 3,
+   "nCorrect": 3,
+   "falseAlarms": 0,
+   "identifyOverrides": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": 94.9672,
+   "adj_per_min": 25.2424,
+   "mean_hold_s": 2.377,
+   "course_turn_per_min": 514.2441,
+   "cmd_straightness": 0.5871,
+   "act_path_ratio": 1.8891,
+   "cond": "swarm"
+  },
+  {
+   "run": "YUYU_t2_SingleDrone_20261125_180552",
+   "pid": "YUYU",
+   "order": 4,
+   "trial": 2,
+   "condition": "SingleDrone",
+   "practice": false,
+   "date": "20261125",
+   "durationSec": 517.4436,
+   "startSec": 27.9273,
+   "startSource": "line",
+   "time_s": 489.5163,
+   "time_source": "identify",
+   "transit_s": 355.2116,
+   "search_s": 134.3039,
+   "goalsReached": 3,
+   "nGoals": 3,
+   "nCorrect": 3,
+   "falseAlarms": 0,
+   "identifyOverrides": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": 79.2996,
+   "adj_per_min": 24.3235,
+   "mean_hold_s": 2.4667,
+   "course_turn_per_min": 1058.9168,
+   "cmd_straightness": 0.4435,
+   "act_path_ratio": 2.3954,
    "cond": "single"
   }
  ],
@@ -1680,186 +1680,6 @@
    "sight_to_press": 13.2
   },
   {
-   "run": "SIMI_t1_Swarm_20261116_141431",
-   "pid": "SIMI",
-   "order": 1,
-   "condition": "Swarm",
-   "cond": "swarm",
-   "practice": false,
-   "hat": "Bucket",
-   "leg": 1,
-   "search": 76.0,
-   "transit": 29.4,
-   "outcome": "correct",
-   "decision": 124.098,
-   "sight_to_press": 93.1
-  },
-  {
-   "run": "SIMI_t1_Swarm_20261116_141431",
-   "pid": "SIMI",
-   "order": 1,
-   "condition": "Swarm",
-   "cond": "swarm",
-   "practice": false,
-   "hat": "Cap",
-   "leg": 2,
-   "search": 21.4,
-   "transit": 69.3,
-   "outcome": "correct",
-   "decision": 214.7844,
-   "sight_to_press": 19.5
-  },
-  {
-   "run": "SIMI_t1_Swarm_20261116_141431",
-   "pid": "SIMI",
-   "order": 1,
-   "condition": "Swarm",
-   "cond": "swarm",
-   "practice": false,
-   "hat": "Cowboy",
-   "leg": 3,
-   "search": 80.7,
-   "transit": 46.6,
-   "outcome": "correct",
-   "decision": 342.1419,
-   "sight_to_press": 87.3
-  },
-  {
-   "run": "SIMI_t1_SingleSphere_20261116_143756",
-   "pid": "SIMI",
-   "order": 3,
-   "condition": "SingleSphere",
-   "cond": "sphere",
-   "practice": false,
-   "hat": "Cap",
-   "leg": 1,
-   "search": 43.3,
-   "transit": 34.2,
-   "outcome": "correct",
-   "decision": 101.3282,
-   "sight_to_press": 33.7
-  },
-  {
-   "run": "SIMI_t1_SingleSphere_20261116_143756",
-   "pid": "SIMI",
-   "order": 3,
-   "condition": "SingleSphere",
-   "cond": "sphere",
-   "practice": false,
-   "hat": "Cowboy",
-   "leg": 2,
-   "search": 6.3,
-   "transit": 33.8,
-   "outcome": "correct",
-   "decision": 141.3821,
-   "sight_to_press": 3.5
-  },
-  {
-   "run": "SIMI_t1_SingleSphere_20261116_143756",
-   "pid": "SIMI",
-   "order": 3,
-   "condition": "SingleSphere",
-   "cond": "sphere",
-   "practice": false,
-   "hat": "Bucket",
-   "leg": 3,
-   "search": 49.3,
-   "transit": 39.5,
-   "outcome": "correct",
-   "decision": 230.2316,
-   "sight_to_press": 40.4
-  },
-  {
-   "run": "SIMI_t2_Swarm_20261116_142145",
-   "pid": "SIMI",
-   "order": 2,
-   "condition": "Swarm",
-   "cond": "swarm",
-   "practice": false,
-   "hat": "Cap",
-   "leg": 2,
-   "search": 209.8,
-   "transit": 29.8,
-   "outcome": "correct",
-   "decision": 398.7326,
-   "sight_to_press": 103.0
-  },
-  {
-   "run": "SIMI_t2_Swarm_20261116_142145",
-   "pid": "SIMI",
-   "order": 2,
-   "condition": "Swarm",
-   "cond": "swarm",
-   "practice": false,
-   "hat": "Cowboy",
-   "leg": 1,
-   "search": 15.2,
-   "transit": 99.6,
-   "outcome": "correct",
-   "decision": 159.0814,
-   "sight_to_press": 2.7
-  },
-  {
-   "run": "SIMI_t2_Swarm_20261116_142145",
-   "pid": "SIMI",
-   "order": 2,
-   "condition": "Swarm",
-   "cond": "swarm",
-   "practice": false,
-   "hat": "Bucket",
-   "leg": 3,
-   "search": 53.9,
-   "transit": 223.4,
-   "outcome": "correct",
-   "decision": 676.0281,
-   "sight_to_press": 54.9
-  },
-  {
-   "run": "SIMI_t2_SingleSphere_20261116_144220",
-   "pid": "SIMI",
-   "order": 4,
-   "condition": "SingleSphere",
-   "cond": "sphere",
-   "practice": false,
-   "hat": "Cowboy",
-   "leg": 1,
-   "search": 0.0,
-   "transit": 13.9,
-   "outcome": "correct",
-   "decision": 33.4378,
-   "sight_to_press": 2.0
-  },
-  {
-   "run": "SIMI_t2_SingleSphere_20261116_144220",
-   "pid": "SIMI",
-   "order": 4,
-   "condition": "SingleSphere",
-   "cond": "sphere",
-   "practice": false,
-   "hat": "Cap",
-   "leg": 2,
-   "search": 102.4,
-   "transit": 57.6,
-   "outcome": "correct",
-   "decision": 193.4429,
-   "sight_to_press": 96.3
-  },
-  {
-   "run": "SIMI_t2_SingleSphere_20261116_144220",
-   "pid": "SIMI",
-   "order": 4,
-   "condition": "SingleSphere",
-   "cond": "sphere",
-   "practice": false,
-   "hat": "Bucket",
-   "leg": 3,
-   "search": 91.6,
-   "transit": 39.3,
-   "outcome": "correct",
-   "decision": 324.3076,
-   "sight_to_press": 67.1
-  },
-  {
    "run": "YEGO_t1_Swarm_20261118_163203",
    "pid": "YEGO",
    "order": 1,
@@ -2038,6 +1858,186 @@
    "outcome": "correct",
    "decision": 555.8101,
    "sight_to_press": 16.1
+  },
+  {
+   "run": "YUYU_t1_Swarm_20261125_170828",
+   "pid": "YUYU",
+   "order": 1,
+   "condition": "Swarm",
+   "cond": "swarm",
+   "practice": false,
+   "hat": "Cap",
+   "leg": 1,
+   "search": 134.9,
+   "transit": 26.6,
+   "outcome": "correct",
+   "decision": 200.1565,
+   "sight_to_press": 142.3
+  },
+  {
+   "run": "YUYU_t1_Swarm_20261125_170828",
+   "pid": "YUYU",
+   "order": 1,
+   "condition": "Swarm",
+   "cond": "swarm",
+   "practice": false,
+   "hat": "Cowboy",
+   "leg": 3,
+   "search": 71.2,
+   "transit": 241.2,
+   "outcome": "correct",
+   "decision": 1134.4083,
+   "sight_to_press": 51.4
+  },
+  {
+   "run": "YUYU_t1_Swarm_20261125_170828",
+   "pid": "YUYU",
+   "order": 1,
+   "condition": "Swarm",
+   "cond": "swarm",
+   "practice": false,
+   "hat": "Bucket",
+   "leg": 2,
+   "search": 392.0,
+   "transit": 229.9,
+   "outcome": "correct",
+   "decision": 822.0026,
+   "sight_to_press": 386.3
+  },
+  {
+   "run": "YUYU_t1_SingleDrone_20261125_174445",
+   "pid": "YUYU",
+   "order": 3,
+   "condition": "SingleDrone",
+   "cond": "single",
+   "practice": false,
+   "hat": "Cowboy",
+   "leg": 2,
+   "search": 114.5,
+   "transit": 112.2,
+   "outcome": "correct",
+   "decision": 552.5349,
+   "sight_to_press": 117.1
+  },
+  {
+   "run": "YUYU_t1_SingleDrone_20261125_174445",
+   "pid": "YUYU",
+   "order": 3,
+   "condition": "SingleDrone",
+   "cond": "single",
+   "practice": false,
+   "hat": "Bucket",
+   "leg": 3,
+   "search": 299.2,
+   "transit": 225.1,
+   "outcome": "correct",
+   "decision": 1076.8871,
+   "sight_to_press": 209.1
+  },
+  {
+   "run": "YUYU_t1_SingleDrone_20261125_174445",
+   "pid": "YUYU",
+   "order": 3,
+   "condition": "SingleDrone",
+   "cond": "single",
+   "practice": false,
+   "hat": "Cap",
+   "leg": 1,
+   "search": 71.4,
+   "transit": 225.1,
+   "outcome": "correct",
+   "decision": 325.8326,
+   "sight_to_press": 37.4
+  },
+  {
+   "run": "YUYU_t2_Swarm_20261125_173114",
+   "pid": "YUYU",
+   "order": 2,
+   "condition": "Swarm",
+   "cond": "swarm",
+   "practice": false,
+   "hat": "Cowboy",
+   "leg": 2,
+   "search": 104.4,
+   "transit": 29.4,
+   "outcome": "correct",
+   "decision": 292.112,
+   "sight_to_press": 84.2
+  },
+  {
+   "run": "YUYU_t2_Swarm_20261125_173114",
+   "pid": "YUYU",
+   "order": 2,
+   "condition": "Swarm",
+   "cond": "swarm",
+   "practice": false,
+   "hat": "Bucket",
+   "leg": 1,
+   "search": 24.3,
+   "transit": 63.1,
+   "outcome": "correct",
+   "decision": 158.3669,
+   "sight_to_press": 27.6
+  },
+  {
+   "run": "YUYU_t2_Swarm_20261125_173114",
+   "pid": "YUYU",
+   "order": 2,
+   "condition": "Swarm",
+   "cond": "swarm",
+   "practice": false,
+   "hat": "Cap",
+   "leg": 3,
+   "search": 149.5,
+   "transit": 216.6,
+   "outcome": "correct",
+   "decision": 658.2,
+   "sight_to_press": 138.0
+  },
+  {
+   "run": "YUYU_t2_SingleDrone_20261125_180552",
+   "pid": "YUYU",
+   "order": 4,
+   "condition": "SingleDrone",
+   "cond": "single",
+   "practice": false,
+   "hat": "Cap",
+   "leg": 1,
+   "search": 6.6,
+   "transit": 41.7,
+   "outcome": "correct",
+   "decision": 76.236,
+   "sight_to_press": 3.3
+  },
+  {
+   "run": "YUYU_t2_SingleDrone_20261125_180552",
+   "pid": "YUYU",
+   "order": 4,
+   "condition": "SingleDrone",
+   "cond": "single",
+   "practice": false,
+   "hat": "Bucket",
+   "leg": 3,
+   "search": 1.5,
+   "transit": 54.7,
+   "outcome": "correct",
+   "decision": 517.4436,
+   "sight_to_press": 8.7
+  },
+  {
+   "run": "YUYU_t2_SingleDrone_20261125_180552",
+   "pid": "YUYU",
+   "order": 4,
+   "condition": "SingleDrone",
+   "cond": "single",
+   "practice": false,
+   "hat": "Cowboy",
+   "leg": 2,
+   "search": 126.0,
+   "transit": 259.0,
+   "outcome": "correct",
+   "decision": 461.1991,
+   "sight_to_press": 88.5
   }
  ],
  "stats": {
@@ -2072,24 +2072,34 @@
      "mean_s": 320.0842,
      "mean_d": 595.6679,
      "ratio": 0.5401
+    },
+    {
+     "pid": "YUYU",
+     "n_s": 2,
+     "n_d": 2,
+     "gm_s": 802.1725,
+     "gm_d": 716.1189,
+     "mean_s": 841.5092,
+     "mean_d": 768.5673,
+     "ratio": 1.1202
     }
    ],
-   "ratio": 0.6484,
-   "p": 0.0333,
-   "floor": 0.0028,
-   "n_perm": 720,
+   "ratio": 0.7433,
+   "p": 0.1171,
+   "floor": 0.0005,
+   "n_perm": 4320,
    "n_drawn": null,
-   "p_pilots": 0.1737,
+   "p_pilots": 0.2369,
    "ci": [
-    0.264,
-    1.5925
+    0.3918,
+    1.4103
    ],
-   "typ_s": 341.4585,
-   "typ_d": 526.6349,
+   "typ_s": 422.7372,
+   "typ_d": 568.6938,
    "n_lower": 3,
-   "n_pilots": 3,
-   "mean_s": 358.5517,
-   "mean_d": 528.075
+   "n_pilots": 4,
+   "mean_s": 465.8756,
+   "mean_d": 581.5177
   },
   "search": {
    "per": [
@@ -2122,24 +2132,34 @@
      "mean_s": 113.9021,
      "mean_d": 385.3782,
      "ratio": 0.3162
+    },
+    {
+     "pid": "YUYU",
+     "n_s": 2,
+     "n_d": 2,
+     "gm_s": 408.0215,
+     "gm_d": 255.3284,
+     "mean_s": 438.2805,
+     "mean_d": 309.8576,
+     "ratio": 1.598
     }
    ],
-   "ratio": 0.3529,
-   "p": 0.0056,
-   "floor": 0.0028,
-   "n_perm": 720,
+   "ratio": 0.5148,
+   "p": 0.0597,
+   "floor": 0.0005,
+   "n_perm": 4320,
    "n_drawn": null,
-   "p_pilots": 0.0375,
+   "p_pilots": 0.1998,
    "ci": [
-    0.1444,
-    0.8624
+    0.1418,
+    1.8689
    ],
-   "typ_s": 116.358,
-   "typ_d": 329.7176,
+   "typ_s": 159.2274,
+   "typ_d": 309.3011,
    "n_lower": 3,
-   "n_pilots": 3,
-   "mean_s": 131.0426,
-   "mean_d": 343.3493
+   "n_pilots": 4,
+   "mean_s": 199.3177,
+   "mean_d": 335.9067
   },
   "transit": {
    "per": [
@@ -2172,24 +2192,34 @@
      "mean_s": 206.1971,
      "mean_d": 210.239,
      "ratio": 1.0855
+    },
+    {
+     "pid": "YUYU",
+     "n_s": 2,
+     "n_d": 2,
+     "gm_s": 392.0593,
+     "gm_d": 446.8976,
+     "mean_s": 403.2213,
+     "mean_d": 458.7304,
+     "ratio": 0.8773
     }
    ],
-   "ratio": 1.2462,
-   "p": 0.4056,
-   "floor": 0.0028,
-   "n_perm": 720,
+   "ratio": 1.1415,
+   "p": 0.5407,
+   "floor": 0.0005,
+   "n_perm": 4320,
    "n_drawn": null,
-   "p_pilots": 0.3029,
+   "p_pilots": 0.4237,
    "ci": [
-    0.6258,
-    2.4814
+    0.7236,
+    1.8006
    ],
-   "typ_s": 211.3929,
-   "typ_d": 169.6337,
-   "n_lower": 0,
-   "n_pilots": 3,
-   "mean_s": 227.4855,
-   "mean_d": 184.7116
+   "typ_s": 246.6924,
+   "typ_d": 216.1156,
+   "n_lower": 1,
+   "n_pilots": 4,
+   "mean_s": 266.5379,
+   "mean_d": 245.6046
   },
   "smooth": {
    "stick_tv_per_min": {
@@ -2223,24 +2253,34 @@
       "mean_s": 123.9944,
       "mean_d": 82.7114,
       "ratio": 1.5075
+     },
+     {
+      "pid": "YUYU",
+      "n_s": 2,
+      "n_d": 2,
+      "gm_s": 90.5643,
+      "gm_d": 76.4246,
+      "mean_s": 90.6663,
+      "mean_d": 76.4767,
+      "ratio": 1.185
      }
     ],
-    "ratio": 0.9737,
-    "p": 0.8444,
-    "floor": 0.0028,
-    "n_perm": 720,
+    "ratio": 1.0227,
+    "p": 0.8296,
+    "floor": 0.0005,
+    "n_perm": 4320,
     "n_drawn": null,
-    "p_pilots": 0.928,
+    "p_pilots": 0.9137,
     "ci": [
-     0.3169,
-     2.9917
+     0.5571,
+     1.8776
     ],
-    "typ_s": 76.7603,
-    "typ_d": 78.8308,
+    "typ_s": 80.0003,
+    "typ_d": 78.2222,
     "n_lower": 1,
-    "n_pilots": 3,
-    "mean_s": 78.9607,
-    "mean_d": 78.2487
+    "n_pilots": 4,
+    "mean_s": 81.562,
+    "mean_d": 77.8549
    },
    "adj_per_min": {
     "per": [
@@ -2273,24 +2313,34 @@
       "mean_s": 19.3424,
       "mean_d": 24.9255,
       "ratio": 0.7752
+     },
+     {
+      "pid": "YUYU",
+      "n_s": 2,
+      "n_d": 2,
+      "gm_s": 22.4815,
+      "gm_d": 25.1147,
+      "mean_s": 22.6325,
+      "mean_d": 25.1275,
+      "ratio": 0.8952
      }
     ],
-    "ratio": 0.9612,
-    "p": 0.6,
-    "floor": 0.0028,
-    "n_perm": 720,
+    "ratio": 0.9443,
+    "p": 0.3606,
+    "floor": 0.0005,
+    "n_perm": 4320,
     "n_drawn": null,
-    "p_pilots": 0.7709,
+    "p_pilots": 0.5521,
     "ci": [
-     0.5764,
-     1.6028
+     0.7184,
+     1.2411
     ],
-    "typ_s": 21.0455,
-    "typ_d": 21.8946,
-    "n_lower": 2,
-    "n_pilots": 3,
-    "mean_s": 21.3217,
-    "mean_d": 22.3658
+    "typ_s": 21.3956,
+    "typ_d": 22.6587,
+    "n_lower": 3,
+    "n_pilots": 4,
+    "mean_s": 21.613,
+    "mean_d": 22.9795
    },
    "mean_hold_s": {
     "per": [
@@ -2323,24 +2373,34 @@
       "mean_s": 3.1095,
       "mean_d": 2.4079,
       "ratio": 1.29
+     },
+     {
+      "pid": "YUYU",
+      "n_s": 2,
+      "n_d": 2,
+      "gm_s": 2.6689,
+      "gm_d": 2.389,
+      "mean_s": 2.6868,
+      "mean_d": 2.3903,
+      "ratio": 1.1171
      }
     ],
-    "ratio": 1.0403,
-    "p": 0.6,
-    "floor": 0.0028,
-    "n_perm": 720,
+    "ratio": 1.059,
+    "p": 0.3606,
+    "floor": 0.0005,
+    "n_perm": 4320,
     "n_drawn": null,
-    "p_pilots": 0.7709,
+    "p_pilots": 0.5521,
     "ci": [
-     0.6239,
-     1.7348
+     0.8057,
+     1.392
     ],
-    "typ_s": 2.851,
-    "typ_d": 2.7404,
+    "typ_s": 2.8043,
+    "typ_d": 2.648,
     "n_lower": 1,
-    "n_pilots": 3,
-    "mean_s": 2.8309,
-    "mean_d": 2.7589
+    "n_pilots": 4,
+    "mean_s": 2.7989,
+    "mean_d": 2.677
    },
    "course_turn_per_min": {
     "per": [
@@ -2373,24 +2433,34 @@
       "mean_s": 1152.1615,
       "mean_d": 544.1304,
       "ratio": 2.1833
+     },
+     {
+      "pid": "YUYU",
+      "n_s": 2,
+      "n_d": 2,
+      "gm_s": 513.9358,
+      "gm_d": 873.7426,
+      "mean_s": 513.9359,
+      "mean_d": 889.9334,
+      "ratio": 0.5882
      }
     ],
-    "ratio": 1.2252,
-    "p": 0.4333,
-    "floor": 0.0028,
-    "n_perm": 720,
+    "ratio": 1.0198,
+    "p": 0.925,
+    "floor": 0.0005,
+    "n_perm": 4320,
     "n_drawn": null,
-    "p_pilots": 0.5556,
+    "p_pilots": 0.9475,
     "ci": [
-     0.3526,
-     4.2565
+     0.4253,
+     2.4456
     ],
-    "typ_s": 578.6531,
-    "typ_d": 472.307,
-    "n_lower": 2,
-    "n_pilots": 3,
-    "mean_s": 622.6897,
-    "mean_d": 511.6978
+    "typ_s": 561.7472,
+    "typ_d": 550.8257,
+    "n_lower": 3,
+    "n_pilots": 4,
+    "mean_s": 598.5222,
+    "mean_d": 595.7502
    },
    "cmd_straightness": {
     "per": [
@@ -2423,24 +2493,34 @@
       "mean_s": 0.68,
       "mean_d": 0.6751,
       "ratio": 1.0647
+     },
+     {
+      "pid": "YUYU",
+      "n_s": 2,
+      "n_d": 2,
+      "gm_s": 0.5307,
+      "gm_d": 0.439,
+      "mean_s": 0.5334,
+      "mean_d": 0.439,
+      "ratio": 1.2089
      }
     ],
-    "ratio": 1.0224,
-    "p": 0.8639,
-    "floor": 0.0028,
-    "n_perm": 720,
+    "ratio": 1.0661,
+    "p": 0.6796,
+    "floor": 0.0005,
+    "n_perm": 4320,
     "n_drawn": null,
-    "p_pilots": 0.9175,
+    "p_pilots": 0.6786,
     "ci": [
-     0.4536,
-     2.3044
+     0.6829,
+     1.6644
     ],
-    "typ_s": 0.6631,
-    "typ_d": 0.6486,
+    "typ_s": 0.6272,
+    "typ_d": 0.5883,
     "n_lower": 1,
-    "n_pilots": 3,
-    "mean_s": 0.6923,
-    "mean_d": 0.7144
+    "n_pilots": 4,
+    "mean_s": 0.657,
+    "mean_d": 0.6532
    },
    "act_path_ratio": {
     "per": [
@@ -2473,24 +2553,34 @@
       "mean_s": 1.6014,
       "mean_d": 1.8802,
       "ratio": 0.9067
+     },
+     {
+      "pid": "YUYU",
+      "n_s": 2,
+      "n_d": 2,
+      "gm_s": 2.2504,
+      "gm_d": 2.5553,
+      "mean_s": 2.2849,
+      "mean_d": 2.5607,
+      "ratio": 0.8807
      }
     ],
-    "ratio": 0.9866,
-    "p": 0.9278,
-    "floor": 0.0028,
-    "n_perm": 720,
+    "ratio": 0.959,
+    "p": 0.7926,
+    "floor": 0.0005,
+    "n_perm": 4320,
     "n_drawn": null,
-    "p_pilots": 0.9499,
+    "p_pilots": 0.7809,
     "ci": [
-     0.4343,
-     2.2411
+     0.6185,
+     1.4868
     ],
-    "typ_s": 1.6175,
-    "typ_d": 1.6395,
-    "n_lower": 2,
-    "n_pilots": 3,
-    "mean_s": 1.7789,
-    "mean_d": 1.7109
+    "typ_s": 1.7567,
+    "typ_d": 1.8319,
+    "n_lower": 3,
+    "n_pilots": 4,
+    "mean_s": 1.8914,
+    "mean_d": 1.8998
    }
   },
   "sphere": {
@@ -2505,34 +2595,21 @@
       "mean_s": 405.9855,
       "mean_d": 328.0058,
       "ratio": 1.2111
-     },
-     {
-      "pid": "SIMI",
-      "n_s": 2,
-      "n_d": 2,
-      "gm_s": 452.0451,
-      "gm_d": 250.7813,
-      "mean_s": 477.5965,
-      "mean_d": 255.5577,
-      "ratio": 1.8025
      }
     ],
-    "ratio": 1.4775,
-    "p": 0.1167,
-    "floor": 0.0167,
-    "n_perm": 60,
+    "ratio": 1.2111,
+    "p": 0.5,
+    "floor": 0.1,
+    "n_perm": 10,
     "n_drawn": null,
-    "p_pilots": 0.2999,
-    "ci": [
-     0.1181,
-     18.4797
-    ],
-    "typ_s": 423.5842,
-    "typ_d": 286.6825,
+    "p_pilots": null,
+    "ci": null,
+    "typ_s": 396.9153,
+    "typ_d": 327.7233,
     "n_lower": 0,
-    "n_pilots": 2,
-    "mean_s": 434.6299,
-    "mean_d": 291.7817
+    "n_pilots": 1,
+    "mean_s": 405.9855,
+    "mean_d": 328.0058
    },
    "search": {
     "per": [
@@ -2545,34 +2622,21 @@
       "mean_s": 157.4332,
       "mean_d": 111.294,
       "ratio": 2.0718
-     },
-     {
-      "pid": "SIMI",
-      "n_s": 2,
-      "n_d": 2,
-      "gm_s": 223.0029,
-      "gm_d": 138.7018,
-      "mean_s": 228.6388,
-      "mean_d": 146.6099,
-      "ratio": 1.6078
      }
     ],
-    "ratio": 1.8251,
-    "p": 0.25,
-    "floor": 0.0167,
-    "n_perm": 60,
+    "ratio": 2.0718,
+    "p": 0.6,
+    "floor": 0.1,
+    "n_perm": 10,
     "n_drawn": null,
-    "p_pilots": 0.1322,
-    "ci": [
-     0.3645,
-     9.1378
-    ],
-    "typ_s": 179.7208,
-    "typ_d": 98.4722,
+    "p_pilots": null,
+    "ci": null,
+    "typ_s": 144.8391,
+    "typ_d": 69.9109,
     "n_lower": 0,
-    "n_pilots": 2,
-    "mean_s": 185.9154,
-    "mean_d": 128.952
+    "n_pilots": 1,
+    "mean_s": 157.4332,
+    "mean_d": 111.294
    },
    "transit": {
     "per": [
@@ -2585,34 +2649,21 @@
       "mean_s": 248.5333,
       "mean_d": 216.6925,
       "ratio": 1.1336
-     },
-     {
-      "pid": "SIMI",
-      "n_s": 2,
-      "n_d": 2,
-      "gm_s": 226.3174,
-      "gm_d": 108.9289,
-      "mean_s": 248.9231,
-      "mean_d": 108.9415,
-      "ratio": 2.0777
      }
     ],
-    "ratio": 1.5347,
-    "p": 0.3,
-    "floor": 0.0167,
-    "n_perm": 60,
+    "ratio": 1.1336,
+    "p": 0.9,
+    "floor": 0.1,
+    "n_perm": 10,
     "n_drawn": null,
-    "p_pilots": 0.3919,
-    "ci": [
-     0.0327,
-     72.0444
-    ],
-    "typ_s": 222.0168,
-    "typ_d": 144.6663,
+    "p_pilots": null,
+    "ci": null,
+    "typ_s": 217.7979,
+    "typ_d": 192.1285,
     "n_lower": 0,
-    "n_pilots": 2,
-    "mean_s": 248.6892,
-    "mean_d": 162.817
+    "n_pilots": 1,
+    "mean_s": 248.5333,
+    "mean_d": 216.6925
    },
    "smooth": {
     "stick_tv_per_min": {
@@ -2626,34 +2677,21 @@
        "mean_s": 62.793,
        "mean_d": 54.6936,
        "ratio": 1.1589
-      },
-      {
-       "pid": "SIMI",
-       "n_s": 2,
-       "n_d": 2,
-       "gm_s": 62.7481,
-       "gm_d": 61.2426,
-       "mean_s": 63.6033,
-       "mean_d": 61.2789,
-       "ratio": 1.0246
       }
      ],
-     "ratio": 1.0897,
-     "p": 0.3667,
-     "floor": 0.0167,
-     "n_perm": 60,
+     "ratio": 1.1589,
+     "p": 0.2,
+     "floor": 0.1,
+     "n_perm": 10,
      "n_drawn": null,
-     "p_pilots": 0.3961,
-     "ci": [
-      0.4982,
-      2.3836
-     ],
-     "typ_s": 62.7494,
-     "typ_d": 57.5849,
+     "p_pilots": null,
+     "ci": null,
+     "typ_s": 62.7507,
+     "typ_d": 54.1457,
      "n_lower": 0,
-     "n_pilots": 2,
-     "mean_s": 63.1171,
-     "mean_d": 57.9862
+     "n_pilots": 1,
+     "mean_s": 62.793,
+     "mean_d": 54.6936
     },
     "adj_per_min": {
      "per": [
@@ -2666,34 +2704,21 @@
        "mean_s": 22.6085,
        "mean_d": 23.1238,
        "ratio": 0.9787
-      },
-      {
-       "pid": "SIMI",
-       "n_s": 2,
-       "n_d": 2,
-       "gm_s": 16.1393,
-       "gm_d": 21.7416,
-       "mean_s": 16.2959,
-       "mean_d": 21.7473,
-       "ratio": 0.7423
       }
      ],
-     "ratio": 0.8524,
-     "p": 0.1167,
-     "floor": 0.0167,
-     "n_perm": 60,
+     "ratio": 0.9787,
+     "p": 0.7,
+     "floor": 0.1,
+     "n_perm": 10,
      "n_drawn": null,
-     "p_pilots": 0.4541,
-     "ci": [
-      0.1472,
-      4.9352
-     ],
-     "typ_s": 19.0916,
-     "typ_d": 22.3988,
-     "n_lower": 2,
-     "n_pilots": 2,
-     "mean_s": 20.0835,
-     "mean_d": 22.4355
+     "p_pilots": null,
+     "ci": null,
+     "typ_s": 22.5839,
+     "typ_d": 23.0758,
+     "n_lower": 1,
+     "n_pilots": 1,
+     "mean_s": 22.6085,
+     "mean_d": 23.1238
     },
     "mean_hold_s": {
      "per": [
@@ -2706,34 +2731,21 @@
        "mean_s": 2.6596,
        "mean_d": 2.6055,
        "ratio": 1.0218
-      },
-      {
-       "pid": "SIMI",
-       "n_s": 2,
-       "n_d": 2,
-       "gm_s": 3.7176,
-       "gm_d": 2.7597,
-       "mean_s": 3.7537,
-       "mean_d": 2.7604,
-       "ratio": 1.3471
       }
      ],
-     "ratio": 1.1732,
-     "p": 0.1167,
-     "floor": 0.0167,
-     "n_perm": 60,
+     "ratio": 1.0218,
+     "p": 0.7,
+     "floor": 0.1,
+     "n_perm": 10,
      "n_drawn": null,
-     "p_pilots": 0.4541,
-     "ci": [
-      0.2026,
-      6.7931
-     ],
-     "typ_s": 3.1427,
-     "typ_d": 2.6787,
+     "p_pilots": null,
+     "ci": null,
+     "typ_s": 2.6568,
+     "typ_d": 2.6001,
      "n_lower": 0,
-     "n_pilots": 2,
-     "mean_s": 3.0972,
-     "mean_d": 2.683
+     "n_pilots": 1,
+     "mean_s": 2.6596,
+     "mean_d": 2.6055
     },
     "course_turn_per_min": {
      "per": [
@@ -2746,34 +2758,21 @@
        "mean_s": 290.6962,
        "mean_d": 494.0039,
        "ratio": 0.5804
-      },
-      {
-       "pid": "SIMI",
-       "n_s": 2,
-       "n_d": 2,
-       "gm_s": 819.0113,
-       "gm_d": 1022.341,
-       "mean_s": 819.1419,
-       "mean_d": 1048.9261,
-       "ratio": 0.8011
       }
      ],
-     "ratio": 0.6819,
-     "p": 0.05,
-     "floor": 0.0167,
-     "n_perm": 60,
+     "ratio": 0.5804,
+     "p": 0.1,
+     "floor": 0.1,
+     "n_perm": 10,
      "n_drawn": null,
-     "p_pilots": 0.2536,
-     "ci": [
-      0.088,
-      5.2862
-     ],
-     "typ_s": 484.0485,
-     "typ_d": 709.898,
-     "n_lower": 2,
-     "n_pilots": 2,
-     "mean_s": 502.0744,
-     "mean_d": 771.465
+     "p_pilots": null,
+     "ci": null,
+     "typ_s": 286.0802,
+     "typ_d": 492.9424,
+     "n_lower": 1,
+     "n_pilots": 1,
+     "mean_s": 290.6962,
+     "mean_d": 494.0039
     },
     "cmd_straightness": {
      "per": [
@@ -2786,34 +2785,21 @@
        "mean_s": 0.6583,
        "mean_d": 0.4761,
        "ratio": 1.3255
-      },
-      {
-       "pid": "SIMI",
-       "n_s": 2,
-       "n_d": 2,
-       "gm_s": 0.6315,
-       "gm_d": 0.864,
-       "mean_s": 0.6523,
-       "mean_d": 0.8641,
-       "ratio": 0.7309
       }
      ],
-     "ratio": 0.9843,
-     "p": 0.9667,
-     "floor": 0.0167,
-     "n_perm": 60,
+     "ratio": 1.3255,
+     "p": 0.6,
+     "floor": 0.1,
+     "n_perm": 10,
      "n_drawn": null,
-     "p_pilots": 0.9662,
-     "ci": [
-      0.0224,
-      43.2088
-     ],
-     "typ_s": 0.6097,
-     "typ_d": 0.6194,
-     "n_lower": 1,
-     "n_pilots": 2,
-     "mean_s": 0.6559,
-     "mean_d": 0.6701
+     "p_pilots": null,
+     "ci": null,
+     "typ_s": 0.5886,
+     "typ_d": 0.444,
+     "n_lower": 0,
+     "n_pilots": 1,
+     "mean_s": 0.6583,
+     "mean_d": 0.4761
     },
     "act_path_ratio": {
      "per": [
@@ -2826,34 +2812,21 @@
        "mean_s": 2.0729,
        "mean_d": 2.7976,
        "ratio": 0.7096
-      },
-      {
-       "pid": "SIMI",
-       "n_s": 2,
-       "n_d": 2,
-       "gm_s": 1.6629,
-       "gm_d": 1.1898,
-       "mean_s": 1.736,
-       "mean_d": 1.1918,
-       "ratio": 1.3977
       }
      ],
-     "ratio": 0.9959,
-     "p": 0.9833,
-     "floor": 0.0167,
-     "n_perm": 60,
+     "ratio": 0.7096,
+     "p": 0.5,
+     "floor": 0.1,
+     "n_perm": 10,
      "n_drawn": null,
-     "p_pilots": 0.9923,
-     "ci": [
-      0.0134,
-      73.8786
-     ],
-     "typ_s": 1.7371,
-     "typ_d": 1.7443,
+     "p_pilots": null,
+     "ci": null,
+     "typ_s": 1.8146,
+     "typ_d": 2.5572,
      "n_lower": 1,
-     "n_pilots": 2,
-     "mean_s": 1.9381,
-     "mean_d": 1.9947
+     "n_pilots": 1,
+     "mean_s": 2.0729,
+     "mean_d": 2.7976
     }
    }
   }
@@ -3116,70 +3089,6 @@
    "sight_to_press": 13.2
   },
   {
-   "run": "SIMI_t1_Swarm_20261116_141431",
-   "pid": "SIMI",
-   "order": 1,
-   "condition": "Swarm",
-   "practice": false,
-   "mode": "AutoScore",
-   "presses": 3,
-   "correct": 3,
-   "goals": 3,
-   "false_alarms": 0,
-   "overrides": 0,
-   "inferred": 0,
-   "out_of_zone": 0,
-   "sight_to_press": 87.3
-  },
-  {
-   "run": "SIMI_t1_SingleSphere_20261116_143756",
-   "pid": "SIMI",
-   "order": 3,
-   "condition": "SingleSphere",
-   "practice": false,
-   "mode": "AutoScore",
-   "presses": 3,
-   "correct": 3,
-   "goals": 3,
-   "false_alarms": 0,
-   "overrides": 0,
-   "inferred": 0,
-   "out_of_zone": 0,
-   "sight_to_press": 33.7
-  },
-  {
-   "run": "SIMI_t2_Swarm_20261116_142145",
-   "pid": "SIMI",
-   "order": 2,
-   "condition": "Swarm",
-   "practice": false,
-   "mode": "AutoScore",
-   "presses": 3,
-   "correct": 3,
-   "goals": 3,
-   "false_alarms": 0,
-   "overrides": 1,
-   "inferred": 0,
-   "out_of_zone": 0,
-   "sight_to_press": 54.9
-  },
-  {
-   "run": "SIMI_t2_SingleSphere_20261116_144220",
-   "pid": "SIMI",
-   "order": 4,
-   "condition": "SingleSphere",
-   "practice": false,
-   "mode": "AutoScore",
-   "presses": 3,
-   "correct": 3,
-   "goals": 3,
-   "false_alarms": 0,
-   "overrides": 0,
-   "inferred": 0,
-   "out_of_zone": 0,
-   "sight_to_press": 67.1
-  },
-  {
    "run": "YEGO_t1_Swarm_20261118_163203",
    "pid": "YEGO",
    "order": 1,
@@ -3242,6 +3151,70 @@
    "inferred": 0,
    "out_of_zone": 0,
    "sight_to_press": 16.1
+  },
+  {
+   "run": "YUYU_t1_Swarm_20261125_170828",
+   "pid": "YUYU",
+   "order": 1,
+   "condition": "Swarm",
+   "practice": false,
+   "mode": "AutoScore",
+   "presses": 3,
+   "correct": 3,
+   "goals": 3,
+   "false_alarms": 0,
+   "overrides": 0,
+   "inferred": 0,
+   "out_of_zone": 0,
+   "sight_to_press": 142.3
+  },
+  {
+   "run": "YUYU_t1_SingleDrone_20261125_174445",
+   "pid": "YUYU",
+   "order": 3,
+   "condition": "SingleDrone",
+   "practice": false,
+   "mode": "AutoScore",
+   "presses": 3,
+   "correct": 3,
+   "goals": 3,
+   "false_alarms": 0,
+   "overrides": 0,
+   "inferred": 0,
+   "out_of_zone": 0,
+   "sight_to_press": 117.1
+  },
+  {
+   "run": "YUYU_t2_Swarm_20261125_173114",
+   "pid": "YUYU",
+   "order": 2,
+   "condition": "Swarm",
+   "practice": false,
+   "mode": "AutoScore",
+   "presses": 3,
+   "correct": 3,
+   "goals": 3,
+   "false_alarms": 0,
+   "overrides": 0,
+   "inferred": 0,
+   "out_of_zone": 0,
+   "sight_to_press": 84.2
+  },
+  {
+   "run": "YUYU_t2_SingleDrone_20261125_180552",
+   "pid": "YUYU",
+   "order": 4,
+   "condition": "SingleDrone",
+   "practice": false,
+   "mode": "AutoScore",
+   "presses": 3,
+   "correct": 3,
+   "goals": 3,
+   "false_alarms": 0,
+   "overrides": 0,
+   "inferred": 0,
+   "out_of_zone": 0,
+   "sight_to_press": 8.7
   }
  ],
  "losses": [
@@ -3291,102 +3264,6 @@
    "reason": "Crashed",
    "partner": -1,
    "speed": 2.3324,
-   "spread": 2.0
-  },
-  {
-   "run": "SIMI_t2_Swarm_20261116_142145",
-   "pid": "SIMI",
-   "order": 2,
-   "condition": "Swarm",
-   "practice": false,
-   "drone": 1,
-   "t": 149.5024,
-   "t_task": 105.193,
-   "x": -38.9346,
-   "z": 98.5238,
-   "reason": "CollidingWithAnotherDrone",
-   "partner": 6,
-   "speed": 4.4525,
-   "spread": 2.0
-  },
-  {
-   "run": "SIMI_t2_Swarm_20261116_142145",
-   "pid": "SIMI",
-   "order": 2,
-   "condition": "Swarm",
-   "practice": false,
-   "drone": 2,
-   "t": 86.1039,
-   "t_task": 41.7945,
-   "x": -287.6031,
-   "z": 78.8292,
-   "reason": "ExternallyKilled",
-   "partner": 5,
-   "speed": 1.3375,
-   "spread": 2.0
-  },
-  {
-   "run": "SIMI_t2_Swarm_20261116_142145",
-   "pid": "SIMI",
-   "order": 2,
-   "condition": "Swarm",
-   "practice": false,
-   "drone": 5,
-   "t": 86.1039,
-   "t_task": 41.7945,
-   "x": -287.8986,
-   "z": 78.0951,
-   "reason": "CollidingWithAnotherDrone",
-   "partner": 2,
-   "speed": 3.7759,
-   "spread": 2.0
-  },
-  {
-   "run": "SIMI_t2_Swarm_20261116_142145",
-   "pid": "SIMI",
-   "order": 2,
-   "condition": "Swarm",
-   "practice": false,
-   "drone": 6,
-   "t": 149.5024,
-   "t_task": 105.193,
-   "x": -38.3763,
-   "z": 98.287,
-   "reason": "ExternallyKilled",
-   "partner": 1,
-   "speed": 4.2566,
-   "spread": 2.0
-  },
-  {
-   "run": "SIMI_t2_Swarm_20261116_142145",
-   "pid": "SIMI",
-   "order": 2,
-   "condition": "Swarm",
-   "practice": false,
-   "drone": 7,
-   "t": 140.5098,
-   "t_task": 96.2004,
-   "x": -55.1068,
-   "z": 118.3773,
-   "reason": "CollidingWithAnotherDrone",
-   "partner": 9,
-   "speed": 4.4063,
-   "spread": 2.0
-  },
-  {
-   "run": "SIMI_t2_Swarm_20261116_142145",
-   "pid": "SIMI",
-   "order": 2,
-   "condition": "Swarm",
-   "practice": false,
-   "drone": 9,
-   "t": 140.5098,
-   "t_task": 96.2004,
-   "x": -54.3047,
-   "z": 118.6304,
-   "reason": "ExternallyKilled",
-   "partner": 7,
-   "speed": 0.9353,
    "spread": 2.0
   }
  ],
@@ -3600,58 +3477,6 @@
    "practice": false
   },
   {
-   "pid": "SIMI",
-   "trial": 1,
-   "condition": "Swarm",
-   "n": 1,
-   "order": [
-    1
-   ],
-   "lengths": [
-    342.1419
-   ],
-   "practice": false
-  },
-  {
-   "pid": "SIMI",
-   "trial": 2,
-   "condition": "Swarm",
-   "n": 1,
-   "order": [
-    2
-   ],
-   "lengths": [
-    682.5953
-   ],
-   "practice": false
-  },
-  {
-   "pid": "SIMI",
-   "trial": 1,
-   "condition": "SingleSphere",
-   "n": 1,
-   "order": [
-    3
-   ],
-   "lengths": [
-    230.2316
-   ],
-   "practice": false
-  },
-  {
-   "pid": "SIMI",
-   "trial": 2,
-   "condition": "SingleSphere",
-   "n": 1,
-   "order": [
-    4
-   ],
-   "lengths": [
-    324.3076
-   ],
-   "practice": false
-  },
-  {
    "pid": "YEGO",
    "trial": 1,
    "condition": "Swarm",
@@ -3702,18 +3527,69 @@
     555.8101
    ],
    "practice": false
+  },
+  {
+   "pid": "YUYU",
+   "trial": 1,
+   "condition": "Swarm",
+   "n": 1,
+   "order": [
+    1
+   ],
+   "lengths": [
+    1134.4083
+   ],
+   "practice": false
+  },
+  {
+   "pid": "YUYU",
+   "trial": 2,
+   "condition": "Swarm",
+   "n": 1,
+   "order": [
+    2
+   ],
+   "lengths": [
+    658.2
+   ],
+   "practice": false
+  },
+  {
+   "pid": "YUYU",
+   "trial": 1,
+   "condition": "SingleDrone",
+   "n": 1,
+   "order": [
+    3
+   ],
+   "lengths": [
+    1076.8871
+   ],
+   "practice": false
+  },
+  {
+   "pid": "YUYU",
+   "trial": 2,
+   "condition": "SingleDrone",
+   "n": 1,
+   "order": [
+    4
+   ],
+   "lengths": [
+    517.4436
+   ],
+   "practice": false
   }
  ],
  "setups": {
   "pilots": [
    "ERKS",
    "ALEX",
-   "SIMI",
-   "SIMI \u00b7 sphere",
    "YEGO",
    "ALXD",
    "ALXE",
-   "ERKS \u00b7 sphere"
+   "ERKS \u00b7 sphere",
+   "YUYU"
   ],
   "rows": [
    {
@@ -3721,7 +3597,6 @@
     "vals": [
      "BlockShapedPatchCityWorld",
      "BlockShapedPatchCityWorld",
-     "ScenicPatchCityWorld",
      "ScenicPatchCityWorld",
      "ScenicPatchCityWorld",
      "ScenicPatchCityWorld",
@@ -3736,18 +3611,16 @@
      "feed screens",
      "feed screens",
      "feed screens",
+     "feed screens",
+     "feed screens",
      "360 sphere",
-     "feed screens",
-     "feed screens",
-     "feed screens",
-     "360 sphere"
+     "feed screens"
     ],
     "differs": true
    },
    {
     "key": "scoring",
     "vals": [
-     "AutoScore",
      "AutoScore",
      "AutoScore",
      "AutoScore",
@@ -3767,7 +3640,6 @@
      "80",
      "80",
      "80",
-     "80",
      "80"
     ],
     "differs": true
@@ -3777,7 +3649,6 @@
     "vals": [
      "none",
      "3",
-     "5",
      "5",
      "5",
      "5",
@@ -3795,7 +3666,6 @@
      "15",
      "15",
      "15",
-     "15",
      "15"
     ],
     "differs": false
@@ -3806,11 +3676,10 @@
      "OUTER_CIRCLE",
      "OUTER_CIRCLE",
      "OUTER_CIRCLE",
+     "OUTER_CIRCLE",
+     "OUTER_CIRCLE",
      "n/a",
-     "OUTER_CIRCLE",
-     "OUTER_CIRCLE",
-     "OUTER_CIRCLE",
-     "n/a"
+     "OUTER_CIRCLE"
     ],
     "differs": false
    },
@@ -3820,11 +3689,10 @@
      "1.3",
      "1.3",
      "1.3",
+     "1.3",
+     "1.3",
      "n/a",
-     "1.3",
-     "1.3",
-     "1.3",
-     "n/a"
+     "1.3"
     ],
     "differs": false
    },
@@ -3834,11 +3702,10 @@
      "2",
      "2",
      "2",
+     "2",
+     "2",
      "n/a",
-     "2",
-     "2",
-     "2",
-     "n/a"
+     "2"
     ],
     "differs": false
    },
@@ -3848,11 +3715,10 @@
      "1920\u00d71080",
      "1920\u00d71080",
      "1920\u00d71080",
+     "1920\u00d71080",
+     "1920\u00d71080",
      "n/a",
-     "1920\u00d71080",
-     "1920\u00d71080",
-     "1920\u00d71080",
-     "n/a"
+     "1920\u00d71080"
     ],
     "differs": false
    },
@@ -3862,18 +3728,16 @@
      "n/a",
      "n/a",
      "n/a",
-     "cube 2048 px, shown as rendered, 36 Hz, faces split, TurnWithDrone",
      "n/a",
      "n/a",
-     "n/a",
-     "cube 4096 px, shown as a 6016\u00d73008 live stream, 36 Hz, faces split, TurnWithDrone"
+     "cube 4096 px, shown as a 6016\u00d73008 live stream, 36 Hz, faces split, TurnWithDrone",
+     "n/a"
     ],
-    "differs": true
+    "differs": false
    },
    {
     "key": "stitching",
     "vals": [
-     "off",
      "off",
      "off",
      "off",
@@ -3890,18 +3754,16 @@
      "FloorAndCeiling",
      "FloorAndCeiling",
      "FloorAndCeiling",
+     "FloorAndCeiling",
+     "FloorAndCeiling",
      "off",
-     "FloorAndCeiling",
-     "FloorAndCeiling",
-     "FloorAndCeiling",
-     "off"
+     "FloorAndCeiling"
     ],
     "differs": true
    },
    {
     "key": "headset refresh (Hz)",
     "vals": [
-     "72",
      "72",
      "72",
      "72",
@@ -3917,12 +3779,11 @@
     "vals": [
      "4667e819 (dirty)",
      "07be66b6 (dirty)",
-     "75851023",
-     "75851023 (dirty)",
      "6f8d45f6 (dirty)",
      "77c011a4 (dirty)",
      "3cfb1501 (dirty)",
-     "3cfb1501 (dirty)"
+     "3cfb1501 (dirty)",
+     "aca035a6 (dirty)"
     ],
     "differs": true
    },
@@ -3935,7 +3796,6 @@
      "Hold",
      "Hold",
      "Hold",
-     "Hold",
      "Hold"
     ],
     "differs": true
@@ -3943,7 +3803,6 @@
    {
     "key": "avoidance shape",
     "vals": [
-     "Ellipse",
      "Ellipse",
      "Ellipse",
      "Ellipse",
@@ -3963,7 +3822,6 @@
      "on",
      "on",
      "on",
-     "on",
      "on"
     ],
     "differs": false
@@ -3975,8 +3833,7 @@
      "off (before the field)",
      "off (before the field)",
      "off (before the field)",
-     "off (before the field)",
-     "off (before the field)",
+     "on",
      "on",
      "on"
     ],
@@ -3985,7 +3842,6 @@
    {
     "key": "d_ref",
     "vals": [
-     "2",
      "2",
      "2",
      "2",
@@ -4002,11 +3858,10 @@
      "0.3",
      "0",
      "0",
+     "0",
+     "0",
      "n/a",
-     "0",
-     "0",
-     "0",
-     "n/a"
+     "0"
     ],
     "differs": true
    }
@@ -4022,6 +3877,16 @@
    "hat": "Cap",
    "leg": 2,
    "s": 410.8
+  },
+  {
+   "kind": "at a goal",
+   "run": "YUYU_t1_Swarm_20261125_170828",
+   "pid": "YUYU",
+   "order": 1,
+   "condition": "Swarm",
+   "hat": "Bucket",
+   "leg": 2,
+   "s": 392.0
   },
   {
    "kind": "at a goal",
@@ -4045,6 +3910,16 @@
   },
   {
    "kind": "at a goal",
+   "run": "YUYU_t1_SingleDrone_20261125_174445",
+   "pid": "YUYU",
+   "order": 3,
+   "condition": "SingleDrone",
+   "hat": "Bucket",
+   "leg": 3,
+   "s": 299.2
+  },
+  {
+   "kind": "at a goal",
    "run": "ALXE_t1_SingleDrone_20261123_141056",
    "pid": "ALXE",
    "order": 1,
@@ -4052,26 +3927,6 @@
    "hat": "Cap",
    "leg": 2,
    "s": 284.4
-  },
-  {
-   "kind": "at a goal",
-   "run": "SIMI_t2_Swarm_20261116_142145",
-   "pid": "SIMI",
-   "order": 2,
-   "condition": "Swarm",
-   "hat": "Cap",
-   "leg": 2,
-   "s": 209.8
-  },
-  {
-   "kind": "at a goal",
-   "run": "ALXD_t1_Swarm_20261119_171013",
-   "pid": "ALXD",
-   "order": 1,
-   "condition": "Swarm",
-   "hat": "Cap",
-   "leg": 3,
-   "s": 182.6
   },
   {
    "kind": "between goals",
@@ -4115,6 +3970,16 @@
   },
   {
    "kind": "between goals",
+   "run": "YUYU_t2_SingleDrone_20261125_180552",
+   "pid": "YUYU",
+   "order": 4,
+   "condition": "SingleDrone",
+   "hat": "Cowboy",
+   "leg": 2,
+   "s": 259.0
+  },
+  {
+   "kind": "between goals",
    "run": "ERKS_t1_SingleSphere_20261125_155748",
    "pid": "ERKS",
    "order": 7,
@@ -4122,16 +3987,6 @@
    "hat": "Cap",
    "leg": 3,
    "s": 247.9
-  },
-  {
-   "kind": "between goals",
-   "run": "ALEX_t1_SingleDrone_20261110_131842",
-   "pid": "ALEX",
-   "order": 1,
-   "condition": "SingleDrone",
-   "hat": "Bucket",
-   "leg": 3,
-   "s": 244.7
   }
  ],
  "panorama": null,
@@ -4302,47 +4157,6 @@
     "about": "ERKS's runs, in the order flown. The clock is the recording's, from Play; the task starts at the start line."
    },
    {
-    "id": "SIMI",
-    "title": "SIMI",
-    "short": "SIMI",
-    "kind": "runs",
-    "flights": [
-     {
-      "id": "SIMI_t1_Swarm_20261116_141431",
-      "title": "1. Swarm t1",
-      "cond": "swarm",
-      "city": "bbB_p40_s18_patch150_j0.15_sight487_seed1",
-      "source": "trial",
-      "about": "SIMI_t1_Swarm_20261116_141431: 10 drone(s), recorded 5:42."
-     },
-     {
-      "id": "SIMI_t2_Swarm_20261116_142145",
-      "title": "2. Swarm t2",
-      "cond": "swarm",
-      "city": "bbB_p40_s18_patch150_j0.15_sight487_seed1",
-      "source": "trial",
-      "about": "SIMI_t2_Swarm_20261116_142145: 10 drone(s), recorded 11:22."
-     },
-     {
-      "id": "SIMI_t1_SingleSphere_20261116_143756",
-      "title": "3. SingleSphere t1",
-      "cond": "sphere",
-      "city": "bbB_p40_s18_patch150_j0.15_sight487_seed1",
-      "source": "trial",
-      "about": "SIMI_t1_SingleSphere_20261116_143756: 1 drone(s), recorded 3:50."
-     },
-     {
-      "id": "SIMI_t2_SingleSphere_20261116_144220",
-      "title": "4. SingleSphere t2",
-      "cond": "sphere",
-      "city": "bbB_p40_s18_patch150_j0.15_sight487_seed1",
-      "source": "trial",
-      "about": "SIMI_t2_SingleSphere_20261116_144220: 1 drone(s), recorded 5:24."
-     }
-    ],
-    "about": "SIMI's runs, in the order flown. The clock is the recording's, from Play; the task starts at the start line."
-   },
-   {
     "id": "YEGO",
     "title": "YEGO",
     "short": "YEGO",
@@ -4382,6 +4196,47 @@
      }
     ],
     "about": "YEGO's runs, in the order flown. The clock is the recording's, from Play; the task starts at the start line."
+   },
+   {
+    "id": "YUYU",
+    "title": "YUYU",
+    "short": "YUYU",
+    "kind": "runs",
+    "flights": [
+     {
+      "id": "YUYU_t1_Swarm_20261125_170828",
+      "title": "1. Swarm t1",
+      "cond": "swarm",
+      "city": "bbB_p40_s18_patch150_j0.15_sight487_seed1",
+      "source": "trial",
+      "about": "YUYU_t1_Swarm_20261125_170828: 10 drone(s), recorded 18:54."
+     },
+     {
+      "id": "YUYU_t2_Swarm_20261125_173114",
+      "title": "2. Swarm t2",
+      "cond": "swarm",
+      "city": "bbB_p40_s18_patch150_j0.15_sight487_seed1",
+      "source": "trial",
+      "about": "YUYU_t2_Swarm_20261125_173114: 10 drone(s), recorded 10:58."
+     },
+     {
+      "id": "YUYU_t1_SingleDrone_20261125_174445",
+      "title": "3. Single drone t1",
+      "cond": "single",
+      "city": "bbB_p40_s18_patch150_j0.15_sight487_seed1",
+      "source": "trial",
+      "about": "YUYU_t1_SingleDrone_20261125_174445: 1 drone(s), recorded 17:56."
+     },
+     {
+      "id": "YUYU_t2_SingleDrone_20261125_180552",
+      "title": "4. Single drone t2",
+      "cond": "single",
+      "city": "bbB_p40_s18_patch150_j0.15_sight487_seed1",
+      "source": "trial",
+      "about": "YUYU_t2_SingleDrone_20261125_180552: 1 drone(s), recorded 8:37."
+     }
+    ],
+    "about": "YUYU's runs, in the order flown. The clock is the recording's, from Play; the task starts at the start line."
    }
   ]
  },
@@ -4392,9 +4247,9 @@
   "ERKS t1 has 3 runs (ERKS_t1_SingleDrone_20261106_140556, ERKS_t1_Swarm_20261106_142421, ERKS_t1_SingleSphere_20261125_155748); all are analysed",
   "ERKS t2 has 3 runs (ERKS_t2_SingleDrone_20261106_141708, ERKS_t2_Swarm_20261106_143321, ERKS_t2_SingleSphere_20261125_161022); all are analysed",
   "ERKS t3 has 2 runs (ERKS_t3_Swarm_20261106_144130, ERKS_t3_SingleDrone_20261106_145230); all are analysed",
-  "SIMI t1 has 2 runs (SIMI_t1_Swarm_20261116_141431, SIMI_t1_SingleSphere_20261116_143756); all are analysed",
-  "SIMI t2 has 2 runs (SIMI_t2_Swarm_20261116_142145, SIMI_t2_SingleSphere_20261116_144220); all are analysed",
   "YEGO t1 has 2 runs (YEGO_t1_Swarm_20261118_163203, YEGO_t1_SingleDrone_20261118_170709); all are analysed",
-  "YEGO t2 has 2 runs (YEGO_t2_Swarm_20261118_164050, YEGO_t2_SingleDrone_20261118_174955); all are analysed"
+  "YEGO t2 has 2 runs (YEGO_t2_Swarm_20261118_164050, YEGO_t2_SingleDrone_20261118_174955); all are analysed",
+  "YUYU t1 has 2 runs (YUYU_t1_Swarm_20261125_170828, YUYU_t1_SingleDrone_20261125_174445); all are analysed",
+  "YUYU t2 has 2 runs (YUYU_t2_Swarm_20261125_173114, YUYU_t2_SingleDrone_20261125_180552); all are analysed"
  ]
 }

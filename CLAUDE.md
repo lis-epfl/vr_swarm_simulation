@@ -1,5 +1,11 @@
 # CLAUDE.md
 
+> **Write every response in ASD-STE100 Simplified Technical English** (the user's rule, 2026-11-26). This applies to
+> all replies to the user, and to the text of the User Trial pages. Use short sentences: 20 words or fewer for
+> instructions, 25 words or fewer for descriptions. Put one topic in each sentence, and use the active voice. Use the
+> simple tenses. Do not use "-ing" forms, except in technical names. Do not use could, would, should, may, might,
+> however, although, since, thus or therefore. Use each word with one meaning only. Write numbers with their units.
+
 Unity project for flying an aerial **swarm of drones** with a **VR (Meta/OVR) interface**. Each drone
 has an FPV camera; the head-facing subset of feeds is streamed to a **Python real-time image-stitching**
 pipeline (StabStitch++) over **memory-mapped files**, and the panorama is rendered back onto a curved VR
@@ -3379,15 +3385,20 @@ told which runs belong in it.
 
 **Every series also has a results page, and the series an index, the User Trial Index** (2026-11-10, the user's
 request; [docs/trials/README.md](docs/trials/README.md) is the registry). `Assets/Scripts/Experiment/trials_report.py
-all` runs analyse.py in memory on each series and writes a page in the study pages' family (S4's styles, the three times
-in all, at the goals and between them, how the pilot flew, the drones lost, what changed since the series before, every
-run replayed through `citysim/replay_view.js`) to `experiment_results/trials/`. Points worth keeping:
+page <series>` runs analyse.py in memory on each series and writes its data (and a local page in the older style) to
+`experiment_results/trials/<series>/`. **Since 2026-11-26 the published pages are `trials_concise.py`'s** (the user's
+request): every run of a condition pooled with no pairing by pilot (Welch t on log times, a pilot bootstrap from 4
+pilots), a Pilots tab with each pilot's runs and the learning rate, and all text in ASD-STE100. Its prose is
+`docs/trials/concise/<series>.md` (+ `_terms.md`, `index.md`) with `{{placeholders}}`, and every claim the prose makes
+is a test in `trials_concise_claims.py`; the build stops on a claim that no longer holds. Points worth keeping:
 - **The pages time every run from the start line** (analyse's `--start line`: the recorded crossing, or the one derived
   from the drone logs before 26 October 2026), so internal_2's and internal_3's times there are ~25 s shorter than in
   their own `results/` tables, which run from Play. That is the one definition across the series, the user's choice.
-- **The prose is `docs/trials/<series>.md` and nothing else**: the changes since the series before (with commits), the
+- **The older-style prose is `docs/trials/<series>.md`**: the changes since the series before (with commits), the
   setup side by side, the captions and the reading, read by fixed headings. Run results are never typed into it; the
   page computes them. The page addresses are `docs/trials/pages.json`.
+- **SIMI's four internal_4 runs are in `archive/`** (2026-11-26, the user's call: SIMI's second swarm run lost six drones
+  in collisions, and SIMI's 360 sphere display will not be used). test.json's description says so.
 - **A new series needs its `.md` before its page**, and the series before it a `render` so its page links forward.
 - internal_1 has no task times (the July recorder wrote no answers; they were timed by hand and are not on this
   machine): its page shows recording lengths under a banner, and a `manual_times.csv` in its folder (run;timeSec;source)

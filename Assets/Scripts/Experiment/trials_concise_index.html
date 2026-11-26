@@ -1,0 +1,158 @@
+<title>User Trial Index</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* The study pages' family: S4's page's styles, inlined at build, then the index's additions. The text of this page
+   follows ASD-STE100 (Simplified Technical English). */
+/*__S4_STYLE__*/
+:root { --k-swarm: var(--c-street); --k-single: var(--c-single); --k-sphere: var(--c-pass); }
+.backs { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.series { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 16px; }
+.series > .box { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.series h3 { margin: 0; }
+.series h3 a { color: inherit; }
+.series ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 5px; }
+.series li, .series p { font-size: 0.92rem; color: var(--ink-2); }
+.series li b { color: var(--ink); }
+.open { justify-self: start; }
+.ste { font-size: 0.82rem; color: var(--muted); }
+.chart > h4 { font: 600 0.82rem/1.3 var(--font-body); color: var(--ink); margin: 0 0 4px; }
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <div class="backs"><a class="back" id="back-hub" href="#" target="_blank" rel="noopener">← Swarm Study Index</a></div>
+      <p class="eyebrow" id="eyebrow"></p>
+      <h1 id="h1"></h1>
+      <div class="lead" id="lead"></div>
+    </div>
+    <div class="answer-box" id="answer-box"></div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<!--__RV_INLINE__-->
+<script>/*__REPLAY_VIEW__*/</script>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const ok = x => x !== null && x !== undefined && !Number.isNaN(x);
+const times = r => ok(r) ? `×${r.toFixed(2)}` : "–";
+const pv = p => !ok(p) ? "–" : p < 0.001 ? "< 0.001" : p.toFixed(p < 0.1 ? 3 : 2);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const N = D.notes, S = D.series, PG = D.pages || {};
+const MEAS = [["total", "Total time"], ["search", "Time at the goals"], ["transit", "Time between the goals"]];
+const CONDS = {single: "single drone", swarm: "swarm", sphere: "360 sphere"};
+const cw = (el, lo = 260, hi = 1080) => Math.max(lo, Math.min(hi, Math.round(el.clientWidth || 640)));
+const svgOf = (Wd, H, label, g) => `<svg viewBox="0 0 ${Wd} ${H}" style="max-width:${Wd}px" role="img" aria-label="${esc(label)}">${g}</svg>`;
+const dateText = ds => { const m = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  return ds.map(d => `${+d.slice(6, 8)} ${m[+d.slice(4, 6) - 1]}`).join(", ") + ` ${(ds[0] || "").slice(0, 4)}`; };
+const name = s => s.title.includes("·") ? s.title.split("·").slice(1).join("·").trim() : s.title;
+const totalName = s => s.timed ? "Total time" : "Recording length";
+
+// the tooltip (the family's)
+const TIP = document.createElement("div");
+TIP.className = "tip"; TIP.hidden = true; TIP.setAttribute("role", "status");
+document.body.appendChild(TIP);
+function tipShow(x, y, title, rows) {
+  TIP.replaceChildren();
+  const t = document.createElement("div"); t.className = "t"; t.textContent = title; TIP.appendChild(t);
+  for (const [col, val, lab] of rows) {
+    const r = document.createElement("div"); r.className = "tr";
+    const k = document.createElement("span"); k.className = "k"; k.style.borderColor = col;
+    const b = document.createElement("b"); b.textContent = val;
+    const l = document.createElement("span"); l.textContent = lab;
+    r.append(k, b, l); TIP.appendChild(r);
+  }
+  TIP.hidden = false;
+  const pad = 14, w = TIP.offsetWidth, h = TIP.offsetHeight;
+  let px = x + pad, py = y + pad;
+  if (px + w > innerWidth - 8) px = x - w - pad;
+  if (py + h > innerHeight - 8) py = y - h - pad;
+  TIP.style.left = Math.max(8, px) + "px"; TIP.style.top = Math.max(8, py) + "px";
+}
+function hoverMarks(root, rowsFor) {
+  root.querySelectorAll("[data-i]").forEach(m => {
+    const i = +m.dataset.i;
+    m.addEventListener("pointermove", ev => { const [t, rows] = rowsFor(i); tipShow(ev.clientX, ev.clientY, t, rows); });
+    m.addEventListener("pointerleave", () => { TIP.hidden = true; });
+    m.addEventListener("focus", () => { const b = m.getBoundingClientRect(), [t, rows] = rowsFor(i); tipShow(b.right, b.top, t, rows); });
+    m.addEventListener("blur", () => { TIP.hidden = true; });
+  });
+}
+
+// Swarm ÷ single drone in every series, one panel per time, on a log scale: ◆ with its 95% interval where there is a
+// test, ◇ alone where there is none.
+function forest(el) {
+  const vals = S.flatMap(s => MEAS.flatMap(([m]) => { const c = s.cmp[m].single; return c ? [c.ratio, c.lo, c.hi] : []; })).filter(ok);
+  let lo = 0.25, hi = 4; while (Math.min(...vals) < lo) lo /= 2; while (Math.max(...vals) > hi) hi *= 2;
+  const n = MEAS.length, total = cw(el), pw = Math.max(260, Math.floor(total / Math.min(n, Math.max(1, Math.floor(total / 300)))) - 14);
+  const rh = 28, mg = {l: 78, r: 12, t: 22, b: 22}, H = mg.t + S.length * rh + mg.b;
+  const xx = r => mg.l + (pw - mg.l - mg.r) * (Math.log(r) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
+  const all = [];
+  const panel = ([m, label]) => {
+    let g = "";
+    for (let r = lo; r <= hi * 1.0001; r *= 2) {
+      const one = Math.abs(r - 1) < 1e-9;
+      g += `<line x1="${xx(r)}" x2="${xx(r)}" y1="${mg.t - 6}" y2="${H - mg.b}" stroke="${one ? "var(--ink)" : "var(--grid)"}" stroke-width="${one ? 1.4 : 1}"/><text x="${xx(r)}" y="${H - 6}" text-anchor="middle">×${r >= 1 ? r : r.toFixed(r < 0.25 ? 3 : 2)}</text>`;
+    }
+    g += `<text x="${mg.l}" y="11" style="font-size:10px">← less time with the swarm</text>`;
+    S.forEach((s, i) => {
+      const y = mg.t + i * rh + rh / 2, c = s.cmp[m].single, k = all.length;
+      g += `<text class="lbl" x="${mg.l - 8}" y="${y + 4}" text-anchor="end">${esc(s.test)}</text>`;
+      if (!c) return;
+      all.push({s, m, c, label});
+      if (c.tested) g += `<line x1="${xx(c.lo)}" x2="${xx(c.hi)}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`;
+      g += `<path d="M${xx(c.ratio)} ${y - 6} L${xx(c.ratio) + 6} ${y} L${xx(c.ratio)} ${y + 6} L${xx(c.ratio) - 6} ${y} Z" fill="${c.tested ? "var(--ink)" : "var(--panel)"}" stroke="var(--ink)" stroke-width="1.6"/>`;
+      g += `<circle class="hit" data-i="${k}" tabindex="0" cx="${xx(c.ratio)}" cy="${y}" r="10"/>`;
+    });
+    return `<div><h4>${esc(label)}</h4>${svgOf(pw, H, `${label}: swarm ÷ single drone in each series`, g)}</div>`;
+  };
+  el.innerHTML = `<div class="pair" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px">${MEAS.map(panel).join("")}</div>
+    <p class="small muted">Swarm ÷ single drone, from the geometric means of all the counted runs of each condition. ◆ with a line: the ratio and its 95% interval (Welch t test, each run one observation). ◇: a ratio with no test. The scale is logarithmic. internal_1 has recording lengths, not task times.</p>`;
+  hoverMarks(el, i => { const x = all[i], c = x.c;
+    return [`${x.s.test}: ${x.m === "total" ? totalName(x.s).toLowerCase() : x.label.toLowerCase()}`,
+      [["var(--ink)", times(c.ratio), "swarm ÷ single drone"]].concat(c.tested ? [["var(--ink)", `${times(c.lo)} to ${times(c.hi)}`, `95% interval, p ${pv(c.p)}`]] : [["var(--ink-2)", "no test", `only ${c.why || "one pilot"}`]])]; });
+}
+
+function lineFor(s, m, label) {
+  const c = s.cmp[m].single;
+  if (!c) return "";
+  const pct = Math.round(100 * Math.abs(1 - c.ratio)), dir = c.ratio < 1 ? "less" : "more";
+  const clear = c.tested && !(c.lo < 1 && c.hi > 1);
+  return `<li><b>${esc(label)}: ${times(c.ratio)}.</b> The swarm used ${pct}% ${dir} time. ${c.tested ? `95% interval ${times(c.lo)} to ${times(c.hi)}. ${clear ? "The difference is clear." : "The difference is not clear."}`
+    : `There is no statistical test, because there is only ${esc(c.why || "one pilot")}.`}</li>`;
+}
+function card(s) {
+  const url = PG[s.test];
+  const runs = s.timed ? plural(s.n_runs, "counted run", "counted runs") : `${plural(s.n_runs, "counted recording", "counted recordings")} of ${s.n_recordings}`;
+  const sph = s.cmp.total.sphere;
+  return `<div class="box" id="s-${s.test}">
+    <p class="eyebrow">${esc(s.test)} · ${esc(dateText(s.dates))}</p>
+    <h3>${url ? `<a href="${url}" target="_blank" rel="noopener">${esc(name(s))}</a>` : esc(name(s))}</h3>
+    <p class="small muted">${esc((s.city || []).join(", "))} · ${plural(s.all_pilots.length, "pilot", "pilots")} · ${runs} · ${s.conds.map(c => CONDS[c]).join(", ")}</p>
+    <div>${s.summary || ""}</div>
+    <ul>${lineFor(s, "total", totalName(s))}${lineFor(s, "search", "Time at the goals")}${lineFor(s, "transit", "Time between the goals")}
+      ${sph ? `<li><b>Against the 360 sphere: ${times(sph.ratio)}.</b> Only ${esc(sph.pilots_b.join(", "))} flew the 360 sphere. There is no statistical test.</li>` : ""}
+      <li><b>Drones lost:</b> ${plural(s.lost.drones, "drone", "drones")} in ${plural(s.lost.runs, "counted swarm run", "counted swarm runs")}.</li></ul>
+    ${url ? `<a class="watch open" href="${url}" target="_blank" rel="noopener">Open the ${esc(s.test)} page</a>` : `<p class="small notrun">This page is not published.</p>`}</div>`;
+}
+
+$("#back-hub").href = D.hub;
+$("#eyebrow").textContent = `User trials · ${plural(S.length, "series", "series")} · ${plural(S.reduce((a, s) => a + s.all_pilots.length, 0), "pilot", "pilots")}`;
+$("#h1").textContent = N.title;
+$("#lead").innerHTML = (N.summary || "").replace(/<p>/g, '<p class="lead">');
+$("#answer-box").innerHTML = `<p class="eyebrow">Across the series</p>${N.reading || ""}`;
+$("#main").innerHTML = `<section class="q"><div class="qhead"><span class="qn">↔</span><div><h2>Swarm ÷ single drone in each series</h2></div></div><div class="chart" id="c-forest"></div></section>
+  <div class="intro"><h2>The series</h2></div><div class="series">${S.slice().reverse().map(card).join("")}</div>
+  <p class="ste">The text on this page follows ASD-STE100 Simplified Technical English. Built ${esc(D.built)} by Assets/Scripts/Experiment/trials_concise.py from the series pages' data. The text is docs/trials/concise/index.md.</p>`;
+const F = $("#c-forest");
+let fw = 0;
+new ResizeObserver(() => { const w = Math.round(F.clientWidth); if (w && Math.abs(w - fw) > 24) { fw = w; requestAnimationFrame(() => forest(F)); } }).observe(F);
+</script>
