@@ -82,7 +82,9 @@ def level_label(kind, v):
     if kind == "scale":
         return f"buildings at {v:g}× their size"
     if kind == "inset":
-        return f"footpath {v:g} m (today 3.5 m)"
+        return f"footpath {v:g} m (today 3.5 m)" if v > 0 else "built to the kerb, no footpath (18 m between facades)"
+    if kind == "grow":
+        return f"facades {v:g} m into the street ({18 - 2 * v:g} m between them)"
     return "today's trial city"
 
 
@@ -121,7 +123,8 @@ def section(res, var, seed):
     if not D:
         return None
     return dict(alphas=D["alphas"], series=series(D, ORDER), ratios=ratio_series(D), pairs=pair_series(D),
-                slopes=D["slopes"], slope_ratios=D["slope_ratios"])
+                slopes=D["slopes"], slope_ratios=D["slope_ratios"], seg_slopes=D.get("seg_slopes", {}),
+                seg_slope_ratios=D.get("seg_slope_ratios", {}))
 
 
 def calib_rows():
@@ -151,8 +154,10 @@ def assemble():
     start = section(res, "start:start", S.CITY_SEED)
     rp = OUT / "replay" / "index.json"
     replay = json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else None
+    rule_ext = OUT / "rule_ext.json"
     return dict(levels=levels, main=main, held=held, walk=walk, start=start, calib=calib_rows(), rule=rule,
-                replay=replay, cap=S.CAP_S)
+                rule_ext=json.loads(rule_ext.read_text(encoding="utf-8")) if rule_ext.exists() else None,
+                tilt=ST.tilt_summary(), replay=replay, cap=S.CAP_S)
 
 
 def page(A, reading):
@@ -163,7 +168,7 @@ def page(A, reading):
                     dash=c in ("single_i4", "sphere2k"), base={"single_i4": "single", "sphere2k": "sphere"}.get(c, c))
                for c in conds],
         main=A["main"], held=A["held"], walk=A["walk"], start=A["start"], calib=A["calib"], replay=A["replay"],
-        rule=A["rule"], answer=reading["answer"], reading_short=reading["reading_short"], reading=reading["reading"],
+        rule=A["rule"], rule_ext=A.get("rule_ext"), tilt=A.get("tilt"), answer=reading["answer"], reading_short=reading["reading_short"], reading=reading["reading"],
         notes=reading.get("notes", {}), terms=TERMS, foot=FOOT)
 
 
@@ -171,12 +176,18 @@ TERMS = [
     ("The conditions", [(NAME[c], ABOUT[c]) for c in ORDER]),
     ("Density", [
         ("coverage", "the share of the city's area under buildings. Today's trial city is 17.2%."),
-        ("levels s0.45 to s0.90", "every building kept where it is and scaled about its own centre to that fraction of its size: "
-                                  "coverage 3.5%, 6.2%, 9.7%, 13.9%."),
+        ("levels s0.15 to s0.90", "every building kept where it is and scaled about its own centre to that fraction of its size: "
+                                  "coverage 0.4%, 1.5%, 3.5%, 6.2%, 9.7%, 13.9%. At s0.15 a building is a kiosk a few metres "
+                                  "across, its pedestrians circling it in the middle of an open block."),
         ("base", "today's trial city: 3.5 m footpaths, coverage 17.2%."),
         ("levels w2.80 to w1.50", "every building grown out over its footpath, leaving w metres between kerb and facade: "
                                   "coverage 19.9%, 22.7%, 25.6%. The streets stay 18 m wide; the gap between facades "
                                   "shrinks from 25 m to 21 m."),
+        ("levels w0.75 and w0.00", "the footpath narrowed further, to 0.75 m and to nothing: coverage 29.2% and 33.0%, 19.5 m and "
+                                   "18 m between facades. The pedestrians, 1.1-1.5 m off the facade, now walk in the road."),
+        ("levels g1.50 and g3.00", "every facade grown 1.5 or 3 m past its kerb into the street (its corners bevelled): coverage "
+                                   "41.1% and 49.8%, 15 m and 12 m between facades. The streets' centrelines, the goals and "
+                                   "the routes are unchanged."),
         ("trial city, held-out cities", "the trial city is the layout BlockShapedPatchCityWorld and ScenicPatchCityWorld fly "
                                         "(seed 1). Cities 2 and 3 are the same design drawn from other seeds."),
     ]),
@@ -185,9 +196,12 @@ TERMS = [
         ("restricted mean", "the mean task time with any session not finished in 1800 s counted as 1800 s."),
         ("between goals, at a goal", "a goal's time splits where the pilot enters its zone (the goal's patch grown by 15 m): "
                                      "between is the search for it, at is the search for its hat. Geometric means per goal."),
-        ("searching, approach", "between goals split where the goal's crowd is noticed: searching runs from the previous hat's "
-                                "press (or the start line) until then, approach from then until the zone. With the time at "
-                                "the goal they add up to the goal's whole time (means per goal)."),
+        ("spotting, getting there", "between goals split where the goal's crowd is noticed: spotting runs from the previous hat's "
+                                    "press (or the start line) until then, getting there from then until the zone. With the time "
+                                    "at the goal they add up to the goal's whole time (means per goal)."),
+        ("segment trends", "the extension's slopes, fitted separately over the low levels (s0.15 to s0.60), the first run's "
+                           "eight (s0.45 to w1.50) and the high levels (w1.50 to g3.00), to show whether a trend continues, "
+                           "levels off or turns beyond the first run's range."),
         ("ratio to one drone", "a condition's restricted mean over one drone's, over the same goal draws. Below 1: faster than one drone."),
         ("per 0.1 of coverage", "how much a time (or a ratio) is multiplied by when coverage rises by 0.1, fitted over the levels."),
         ("city looked at per minute", "the share of the walkers' loops round the city's buildings that came within 120 m on a screen "
@@ -207,8 +221,8 @@ TERMS = [
     ]),
 ]
 FOOT = ("S13 Density Scaling. The 2D replica of the swarm law (ContactSim), ScenicPatchCityWorld's settings with the "
-        "neighbour shield on, internal_4's fitted hazards and head traces (S12). Rule written before the main run: "
-        "experiment_results/scaling_study/rule.json. Code: citysim/scaling.py, scaling_stats.py, scaling_replays.py, "
+        "neighbour shield on, internal_4's fitted hazards and head traces (S12). Rules written before the runs: "
+        "experiment_results/scaling_study/rule.json (the first eight levels) and rule_ext.json (the extension). Code: citysim/scaling.py, scaling_stats.py, scaling_replays.py, "
         "scaling_results.py.")
 
 

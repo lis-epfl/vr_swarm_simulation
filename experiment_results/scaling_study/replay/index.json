@@ -1,6 +1,45 @@
 {
  "groups": [
   {
+   "id": "pick_typical_s0.15",
+   "title": "s0.15: typical (goal draw 2008)",
+   "short": "s0.15 typical",
+   "kind": "session",
+   "first": "split",
+   "level": "s0.15",
+   "flights": [
+    {
+     "id": "scaling_single_s0.15_2008",
+     "cond": "single",
+     "city": "scaling_city1_s0.15",
+     "source": "replica",
+     "title": "One drone"
+    },
+    {
+     "id": "scaling_sphere_s0.15_2008",
+     "cond": "sphere",
+     "city": "scaling_city1_s0.15",
+     "source": "replica",
+     "title": "360 drone"
+    },
+    {
+     "id": "scaling_street_s0.15_2008",
+     "cond": "street",
+     "city": "scaling_city1_s0.15",
+     "source": "replica",
+     "title": "Swarm in the streets"
+    },
+    {
+     "id": "scaling_split_s0.15_2008",
+     "cond": "split",
+     "city": "scaling_city1_s0.15",
+     "source": "replica",
+     "title": "Swarm through the blocks"
+    }
+   ],
+   "about": "A typical session at this density: the goal draw whose four task times lie nearest their medians. Task times: One drone 443 s, 360 drone 402 s, Swarm in the streets 275 s, Swarm through the blocks 263 s. No drone was lost. Every condition faced the same goals and hats."
+  },
+  {
    "id": "pick_typical_s0.45",
    "title": "s0.45: typical (goal draw 2048)",
    "short": "s0.45 typical",
@@ -132,46 +171,90 @@
    "about": "A typical session at this density: the goal draw whose four task times lie nearest their medians. Task times: One drone 641 s, 360 drone 622 s, Swarm in the streets 707 s, Swarm through the blocks 589 s. No drone was lost. Every condition faced the same goals and hats."
   },
   {
-   "id": "pick_lost",
-   "title": "w1.50: lost (goal draw 2169)",
-   "short": "w1.50 lost",
+   "id": "pick_typical_g3.00",
+   "title": "g3.00: typical (goal draw 2065)",
+   "short": "g3.00 typical",
    "kind": "session",
    "first": "split",
-   "level": "w1.50",
+   "level": "g3.00",
    "flights": [
     {
-     "id": "scaling_single_w1.50_2169",
+     "id": "scaling_single_g3.00_2065",
      "cond": "single",
-     "city": "scaling_city1_w1.50",
+     "city": "scaling_city1_g3.00",
      "source": "replica",
      "title": "One drone"
     },
     {
-     "id": "scaling_sphere_w1.50_2169",
+     "id": "scaling_sphere_g3.00_2065",
      "cond": "sphere",
-     "city": "scaling_city1_w1.50",
+     "city": "scaling_city1_g3.00",
      "source": "replica",
      "title": "360 drone"
     },
     {
-     "id": "scaling_street_w1.50_2169",
+     "id": "scaling_street_g3.00_2065",
      "cond": "street",
-     "city": "scaling_city1_w1.50",
+     "city": "scaling_city1_g3.00",
      "source": "replica",
      "title": "Swarm in the streets"
     },
     {
-     "id": "scaling_split_w1.50_2169",
+     "id": "scaling_split_g3.00_2065",
      "cond": "split",
-     "city": "scaling_city1_w1.50",
+     "city": "scaling_city1_g3.00",
      "source": "replica",
      "title": "Swarm through the blocks"
     }
    ],
-   "about": "The session where the swarm in the streets or through the blocks lost the most drones (the first such draw). Task times: One drone 537 s, 360 drone 478 s, Swarm in the streets 652 s, Swarm through the blocks 417 s. Drones lost: Swarm in the streets 4 (2 colliding pairs); none in the others. Every condition faced the same goals and hats."
+   "about": "A typical session at this density: the goal draw whose four task times lie nearest their medians. Task times: One drone 944 s, 360 drone 997 s, Swarm in the streets 1263 s, Swarm through the blocks 890 s. Drones lost: Swarm in the streets 4 (2 colliding pairs), Swarm through the blocks 2 (1 colliding pair); none in the others. Every condition faced the same goals and hats."
+  },
+  {
+   "id": "pick_lost",
+   "title": "g3.00: lost (goal draw 2000)",
+   "short": "g3.00 lost",
+   "kind": "session",
+   "first": "split",
+   "level": "g3.00",
+   "flights": [
+    {
+     "id": "scaling_single_g3.00_2000",
+     "cond": "single",
+     "city": "scaling_city1_g3.00",
+     "source": "replica",
+     "title": "One drone"
+    },
+    {
+     "id": "scaling_sphere_g3.00_2000",
+     "cond": "sphere",
+     "city": "scaling_city1_g3.00",
+     "source": "replica",
+     "title": "360 drone"
+    },
+    {
+     "id": "scaling_street_g3.00_2000",
+     "cond": "street",
+     "city": "scaling_city1_g3.00",
+     "source": "replica",
+     "title": "Swarm in the streets"
+    },
+    {
+     "id": "scaling_split_g3.00_2000",
+     "cond": "split",
+     "city": "scaling_city1_g3.00",
+     "source": "replica",
+     "title": "Swarm through the blocks"
+    }
+   ],
+   "about": "The session where the swarm in the streets or through the blocks lost the most drones (the first such draw). Task times: One drone 1162 s, 360 drone 728 s, Swarm in the streets not done, Swarm through the blocks 421 s. Drones lost: Swarm in the streets 7 (3 colliding pairs); none in the others. Every condition faced the same goals and hats."
   }
  ],
  "picks": [
+  [
+   "typical_s0.15",
+   "s0.15",
+   2008
+  ],
   [
    "typical_s0.45",
    "s0.45",
@@ -188,9 +271,14 @@
    2214
   ],
   [
+   "typical_g3.00",
+   "g3.00",
+   2065
+  ],
+  [
    "lost",
-   "w1.50",
-   2169
+   "g3.00",
+   2000
   ]
  ]
 }

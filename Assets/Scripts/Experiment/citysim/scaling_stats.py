@@ -31,6 +31,10 @@ from citysim import scaling as S  # noqa: E402
 
 B_BOOT = 2000
 EQ = 0.9
+# The extension's segments (rule_ext.json): the trend below the first run's range, the first run's own eight levels
+# (what `slopes` and `slope_ratios` are fitted over, as rule.json fixed), and above it.
+SEGMENTS = {"low": ("s0.15", "s0.30", "s0.45", "s0.60"), "first": S.LEVELS_FIRST,
+            "high": ("w1.50", "w0.75", "w0.00", "g1.50", "g3.00"), "all": S.LEVEL_IDS}
 
 
 def verdict(lo, hi):
@@ -85,7 +89,7 @@ def _gm(x):
     return S.V._gmean(x)
 
 
-PHASES = ("search", "approach", "at")
+PHASES = ("search", "approach", "at", "between")      # `between` = search + approach, the time from one press to the next zone
 
 
 def phases(r):
@@ -108,6 +112,7 @@ def phase_means(rs, seed=7):
     goals pooled within the resampled sessions)."""
     per = [phases(r) for r in rs]
     sums = np.array([[sum(p[i] for p in ps) for i in range(3)] for ps in per], float)
+    sums = np.c_[sums, sums[:, 0] + sums[:, 1]]                      # `between`: searching + the approach
     cnt = np.array([len(ps) for ps in per], float)
     if cnt.sum() == 0:
         return {}
@@ -216,7 +221,8 @@ def results(names):
             levels = [lid for lid in S.LEVEL_IDS if any((var, seed, lid, c) in cells for c in conds)]
             alphas = {lid: cell_stats(cells[(var, seed, lid, conds[0])])["alpha"] for lid in levels
                       if (var, seed, lid, conds[0]) in cells}
-            D = V_[str(seed)] = dict(alphas=alphas, cells={}, ratios={}, slopes={}, slope_ratios={}, pairs={})
+            D = V_[str(seed)] = dict(alphas=alphas, cells={}, ratios={}, slopes={}, slope_ratios={}, pairs={},
+                                     seg_slopes={}, seg_slope_ratios={})
             for c in conds:
                 D["cells"][c] = {lid: cell_stats(cells[(var, seed, lid, c)]) for lid in levels
                                  if (var, seed, lid, c) in cells}
@@ -234,15 +240,53 @@ def results(names):
                                               for lid in levels if (var, seed, lid, a) in cells and
                                               (var, seed, lid, b) in cells}
             for c in conds:
-                keys = [(var, seed, lid, c) for lid in levels if (var, seed, lid, c) in cells]
-                if len(keys) >= 3:
-                    D["slopes"][c] = slope(cells, keys, [alphas[k[2]] for k in keys])
-                if c != "single" and "single" in conds:
-                    lv = [lid for lid in levels if (var, seed, lid, c) in cells and (var, seed, lid, "single") in cells]
-                    if len(lv) >= 3:
-                        D["slope_ratios"][c] = slope(cells, [(var, seed, lid, c) for lid in lv],
-                                                     [alphas[lid] for lid in lv],
-                                                     denom=[(var, seed, lid, "single") for lid in lv])
+                for seg, seg_lv in SEGMENTS.items():
+                    keys = [(var, seed, lid, c) for lid in levels if lid in seg_lv and (var, seed, lid, c) in cells]
+                    s_ = slope(cells, keys, [alphas[k[2]] for k in keys]) if len(keys) >= 3 else None
+                    lv = [lid for lid in levels if lid in seg_lv and (var, seed, lid, c) in cells and
+                          (var, seed, lid, "single") in cells]
+                    r_ = (slope(cells, [(var, seed, lid, c) for lid in lv], [alphas[lid] for lid in lv],
+                                denom=[(var, seed, lid, "single") for lid in lv])
+                          if (c != "single" and "single" in conds and len(lv) >= 3) else None)
+                    if seg == "first":                     # the first run's slopes, over its eight levels
+                        if s_:
+                            D["slopes"][c] = s_
+                        if r_:
+                            D["slope_ratios"][c] = r_
+                    # a segment needs every one of its levels flown (the low and high segments only exist once the
+                    # extension has flown them)
+                    full = len(keys) == len(seg_lv)
+                    if s_ and full:
+                        D["seg_slopes"].setdefault(c, {})[seg] = s_
+                    if r_ and len(lv) == len(seg_lv):
+                        D["seg_slope_ratios"].setdefault(c, {})[seg] = r_
+    return out
+
+
+def tilt_summary():
+    """The tilted-gimbal check (scaling_tilt) against main's rows of the same sessions: per condition and level, the
+    sessions both flew, each one's restricted mean and phases, and the paired ratio of task times (tilted / main)."""
+    try:
+        rows = S.read("tilt")
+    except FileNotFoundError:
+        return None
+    main = {(r["cond"], r["level"], r["k"]): r for r in S.read("main") if "error" not in r and r["city_seed"] == S.CITY_SEED}
+    by = {}
+    for r in rows:
+        if "error" in r:
+            continue
+        m = main.get((r["cond"], r["level"], r["k"]))
+        if m is not None:
+            by.setdefault((r["cond"], r["level"]), []).append((m, r))
+    out = {}
+    for (cond, level), pairs in by.items():
+        ms, ts = [p[0] for p in pairs], [p[1] for p in pairs]
+        cells = {"main": {k: v for k, v in enumerate(ms)}, "tilt": {k: v for k, v in enumerate(ts)}}
+        r_ = ratio(cells, "tilt", "main")
+        out.setdefault(cond, {})[level] = dict(
+            n=len(pairs), alpha=float(ms[0]["alpha"]), ratio=r_,
+            main=dict(rmst=float(np.mean([capped(x) for x in ms])), **phase_means(ms)),
+            tilt=dict(rmst=float(np.mean([capped(x) for x in ts])), **phase_means(ts)))
     return out
 
 

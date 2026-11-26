@@ -8,8 +8,8 @@ and kept only if the re-flight's task time and per-goal presses equal the stored
 flight). Each flight carries its three goals (the building's patch and its zone), each recognition as a press, and
 the start line. The picks follow rules fixed in rule.json before the main run was read:
 
-  typical at s0.45, base and w1.50   the goal draw all four main conditions finished whose four task times lie
-                                     nearest their cells' medians (the least sum of squared log deviations); at base
+  typical at s0.15, s0.45, base,     the goal draw all four main conditions finished whose four task times lie
+  w1.50 and g3.00                    nearest their cells' medians (the least sum of squared log deviations); at base
                                      the two internal_4 ways (wrap, single_i4) are added
   lost                               the session where the swarm in the streets or through the blocks lost the most drones
                                      (the first such draw)
@@ -38,7 +38,8 @@ DT = 0.2
 LABEL = {"single": "One drone", "sphere": "360 drone", "street": "Swarm in the streets",
          "split": "Swarm through the blocks", "wrap": "Swarm, streets + wrap", "single_i4": "One drone, internal_4's way",
          "sphere2k": "360 drone, 2K stream"}
-PICK_LEVELS = ("s0.45", "base", "w1.50")
+PICK_LEVELS = ("s0.15", "s0.45", "base", "w1.50", "g3.00")    # the extension (2026-11-23) added the two extremes,
+#                                                         picked by the same rule
 
 
 def city_id(seed, level):

@@ -340,9 +340,9 @@ tr:last-child td { border-bottom: 0; }
         </div>
       </article>
       <article class="study">
-        <header><span class="id">S13</span><h3>Density Scaling</h3><span class="was">the scaling study · 20–21 Nov 2026</span><span class="status done">Done</span></header>
+        <header><span class="id">S13</span><h3>Density Scaling</h3><span class="was">the scaling study · 20–21 Nov 2026, extended 23–24 Nov</span><span class="status done">Done</span></header>
         <div>
-          <p class="q">How does the time to do the trials' whole task scale with how built-up the city is (3.5% to 25.6% of the area, every building kept where it stands and resized), for one drone, a 360 drone as sharp as the feeds, the swarm kept to the streets and the swarm flown through the blocks?</p>
+          <p class="q">How does the time to do the trials' whole task scale with how built-up the city is (0.4% to 49.8% of the area, every building kept where it stands and resized), for one drone, a 360 drone as sharp as the feeds, the swarm kept to the streets and the swarm flown through the blocks?</p>
           <h4>Limits</h4>
           <ul>
             <li>S12's model: noticing a crowd and recognising a hat are internal_4's rates, fitted in today's city and used unchanged at every density. A coverage search between goals; no altitude, so no views over a dense city's roofs; no Unity bench.</li>
@@ -357,6 +357,7 @@ tr:last-child td { border-bottom: 0; }
             <li>The lead is lost between goals: in a dense city the swarm notices the next goal no sooner than one drone, its ten cameras looking at walls, and it slows more among the bigger buildings.</li>
             <li>Wrapping and flying through the blocks keep it ahead: wrapping holds the swarm at ~54 s a goal at every density, where circling the block grows 54 → 94 s.</li>
             <li>Two held-out cities and both sensitivities agree for both swarms; the 360 drone's shrinking lead does not reproduce. Drone losses grow with density (replica). 22,800 sessions.</li>
+            <li>Extended both ways (7,320 more sessions): below 3.5% the lead stops growing (0.50× down to 0.4%: in an open city every system notices a crowd ~230 m off, so only the time at the goal separates them); above 25.6% it shrinks more slowly until it is gone, through the blocks level with one drone at 41–50% and in the streets 1.12–1.23× slower, losing drones. A crowd is then seen only from its own street, spotting is nearly all of the time between goals, and ten cameras between close facades spot it no sooner than one.</li>
           </ul>
         </div>
       </article>

@@ -21,6 +21,10 @@
 table.dt td.l, table.dt th.l { text-align: left; white-space: normal; min-width: 150px; font-family: var(--font-body); }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
 .pair > div, .pair > figure { min-width: 0; }
+.quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; }
+.quad > div { min-width: 0; }
+.quad h4 { min-height: 2.6em; }
+@media (max-width: 640px) { .quad { grid-template-columns: minmax(0, 1fr); } .quad h4 { min-height: 0; } }
 .trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
 .trio > div { min-width: 0; }
 .band { fill: var(--good-bg); }
@@ -141,11 +145,12 @@ function lineChart(el, series, o = {}) {
     const lab = o.labels !== false && Wd >= 560;
     const m = {l: 54, r: lab ? 150 : 16, t: 16, b: 46};
     const xs = D.levels.map(l => D.main.alphas[l.id]).filter(ok);
-    const x0 = 0.02, x1 = Math.max(...xs) + 0.012;
+    // a square-root axis: the scaled levels' coverage goes as the square of the building size, so they sit evenly
+    const x0 = 0, x1 = Math.max(...xs) * 1.04, sq = v => Math.sqrt(Math.max(v, 0));
     const all = vis.flatMap(s => s.pts.flatMap(p => [p.est, p.lo, p.hi].filter(ok)));
     let y0 = o.y0 ?? (o.log ? Math.min(...all) * 0.92 : 0), y1 = o.y1 ?? Math.max(...all) * 1.06;
     if (o.log) { y0 = Math.min(y0, o.band ? o.band[0] * 0.97 : y0); y1 = Math.max(y1, o.band ? o.band[1] * 1.03 : y1); }
-    const X = v => m.l + (v - x0) / (x1 - x0) * (Wd - m.l - m.r);
+    const X = v => m.l + (sq(v) - sq(x0)) / (sq(x1) - sq(x0)) * (Wd - m.l - m.r);
     const Y = v => o.log ? H - m.b - (Math.log(v) - Math.log(y0)) / (Math.log(y1) - Math.log(y0)) * (H - m.t - m.b)
                          : H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
     let g = "";
@@ -156,8 +161,11 @@ function lineChart(el, series, o = {}) {
       g += `<line class="gridl" x1="${m.l}" x2="${Wd - m.r}" y1="${Y(t)}" y2="${Y(t)}" ${o.ref === t ? 'stroke="var(--ink-2)" stroke-dasharray="4 3"' : ""}/>`;
       g += `<text x="${m.l - 6}" y="${Y(t) + 4}" text-anchor="end">${o.log ? t + "×" : t}</text>`;
     }
-    for (const t of [0.05, 0.1, 0.15, 0.2, 0.25]) if (t >= x0 && t <= x1) g += `<text x="${X(t)}" y="${H - m.b + 16}" text-anchor="middle">${Math.round(t * 100)}%</text>`;
-    g += `<text class="axl" x="${(m.l + Wd - m.r) / 2}" y="${H - 8}" text-anchor="middle">${esc(o.xl || "share of the city's area under buildings (coverage)")}</text>`;
+    for (const t of (Wd < 520 ? [0.01, 0.05, 0.1, 0.2, 0.3, 0.5] : [0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5])) if (t >= x0 && t <= x1) {
+      g += `<line class="gridl" x1="${X(t)}" x2="${X(t)}" y1="${H - m.b}" y2="${H - m.b + 4}"/>`;
+      g += `<text x="${X(t)}" y="${H - m.b + 16}" text-anchor="middle">${Math.round(t * 100)}%</text>`;
+    }
+    g += `<text class="axl" x="${(m.l + Wd - m.r) / 2}" y="${H - 8}" text-anchor="middle">${esc(o.xl || "share of the city's area under buildings (square-root scale)")}</text>`;
     g += `<text class="axl" x="14" y="${(m.t + H - m.b) / 2}" transform="rotate(-90 14 ${(m.t + H - m.b) / 2})" text-anchor="middle">${esc(o.yl || "")}</text>`;
     g += `<line x1="${X(TODAY)}" x2="${X(TODAY)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--today)" stroke-dasharray="2 4"/>`;
     g += `<text x="${X(TODAY) + 4}" y="${m.t + 10}" text-anchor="start">today's trial city</text>`;
@@ -293,12 +301,27 @@ RENDER.answer = el => {
       <div id="c-main"></div>
       <p class="small muted">Restricted mean task time to the ${D.cap.toFixed(0)} s cap, in the trial city, up to ${n} sessions per point, with its 95% interval over sessions (the shading).
         Every condition faced the same goals and hats at every density. The dashed lines are internal_4's way of searching a goal with one drone and the 360 drone on today's 2K stream (fewer sessions); the buttons above show or hide each line.</p></div>
+    <div class="box"><h3>Where the time goes, per goal</h3><p>${D.notes.phase_text || ""}</p>
+      <div class="legend" id="lg-ph"></div>
+      <div class="quad"><div><h4>Between goals: from one hat's press to reaching the next goal</h4><div id="c-pb"></div></div>
+      <div><h4>At a goal: from reaching it to its hat's press</h4><div id="c-pg"></div></div>
+      <div><h4>Spotting it: until the next goal's crowd is noticed</h4><div id="c-ps"></div></div>
+      <div><h4>Getting there: from spotting it to reaching it</h4><div id="c-pa"></div></div></div>
+      <p class="small muted">Mean seconds per goal found, with the 95% interval over sessions, all four on one scale. Between goals is spotting plus getting there, and between goals plus at a goal is a goal's whole time, so three goals' worth is the task time.
+        Spotting starts at the previous hat's press (the start line for the first); a crowd noticed while another goal was being searched counts all of between goals as getting there. Reaching a goal is entering its zone, the ring of buildings round it and 15 m more.</p></div>
     <div class="box"><h3>Each system against one drone</h3>
       <p>${D.notes.ratio_text || ""}</p>
       <div class="legend" id="lg-ratio"></div>
       <div id="c-ratio"></div>
       <p class="small muted">Each condition's task time over one drone's, paired over the same goal draws, with the 95% interval. Below 1 the condition is faster. The shaded band is ±10%, the equivalence margin fixed before the run.</p></div>
     <div class="reading box"><h3>My reading</h3><ul>${D.reading.map(x => `<li>${x}</li>`).join("")}</ul></div>`;
+  const phHidden = new Set(["wrap", "single_i4", "sphere2k"]), phDraw = [];
+  const PH = [["c-pb", "between"], ["c-pg", "at"], ["c-ps", "search"], ["c-pa", "approach"]];
+  const phC = ALLC.filter(c => c !== "sphere2k");
+  const phMax = Math.max(...phC.flatMap(c => (M.series[c] || []).flatMap(p => PH.map(([, f]) => p[`${f}_ci`] ? p[`${f}_ci`][1] : 0))));
+  for (const [id, f] of PH) phDraw.push(lineChart($(`#${id}`, el), mk(M, "series", phC, field(`${f}_mean`, `${f}_ci`)),
+    {yl: "s per goal", unit: "s", labels: false, h: 250, y0: 0, y1: phMax * 1.03, hidden: phHidden}));
+  legend($("#lg-ph", el), mk(M, "series", phC, field("between_mean")), phHidden, () => phDraw.forEach(d => d()));
   lineChart($("#c-main", el), mk(M, "series", ALLC, rmstPts), {yl: "task time (s)", unit: "s", legend: $("#lg-main", el), hidden: new Set(["wrap", "single_i4", "sphere2k"]), label: "task time against coverage"});
   lineChart($("#c-ratio", el), mk(M, "ratios", ALLC.filter(c => c !== "single"), ratioPts), {log: true, band: [0.9, 1 / 0.9], ref: 1, yl: "task time ÷ one drone's", legend: $("#lg-ratio", el),
     hidden: new Set(["wrap", "single_i4", "sphere2k"]), label: "ratio to one drone against coverage", extra: q => q.verdict ? ` · ${VLAB[q.verdict]}` : ""});
@@ -312,34 +335,46 @@ RENDER.scaling = el => {
     sr[c] ? `×${fmt(sr[c].per_01.factor)} (${fmt(sr[c].per_01.lo)}–${fmt(sr[c].per_01.hi)})` : (c === "single" ? "the reference" : "–"),
     (M.series[c] || []).every(p => p.done < 0.5) ? `<span class="vtag undecided">at the ${D.cap.toFixed(0)} s cap</span>` :
     sr[c] ? (sr[c].per_01.hi < 1 ?`<span class="vtag faster">gains on one drone</span>` : sr[c].per_01.lo > 1 ? `<span class="vtag slower">loses ground</span>` : `<span class="vtag equivalent">no clear trend</span>`) : ""];
+  const segCell = (s, ref) => {
+    if (!s) return "–";
+    const f = s.per_01, side = f.lo > 1 ? 1 : f.hi < 1 ? -1 : 0;
+    const tag = ref === undefined ? "" : side === 0 ? ` <span class="vtag equivalent">levels off</span>` : side === ref ? ` <span class="vtag faster">continues</span>` : ` <span class="vtag slower">turns</span>`;
+    return `×${fmt(f.factor)} (${fmt(f.lo)}–${fmt(f.hi)})${tag}`;
+  };
+  const segRow = c => {
+    const g = M.seg_slope_ratios[c] || {}, f0 = g.first ? g.first.per_01 : null;
+    const ref = f0 ? (f0.lo > 1 ? 1 : f0.hi < 1 ? -1 : 0) : undefined;
+    return [esc(COND[c].name), segCell(g.low, ref), segCell(g.first), segCell(g.high, ref)];
+  };
   el.innerHTML = `<div class="intro"><h2>Why it scales the way it does</h2><p>${N.scaling_intro || ""}</p></div>
     <div class="box"><h3>How fast each time grows with coverage</h3><p>${N.slope_text || ""}</p>
       ${table(["condition", "task time, per 0.1 of coverage", "its ratio to one drone, per 0.1", "trend against one drone"], ALLC.map(srow))}
-      <p class="small muted">A least-squares line through the log of each condition's task time (or its ratio to one drone) over the eight levels, as a factor per 0.1 of coverage, with the 95% interval over sessions.</p></div>
-    <div class="box"><h3>Where the time goes: noticing each goal, flying to it, finding its hat</h3><p>${N.phase_text || ""}</p>
-      <div class="legend" id="lg-ph"></div>
-      <div class="trio"><div><h4>Searching: until the next goal's crowd is noticed</h4><div id="c-ps"></div></div>
-      <div><h4>Approach: from noticing it to reaching it</h4><div id="c-pa"></div></div>
-      <div><h4>At the goal: until its hat is recognised</h4><div id="c-pg"></div></div></div>
-      <p class="small muted">Mean seconds per goal found, with the 95% interval over sessions. The three add up to a goal's whole time, so three goals' worth is the task time.
-        Searching starts at the previous hat's press (the start line for the first); a crowd noticed while another goal was being searched counts all its time as approach.</p></div>
+      <p class="small muted">A least-squares line through the log of each condition's task time (or its ratio to one drone) over the first run's eight levels (3.5% to 25.6%), as a factor per 0.1 of coverage, with the 95% interval over sessions.</p></div>
+    <div class="box"><h3>Beyond the first run's range: does each trend continue?</h3><p>${N.segment_text || ""}</p>
+      ${table(["condition", "below (0.4% to 6.2%)", "the first run (3.5% to 25.6%)", "above (25.6% to 49.8%)"], ALLC.filter(c => c !== "single" && M.seg_slope_ratios && M.seg_slope_ratios[c]).map(segRow))}
+      <p class="small muted">Each condition's ratio to one drone, as a factor per 0.1 of coverage fitted over each segment's levels alone, with the 95% interval over sessions (rule_ext.json).
+        Above 1 the ratio rises (the condition loses ground on one drone), below 1 it falls (it gains). A segment's tag reads it against the first run's trend: <i>continues</i>, <i>levels off</i> (its interval holds 1) or <i>turns</i>.</p></div>
     <div class="box"><h3>What each system sees and how fast it flies</h3><p>${N.see_text || ""}</p>
       <div class="pair"><div><h4>Distance a goal's crowd is noticed at (m, median)</h4><div id="c-nd"></div></div>
       <div><h4>Share of the city's pedestrian loops looked at per minute</h4><div id="c-seen"></div></div>
       <div><h4>Speed between goals (m/s)</h4><div id="c-sp"></div></div>
       <div><h4>Distance a hat is recognised at (m, median)</h4><div id="c-rd"></div></div></div></div>
+    ${D.tilt ? `<div class="box"><h3>A check on why: the gimbal tilted down</h3><p>${N.tilt_text || ""}</p>
+      ${table(["condition", "level", "sessions", "spotting (s per goal)", "at a goal (s per goal)", "task time (s)", "tilted ÷ as flown"],
+        ["single", "split", "street"].filter(c => D.tilt[c]).flatMap(c => D.levels.filter(l => D.tilt[c][l.id]).map(l => {
+          const x = D.tilt[c][l.id], r = x.ratio;
+          return [esc(COND[c].name), `${esc(l.id)} <span class="muted">${pc(x.alpha, 1)}</span>`, x.n,
+            `${fmt(x.main.search_mean, 0)} → ${fmt(x.tilt.search_mean, 0)}`, `${fmt(x.main.at_mean, 0)} → ${fmt(x.tilt.at_mean, 0)}`,
+            `${fmt(x.main.rmst, 0)} → ${fmt(x.tilt.rmst, 0)}`, r ? `${fmt(r.ratio)}× <span class="muted">(${fmt(r.lo)}–${fmt(r.hi)})</span>` : "–"];
+        })), {left: [0, 1]})}
+      <p class="small muted">The same goal draws flown again with the gimbal at −10° between goals and −20° at a goal (as flown: internal_4's median pitch, −1.7° and −7.2° for the swarm, 0° and −4.3° for one drone), everything else unchanged.
+        A diagnostic added after the extension's interim numbers were read (rule_ext.json), not a condition of the study.</p></div>` : ""}
     <div class="box"><h3>The steps between the systems</h3><p>${N.ladder_text || ""}</p><div class="legend" id="lg-lad"></div><div id="c-lad"></div>
       <p class="small muted">Each line is one system's task time over another's, per level: the 360 drone over one drone isolates seeing every way at once;
         the swarm in the streets over one drone isolates ten distributed cameras; the swarm through the blocks over the swarm in the streets isolates flying through the blocks and wrapping each goal building; the two swarms over the 360 drone are what the spread of the viewpoints adds beyond seeing every way.</p></div>
-    <div class="box"><h3>What the swarm pays in drones</h3><p>${N.loss_text || ""}</p><div class="pair"><div><h4>Loss events per session</h4><div id="c-loss"></div></div><div><h4>Building contacts per session</h4><div id="c-con"></div></div></div>
-      <p class="small muted">A loss event is one drone-drone collision (two drones) or one drone left isolated or inside a building. The swarm stops being counted as a swarm under four drones; such a session counts as unfinished.</p></div>`;
-  const ph = new Set(["wrap", "single_i4", "sphere2k"]);
-  const phHidden = new Set(ph), phDraw = [];
-  const PH = [["c-ps", "search"], ["c-pa", "approach"], ["c-pg", "at"]];
-  const phMax = Math.max(...ALLC.filter(c => c !== "sphere2k").flatMap(c => (M.series[c] || []).flatMap(p => PH.map(([, f]) => p[`${f}_ci`] ? p[`${f}_ci`][1] : 0))));
-  for (const [id, f] of PH) phDraw.push(lineChart($(`#${id}`, el), mk(M, "series", ALLC.filter(c => c !== "sphere2k"), field(`${f}_mean`, `${f}_ci`)),
-    {yl: "s per goal", unit: "s", labels: false, h: 240, y0: 0, y1: phMax * 1.03, hidden: phHidden}));
-  legend($("#lg-ph", el), mk(M, "series", ALLC.filter(c => c !== "sphere2k"), field("search_mean")), phHidden, () => phDraw.forEach(d => d()));
+    <div class="box"><h3>What the swarm pays in drones</h3><p>${N.loss_text || ""}</p><div class="pair"><div><h4>Loss events per session</h4><div id="c-loss"></div></div><div><h4>Building contacts per session</h4><div id="c-con"></div></div>
+      <div><h4>Sessions finished within ${(D.cap / 60).toFixed(0)} minutes</h4><div id="c-done"></div></div><div><h4>Sessions the swarm fell under four drones</h4><div id="c-lostS"></div></div></div>
+      <p class="small muted">A loss event is one drone-drone collision (two drones) or one drone left isolated or inside a building. The swarm stops being counted as a swarm under four drones; such a session counts as unfinished, as does any session still going at the cap.</p></div>`;
   lineChart($("#c-nd", el), mk(M, "series", MAINC, field("notice_d_med", "notice_d_ci")), {yl: "m", unit: "m", labels: false, h: 260});
   lineChart($("#c-seen", el), mk(M, "series", MAINC, p => ({alpha: p.alpha, level: p.level, est: 100 * p.seen_per_min, lo: p.seen_ci && ok(p.seen_ci[0]) ? 100 * p.seen_ci[0] : null, hi: p.seen_ci && ok(p.seen_ci[1]) ? 100 * p.seen_ci[1] : null})),
     {yl: "% per minute", unit: "%/min", nd: 1, labels: false, h: 260});
@@ -355,6 +390,9 @@ RENDER.scaling = el => {
   lineChart($("#c-loss", el), mk(M, "series", SW, p => ({alpha: p.alpha, level: p.level, est: p.loss_events_per_session, lo: p.loss_ci ? p.loss_ci[0] : null, hi: p.loss_ci ? p.loss_ci[1] : null})),
     {yl: "events per session", nd: 2, labels: false, h: 260, y0: 0});
   lineChart($("#c-con", el), mk(M, "series", SW, field("contacts")), {yl: "contacts per session", nd: 1, labels: false, h: 260, y0: 0});
+  const pct = f => p => ({alpha: p.alpha, level: p.level, est: 100 * p[f], lo: null, hi: null});
+  lineChart($("#c-done", el), mk(M, "series", ALLC.filter(c => c !== "sphere2k"), pct("done")), {yl: "% of sessions", unit: "%", nd: 0, labels: false, h: 260, y0: 0, y1: 100, hidden: new Set(["wrap", "single_i4"])});
+  lineChart($("#c-lostS", el), mk(M, "series", SW, pct("lost_sessions")), {yl: "% of sessions", unit: "%", nd: 1, labels: false, h: 260, y0: 0});
 };
 
 // ---------------------------------------------------------------- cities and flights

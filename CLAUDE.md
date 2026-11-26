@@ -3202,13 +3202,16 @@ plus `sqrt(2 neighbourShieldDecel (d - neighbourShieldGap))`, the closing speed 
 How the trials' whole task (S12's model: three goals, their crowds, the hat; noticing and recognition fitted to
 internal_4) scales with the city's coverage, 3.5% to 25.6% with today's trial city at 17.2%, for one drone, the 360
 drone at the feeds' sharpness, the swarm kept to the streets and the swarm flown through the blocks (splitting round
-buildings and wrapping each goal building), plus `wrap`, `single_i4` and `sphere2k` (2026-11-20/21, the user's request).
+buildings and wrapping each goal building), plus `wrap`, `single_i4` and `sphere2k` (2026-11-20/21, the user's request),
+**extended 2026-11-23/24 to 0.4%-49.8%** (s0.15, s0.30 below; w0.75, w0.00 and `grow` levels g1.50, g3.00 above, each
+facade grown past its kerb until 12 m separate them; manual section 7.8, `rule_ext.json`).
 **[docs/scaling_study/README.md](docs/scaling_study/README.md) is the manual**; the code is `citysim/scaling.py`,
 `scaling_stats.py`, `scaling_replays.py`, `scaling_results.py` (+ `.html`) and `scaling_reading.py`, the outputs
 `experiment_results/scaling_study/`. Invariants:
 - **Density moves no building**: every building of the trial city's design stays where it stands and is resized,
   shrunk about its centroid (`s0.45`–`s0.90`) or grown towards the kerb (`w2.80`–`w1.50`), so the streets, the goals,
-  the hats and every route are the same at every level. The goals are drawn on the base city and kept
+  the hats and every route are the same at every level (above w1.50 the walkers walk in the road). The goals are drawn
+  on the base city and kept
   (`draw_goals(C0, C, seed)`); a session is one goal draw flown at every level, which is what the paired ratios and
   the slopes resample. The level layouts live in `layouts/sweep~/` (`level_path`).
 - **Between goals every system flies a coverage search** (`CoverMap`/`CoverPilot`), not S12's walk, which is kept as
@@ -3225,8 +3228,13 @@ buildings and wrapping each goal building), plus `wrap`, `single_i4` and `sphere
   streets 0.53× → 1.02×; today 0.70× and 0.89×), lost between goals, where its cameras look at walls; wrapping and
   flying through the blocks keep it ahead. One drone's flat curve (×1.02 per 0.1) is partly its street circle passing
   nearer the walkers as the buildings grow. Both held-out cities and both sensitivities agree for both swarms; the
-  360 drone's shrinking lead does not reproduce. A trial series in a city of another density is a different
-  comparison, not a replicate.
+  360 drone's shrinking lead does not reproduce. **The extension**: below 3.5% the lead stops growing (0.50× down to
+  0.4%: an open city's crowds are all noticed ~230 m off); above 25.6% it shrinks more slowly until it is gone (through
+  the blocks level with one drone at 41-50%, in the streets 1.12-1.23× slower and losing drones), because a crowd is
+  seen only from its own street and spotting is nearly all of the time between goals. The swarm's time at a goal also
+  rises there; a tilted-gimbal check (`scaling_tilt.py`) rules out the camera's pitch, so its cause is open. The trial
+  city's slope above 25.6% (×1.11) is flat within the held-out cities' wider intervals. A trial series in a city of
+  another density is a different comparison, not a replicate.
 
 ## S14 Hat Search Strategies: the hat-search study
 

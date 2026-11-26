@@ -1,0 +1,30 @@
+{
+  "study": "S13 Density Scaling, the extension",
+  "written": "2026-11-23, after a two-session timing smoke at the new levels (ext_smoke, read for wall time and errors only) and before the extension runs were flown",
+  "request": "the user (2026-11-23): extend the coverage range in both directions to see how the trends progress further and why some continue or change; the plots that matter are total task time, then the time at a goal and between goals, and the two parts of between goals: spotting a goal and getting to it once spotted",
+  "levels": {
+    "below": "s0.15 and s0.30: every footprint scaled about its centroid to 0.15 and 0.30 of its size (coverage 0.4% and 1.5% in the trial city)",
+    "above": "w0.75 and w0.00: the footpath narrowed to 0.75 m and to nothing (29% and 33%); g1.50 and g3.00: every facade grown 1.5 and 3 m past its kerb into the 18 m street, bevelled at the corners (15 and 12 m between facades; 41% and 50%)",
+    "unchanged": "the streets' centrelines, the goals, the hats, the thresholds, the goal zones and the walkers' loops (1.1-1.5 m off the facade, in the road above w1.50) are the first run's at every level; nothing in the model, the law, the pilots or the seeing changed"
+  },
+  "runs": {
+    "main": "the trial city, the six new levels, single, sphere, street, split, wrap, single_i4, 150 sessions (k 2000-2149, the first run's sessions), appended to main/ and analysed with the first run's eight levels as one series; sphere2k not flown at the new levels (it does not finish at any of the first eight)",
+    "held": "cities 2 and 3, the six new levels, single, sphere, street, split, 40 sessions (k 3000-3039), appended to held/",
+    "topup": "if time remains, main to 200 sessions at the new levels (k 2150-2199), in rounds",
+    "sizing": "the timing smoke: a session at the new levels costs 38 s (s0.15) to 164 s (g3.00) of one core, 97 s on average; 150 + 40 sessions a cell fill about 7 h on 30 processes",
+    "not_extended": "the walk and first-sight sensitivities keep the first eight levels"
+  },
+  "primary": "as rule.json: the restricted mean to the 1800 s cap per condition and level (a swarm under four drones is unfinished), each condition's ratio to one drone paired over sessions with its verdict per level, and slopes per 0.1 of coverage",
+  "extension_questions": {
+    "continue_or_change": "for each condition's ratio to one drone, the slope of log ratio per 0.1 of coverage fitted separately over the low segment (s0.15, s0.30, s0.45, s0.60), the first run's range (s0.45 .. w1.50) and the high segment (w1.50, w0.75, w0.00, g1.50, g3.00), each with the first run's bootstrap; the trend 'continues' in a segment when that segment's interval lies on the same side of 1 as the first run's, 'levels off' when it contains 1, and 'reverses' when it lies on the other side",
+    "crossing": "the lowest level at which a swarm's ratio to one drone has its interval wholly above 1/0.9 (at least 10% slower than one drone), if any",
+    "why": "the phases per goal (spotting, getting there, between = their sum, at a goal) per condition and level, with the distance a crowd is noticed at, the share of the pedestrian loops looked at per minute, the speed between goals, the distance a hat is recognised at, loss events, contacts and the share of sessions a swarm fell under four drones; read after the runs, as the first run's were"
+  },
+  "stop_rule": "rounds as before (each k flies every new level and condition before the next), main before held; if the 10 h budget runs short the later run stops and is reported at the size it reached",
+  "diagnostic_added_later": {
+    "written": "2026-11-24 02:25, after the extension's interim numbers (about 125 sessions a cell) were read and before the check was flown",
+    "why": "through the blocks the swarm's time at a goal rose from 52 s (25.6%) to about 97 s (49.8%) although it had the goal building wrapped as much of the time as at every other level; every session flies at internal_4's median altitude and gimbal pitch, at which a hat 1.8 m up is below the frame when nearer than ~9 m horizontally at a goal and ~11.5 m (one drone) or ~17.5 m (the swarm) between goals, and once facades are 12-18 m apart the walkers in the pilot's own street are inside those distances",
+    "run": "tilt (citysim/scaling_tilt.py): single, street, split at base, w0.00, g3.00, sessions k 2000-2029, the gimbal at -10 deg between goals and -20 deg at a goal for one drone and the swarm, everything else as main; compared with main's rows of the same sessions",
+    "reading": "if the frame is the cause, tilting shortens spotting and the time at a goal in the dense levels (w0.00, g3.00) and changes little at base; it is a check on a mechanism, not a condition of the study, and does not change the primary results"
+  }
+}

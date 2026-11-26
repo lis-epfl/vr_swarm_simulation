@@ -77,8 +77,17 @@ MIN_FOOTPATH_M = 1.5
 
 # The density levels: (id, kind, value). `scale` scales each footprint about its centroid; `inset` is the kerb polygon
 # inset by the value (the footpath width); `base` is the trial city as it is (inset 3.5).
-LEVELS = (("s0.45", "scale", 0.45), ("s0.60", "scale", 0.60), ("s0.75", "scale", 0.75), ("s0.90", "scale", 0.90),
-          ("base", "base", 1.0), ("w2.80", "inset", 2.80), ("w2.15", "inset", 2.15), ("w1.50", "inset", 1.50))
+#
+# The extension (2026-11-23, the user's request: further in both directions): s0.15 and s0.30 below, and above the
+# footpath narrowed to 0.75 m and to nothing (w0.75, w0.00), then each facade grown g metres past its kerb into the
+# street (`grow`, g1.50 and g3.00: 15 and 12 m between facades across an 18 m street, bevelled at the corners). The
+# streets' centrelines, the goals and the walkers' loops (1.1-1.5 m off the facade, now in the road) stay as before.
+LEVELS = (("s0.15", "scale", 0.15), ("s0.30", "scale", 0.30),
+          ("s0.45", "scale", 0.45), ("s0.60", "scale", 0.60), ("s0.75", "scale", 0.75), ("s0.90", "scale", 0.90),
+          ("base", "base", 1.0), ("w2.80", "inset", 2.80), ("w2.15", "inset", 2.15), ("w1.50", "inset", 1.50),
+          ("w0.75", "inset", 0.75), ("w0.00", "inset", 0.0), ("g1.50", "grow", 1.50), ("g3.00", "grow", 3.00))
+LEVELS_FIRST = ("s0.45", "s0.60", "s0.75", "s0.90", "base", "w2.80", "w2.15", "w1.50")   # the first run's eight
+LEVELS_EXT = ("s0.15", "s0.30", "w0.75", "w0.00", "g1.50", "g3.00")
 LEVEL_IDS = tuple(x[0] for x in LEVELS)
 
 # Conditions: the camera (`kind`), whose head traces and altitudes it flies with, the path rule between goals and the
@@ -131,6 +140,17 @@ def _level_def(level):
     raise ValueError(level)
 
 
+def grow_convex(poly, g):
+    """A convex polygon grown outward by g, every edge moved out by g and each corner bevelled (the hull of each vertex
+    moved out along its two edges' normals), so a sharp corner does not reach into the junction."""
+    from scipy.spatial import ConvexHull
+    p = geo.ccw(poly)
+    nrm, _ = geo.edges_halfplanes(p)
+    pts = np.vstack([p + g * np.roll(nrm, 1, axis=0), p + g * nrm])
+    h = ConvexHull(pts)
+    return geo.ccw(pts[h.vertices])
+
+
 def transform_poly(poly, kerb, kind, v):
     """One footprint at a level: scaled about its centroid (`scale`), or the kerb inset by v (`inset`)."""
     if kind == "base":
@@ -138,6 +158,8 @@ def transform_poly(poly, kerb, kind, v):
     if kind == "scale":
         c = geo.centroid(poly)
         return c + v * (np.asarray(poly, float) - c)
+    if kind == "grow":
+        return grow_convex(kerb, v)
     q = geo.offset_convex(kerb, v)
     if len(q) < 3:
         return np.asarray(poly, float)
@@ -170,6 +192,8 @@ def write_level(seed, level):
     rec["footpath_min_m"] = round(fp_min, 2)
     if kind == "inset":
         rec["inset_m"] = v
+    if kind == "grow":
+        rec["grow_m"] = v
     out = level_path(seed, level)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(d, separators=(",", ":")), encoding="utf-8")
@@ -837,7 +861,12 @@ def stage_jobs(stage, n=None):
 
 
 def cmd_study(a):
-    run(a.name or a.stage, stage_jobs(a.stage, a.n), a.procs)
+    jobs = stage_jobs(a.stage, a.n)
+    if a.levels:
+        jobs = [j for j in jobs if j["level"] in a.levels]
+    if a.conds:
+        jobs = [j for j in jobs if j["cond"] in a.conds]
+    run(a.name or a.stage, jobs, a.procs)
 
 
 def cmd_one(a):
@@ -945,6 +974,8 @@ def main():
     s.add_argument("--n", type=int, default=None)
     s.add_argument("--name", default=None)
     s.add_argument("--procs", type=int, default=None)
+    s.add_argument("--levels", nargs="+", choices=LEVEL_IDS, default=None, help="only these levels")
+    s.add_argument("--conds", nargs="+", choices=ALL_CONDS, default=None, help="only these conditions")
     s.set_defaults(fn=cmd_study)
     s = sub.add_parser("one", help="one session, in this process")
     s.add_argument("cond", choices=ALL_CONDS)

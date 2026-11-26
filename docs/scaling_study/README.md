@@ -17,13 +17,15 @@ Everything runs from `Assets/Scripts/Experiment` with the `stitching` env's Pyth
 - `citysim/scaling_replays.py`: the page's cities and replayed flights;
 - `citysim/scaling_results.py` + `scaling_results.html` + `scaling_reading.py`: the results page.
 
-Outputs go to `experiment_results/scaling_study/`; the rule written before the main run is `rule.json` there.
+Outputs go to `experiment_results/scaling_study/`; the rule written before the main run is `rule.json` there, and
+the extension's (section 7.8) `rule_ext.json`.
 
 ## 1. Where it stands
 
 **Done.** Designed and calibrated 2026-11-20; the four runs (main, held, walk, start: 22,800 sessions, none failed)
 flew 2026-11-20 19:33 to 2026-11-21 11:41 (16 h of the 36 h budget). Results: section 7; the page
-https://claude.ai/artifact/CfjqgmbfF1z5vPRXkCjTAo.
+https://claude.ai/artifact/CfjqgmbfF1z5vPRXkCjTAo. **Extended 2026-11-23/24** (section 7.8): six more levels, 0.4% to
+49.8% built, 7,320 more sessions and a tilted-gimbal check (270), none failed, in 7.5 h.
 
 ## 2. The model: S12's, with three changes
 
@@ -59,6 +61,17 @@ it is and changes size:
 | w2.15 | 2.15 m | 22.7% | 2.15 m |
 | w1.50 | 1.5 m | 25.6% | 1.5 m |
 
+The extension (2026-11-23, the user's request: further in both directions; section 7.8) added six levels:
+
+| level | how | coverage (trial city) | between facades across a street |
+|---|---|---|---|
+| s0.15 | each footprint scaled to 0.15× about its centroid: kiosks a few metres across | 0.4% | |
+| s0.30 | 0.30× | 1.5% | |
+| w0.75 | the kerb inset 0.75 m | 29.2% | 19.5 m |
+| w0.00 | built to the kerb | 33.0% | 18 m |
+| g1.50 | the kerb grown 1.5 m into the street, corners bevelled (`scaling.grow_convex`) | 41.1% | 15 m |
+| g3.00 | grown 3 m | 49.8% | 12 m |
+
 Points worth keeping:
 - **Only the buildings change.** The streets (18 m kerb to kerb), the blocks, the building count, the goal sites, the
   pedestrians' numbers and the start are the same at every level. Each building keeps its base centre as its `c`,
@@ -67,13 +80,15 @@ Points worth keeping:
   base city's at every level, so *between* and *at* split at the same place.
 - **Below today the buildings shrink; above it they grow over the footpath.** Scaling up about the centroid hits the
   kerb at the ends of long buildings first (at 1.1× the narrowest footpath is already 1.5 m), so the dense side insets
-  the kerb uniformly instead. 1.5 m is the floor: the pedestrians walk 1.1-1.5 m off the facade. Facades across a street
-  go from 25 m (today) to 21 m. Denser than 25.6% needs narrower streets or bigger blocks, which change what the swarm
-  can fly (S5).
+  the kerb uniformly instead. Facades across a street go from 25 m (today) to 21 m at w1.50; the extension goes on to
+  the kerb and past it (below), which is also narrowing the streets between facades.
 - **The levels are layout files** (`layouts/sweep~/scaling/<base id>_<level>.json`, `scaling levels`), so Unity could
   fly any of them (ProceduralCityBuilder builds prisms from a layout).
-- The held-out cities are S6's seeds 2 and 3 of the same design, at the same eight levels (coverage within 0.003 of
-  the trial city's).
+- The held-out cities are S6's seeds 2 and 3 of the same design, at the same levels (coverage within 0.004 of the
+  trial city's).
+- **Above w1.50 the pedestrians walk in the road**: their loops stay 1.1-1.5 m off the facade, which by w0.75 is
+  nearer the kerb than that and by g1.50 is past it. The streets' centrelines, the routes, the goals and the goal zones
+  do not move. No two buildings touch at any level (the narrowest gap is the street's at g3.00, 12 m).
 
 ## 4. The search between goals: coverage, not a walk
 
@@ -290,13 +305,130 @@ sharpness). As in S12, which stream is modelled decides where the 360 drone stan
   has no altitude, so views over a dense city's roofs are not modelled. Densities above 25.6% need narrower streets or
   larger blocks, which change what the swarm can fly (S5).
 
+### 7.8 The extension: further in both directions (2026-11-23/24)
+
+The user asked (2026-11-23) to extend the coverage range both ways, to see how the trends progress and why some
+continue or change, with the main plot and four beside it: the time between goals and at a goal, and between goals'
+two parts, spotting a goal and getting to it once spotted. Six levels were added (section 3): s0.15 and s0.30 below
+(0.4% and 1.5% built), w0.75, w0.00, g1.50 and g3.00 above (29.2% to 49.8%; 19.5 m to 12 m between facades). The rule
+was written first (`rule_ext.json`): 150 sessions a cell in the trial city for the six conditions (k 2000-2149, the
+first run's goal draws), 40 a cell in cities 2 and 3 for the four main ones, and the ratio slopes fitted separately
+over the low levels (s0.15-s0.60), the first run's eight and the high levels (w1.50-g3.00). 7,320 sessions, none
+failed, 2026-11-23 21:53 to 2026-11-24 05:22 (with the tilt check). Nothing in the model changed. The page shows all fourteen levels on a
+square-root coverage axis, and the four phase charts on its first tab.
+
+Restricted mean task time (s), the trial city (150 sessions a cell at the new levels, 250 at the first run's):
+
+| level | coverage | one drone | 360 drone | swarm in the streets | swarm through the blocks | streets then wrap | one drone, internal_4's way |
+|---|---|---|---|---|---|---|---|
+| s0.15 | 0.4% | 565 | 457 | 275 | 280 | 323 | 463 |
+| s0.30 | 1.5% | 615 | 459 | 302 | 307 | 328 | 534 |
+| s0.45 | 3.5% | 618 | 456 | 329 | 312 | 338 | 554 |
+| base | 17.2% | 638 | 558 | 569 | 449 | 479 | 719 |
+| w1.50 | 25.6% | 697 | 635 | 709 | 563 | 603 | 814 |
+| w0.75 | 29.2% | 718 | 689 | 769 | 602 | 670 | 925 |
+| w0.00 | 33.0% | 811 | 707 | 907 | 644 | 763 | 977 |
+| g1.50 | 41.1% | 863 | 795 | 1005 | 834 | 922 | 1080 |
+| g3.00 | 49.8% | 1028 | 916 | 1265 | 1017 | 1102 | 1245 |
+
+Ratio to one drone (95% interval):
+
+| level | 360 drone | swarm in the streets | swarm through the blocks | streets then wrap |
+|---|---|---|---|---|
+| s0.15 | 0.81 (0.76–0.86) | 0.49 (0.45–0.53) | 0.50 (0.46–0.54) | 0.57 (0.53–0.62) |
+| s0.30 | 0.75 (0.70–0.80) | 0.49 (0.45–0.53) | 0.50 (0.46–0.54) | 0.53 (0.49–0.58) |
+| s0.45 | 0.74 (0.70–0.78) | 0.53 (0.50–0.57) | 0.50 (0.47–0.54) | 0.55 (0.51–0.58) |
+| w1.50 | 0.91 (0.87–0.95) | 1.02 (0.96–1.08) | 0.81 (0.76–0.86) | 0.87 (0.82–0.92) |
+| w0.75 | 0.96 (0.90–1.02) | 1.07 (1.00–1.15) | 0.84 (0.78–0.90) | 0.93 (0.86–1.01) |
+| w0.00 | 0.87 (0.82–0.92) | 1.12 (1.04–1.19) | 0.79 (0.74–0.86) | 0.94 (0.86–1.02) |
+| g1.50 | 0.92 (0.86–0.99) | 1.16 (1.08–1.25) | 0.97 (0.90–1.05) | 1.07 (0.99–1.16) |
+| g3.00 | 0.89 (0.83–0.96) | 1.23 (1.14–1.32) | 0.99 (0.92–1.07) | 1.07 (0.99–1.16) |
+
+The ratios' slopes per 0.1 of coverage over each segment (the rule's reading):
+
+| | below (0.4–6.2%) | the first run (3.5–25.6%) | above (25.6–49.8%) |
+|---|---|---|---|
+| swarm through the blocks | ×0.95 (0.80–1.13): levels off | ×1.29 (1.25–1.32) | ×1.11 (1.07–1.15): continues, more slowly |
+| swarm in the streets | ×1.31 (1.11–1.53): continues | ×1.36 (1.32–1.40) | ×1.08 (1.04–1.12): continues, more slowly |
+| streets then wrap | ×0.92 (0.77–1.08): levels off | ×1.27 (1.23–1.31) | ×1.10 (1.05–1.14): continues |
+| 360 drone | ×1.00 (0.84–1.20): levels off | ×1.10 (1.07–1.13) | ×0.98 (0.95–1.01): levels off |
+
+Per goal, seconds: spotting + getting there + at the goal (between goals = the first two):
+
+| condition | 0.4% | 3.5% | today 17.2% | 25.6% | 33.0% | 41.1% | 49.8% |
+|---|---|---|---|---|---|---|---|
+| one drone | 26 + 29 + 132 | 39 + 28 + 132 | 95 + 15 + 104 | 122 + 10 + 98 | 155 + 8 + 108 | 161 + 5 + 116 | 226 + 3 + 111 |
+| 360 drone | 28 + 28 + 96 | 35 + 26 + 92 | 83 + 15 + 88 | 114 + 11 + 87 | 133 + 8 + 97 | 156 + 5 + 104 | 194 + 3 + 104 |
+| swarm in the streets | 19 + 31 + 42 | 26 + 31 + 54 | 87 + 21 + 83 | 124 + 17 + 94 | 172 + 14 + 119 | 200 + 10 + 119 | 239 + 7 + 148 |
+| swarm through the blocks | 20 + 25 + 50 | 25 + 25 + 56 | 80 + 17 + 54 | 124 + 13 + 52 | 144 + 11 + 62 | 191 + 8 + 72 | 219 + 6 + 97 |
+
+- **Below 3.5% built the lead stops growing.** Through the blocks the swarm takes 0.50× one drone's time at 0.4%,
+  1.5% and 3.5% alike. A crowd is noticed at up to about 280 m (the fitted hazard falls off steeply there), so in a
+  sparse city it is first noticed at a median ~230 m by every system, spotting takes 20–30 s a goal and getting there
+  25–30 s (the flight over that range), and neither can shrink further. What separates the systems is the time at the
+  goal, where one drone, circling on the streets while the walkers circle kiosks deep in their blocks, takes 132 s and
+  the swarm round the goal 50 s. One drone does get a little faster at the very sparsest level (565 s against 618 s),
+  and so do the swarms, in proportion.
+- **Above 25.6% the lead keeps shrinking, more slowly, until it is gone.** Through the blocks the swarm is at least
+  10% faster than one drone up to 33.0% (0.79×), and level with it at 41.1% and 49.8% (0.97×, 0.99×, intervals
+  holding 1). Kept to the streets it is slower than one drone from 33.0% (1.12×, 1.04–1.19) and at least 10% slower at
+  49.8% (1.23×).
+- **What drives it is spotting.** Above 25.6% a crowd is noticed at a median 83 m, then 62 m (33%), 36 m (41%) and
+  22 m (49.8%), by one drone; seen only from its own street. Spotting becomes nearly all of the time between goals
+  (one drone 122 → 226 s a goal; getting there 10 → 3 s) and the swarm's ten cameras no longer help: at 49.8% the swarm
+  through the blocks spots the next goal in 219 s against one drone's 226 s, and looks at less of the pedestrian loops
+  per minute than one drone (2.1% against 2.3%, against 1.8× one drone's at 0.4%). Between close facades the cameras
+  look at the same walls, and the swarm flies slower (4.2 m/s between goals against 5.9).
+- **The swarm's time at a goal rises above 33%** (through the blocks 52 s at 25.6%, 62 s at 33%, 72 s at 41.1%, 97 s
+  at 49.8%; one drone 98–116 s), although the formation still has the goal building wrapped for 70–79% of that time.
+  Every session flies at internal_4's median altitude and gimbal pitch, at which a hat 1.8 m up drops out of the
+  frame when nearer than ~9 m at a goal, so the camera's pitch was the first suspect. The tilt check
+  (`scaling_tilt.py`, added to `rule_ext.json` before it flew: the same 30 sessions at today's density, 33% and
+  49.8%, gimbal at −10° between goals and −20° at a goal) rules it out: through the blocks at 49.8% the time at a
+  goal went 79 → 97 s and the task time 1.05× (0.91–1.23); one drone 1.02× (0.93–1.11). Tilting does help the swarm
+  kept to the streets (0.88× today, 0.91× at 33%, 0.85× (0.73–0.99) at 49.8%), mostly by spotting sooner. The
+  drones it loses explain a little (87 s at a goal at 49.8% in sessions that lost none, 100 s in those that lost
+  some, against 52 s at 25.6%). The likeliest cause left, not tested: with 12 m between facades the cameras round
+  the goal building see the ring buildings' walkers only on the faces turned towards them, through ever narrower
+  gaps.
+- **In the trial city's densest level the 360 drone catches the swarm.** Its lead over one drone does not change
+  above 25.6% (×0.98 per 0.1, 0.95–1.01): 0.89× at 49.8%, where the swarm through the blocks takes 1.11× (1.03–1.20)
+  the 360 drone's time and the swarm in the streets 1.38×. It sees both ways down a street at once and spots the next
+  goal in 194 s. In a sparse city the order is reversed (the swarm through the blocks 0.61× the 360 drone at 0.4%).
+  This does not reproduce in the held-out cities (below).
+- **Kept to narrow streets the swarm breaks down.** In the streets, drone-drone loss events per session go 0.13
+  (25.6%) → 0.37 (33%) → 0.61 (41%) → 1.57 (49.8%), building contacts 5.4 → 40.8, sessions finished 99% → 83% (one
+  drone 98%), and 1% of sessions fell under four drones. Through the blocks 0.07 → 0.92 events and 3.7 → 27.4
+  contacts, 94% finished. The law was tuned for today's 25 m between facades (S6–S11); at 12 m the formation, about
+  31 m across at hover, cannot fit a street. These are the replica's losses (S9: Unity loses ~1.75× more).
+- **One drone's curve has three parts**: it falls slightly towards the sparsest city (×1.37 per 0.1 below 6.2%: 565 s
+  at 0.4%, 688 s at 6.2%), is flat through the first run's range (×1.02) and rises above it (×1.17: 697 → 1028 s) once
+  spotting outgrows the walkers coming nearer its street circle. Flown internal_4's way it is 0.82× of circling at 0.4%
+  and 1.21× at 49.8%.
+- **The held-out cities** (40 sessions a cell at the new levels): they agree on where the ratios end and on the low end, not on the slope above 25.6%. Through the
+  blocks 0.47× / 0.51× at 0.4% (cities 2 / 3) and 0.93× / 0.90× at 49.8%, in the streets 0.50× / 0.48× and
+  1.12× / 1.12×. Above 25.6% their ratio slopes hold 1 (through the blocks ×1.06 (0.98–1.15) and ×1.05
+  (0.97–1.13), in the streets ×1.01 and ×1.00) where the trial city's do not (×1.11, ×1.08): with 40 sessions a
+  cell, read the high end as the rise slowing to little or nothing. The 360 drone's dense-end lead does not
+  reproduce (1.07× one drone in city 3 at 49.8%), and there the swarm through the blocks is level with the 360
+  drone or faster (0.99×, 0.84×), so which of the two is quicker in the densest city is not settled.
+
+What it means for the trials: the swarm's advantage is largest, and stops growing, in a city as open as a suburb; in
+today's trial city it is about 30% through the blocks; in a city built up to a third of its area it is about 20%
+through the blocks and gone in the streets; in a city of narrow streets built up to half its area it is gone, and the
+360 drone may be as quick. A trial series meant to show the swarm's advantage should be flown in a city no denser
+than today's.
+
 ## 8. How to run
 
 ```
-python -B -m citysim.scaling levels                 # the 24 layouts (trial city and cities 2, 3)
+python -B -m citysim.scaling levels                 # the 42 layouts (14 levels; trial city and cities 2, 3)
 python -B -m citysim.scaling study smoke            # one session per condition and level
 python -B -m citysim.scaling study calib; python -B -m citysim.scaling calib --name calib
 python -B -m citysim.scaling study main --procs 28  # then held, walk, start
+python -B -m citysim.scaling study main --n 150 --levels s0.15 s0.30 w0.75 w0.00 g1.50 g3.00 \
+    --conds single sphere street split wrap single_i4   # the extension (section 7.8), appended to main/
+python -B -m citysim.scaling study held --n 40 --levels s0.15 s0.30 w0.75 w0.00 g1.50 g3.00
 python -B -m citysim.scaling_stats --runs main held walk start
 python -B -m citysim.scaling_replays --run main
 python -B -m citysim.scaling_results                # -> scaling_results.html, _bare.html + _files.json
