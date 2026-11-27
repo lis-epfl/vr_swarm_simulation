@@ -289,6 +289,37 @@ matches hold at this eye buffer only: a larger one sharpens the screens and not 
 so re-measure with the headset's recorded eye (`display_resolution_run.ps1 -Session <run>_session.json`). Not modelled:
 the Link encode, lens and panel after the eye buffer; gaze away from the centre of a screen, where it magnifies more.
 
+**Measured again, 2026-11-27, for the screens at scale 1.15** (S15 Screen Width; the scenic scenes' standard since that
+day). One screens run and one sphere run, the same 8 poses and stand-in eye as above, analysed with one pooled
+calibration (`experiment_results/display_resolution/result_final.json`). `MatchedToScreens115` (a 4096 cube sent as a
+3456 × 1728 stream) is the new preset: it gives 8.8 against the 1.15 screen's 8.6, inside the spread over the poses
+(streams 3300 and 3600 give 8.3 and 9.0). The scenic scenes fly it, and P toggles it with `MatchedToFeeds`, which
+internal_4's sphere runs flew on 2026-11-25. The hat is the cowboy crown at its resized width, 0.34° at 40 m and 0.17°
+at 80 m.
+
+| display | source pixels per degree | detail at the eye (px per world degree, median [range]) | hat detail, 40 m / 80 m | hat drawn at the eye, 40 m / 80 m |
+|---|---|---|---|---|
+| feed screen, scale 1.0 (48°; runs before 2026-11-26) | feed 22.1 | 7.3 [6.6–8.3] | 2.5 / 1.2 px | 3.3 / 1.7 px |
+| **feed screen, scale 1.15 (54°; standard)** | feed 22.1 | **8.6** [8.2–9.7] | **2.9 / 1.5 px** | 3.8 / 1.9 px |
+| feed screen, scale 1.3 (60°; 2026-11-26/27) | feed 22.1 | 9.7 [8.7–10.2] | 3.3 / 1.6 px | 4.3 / 2.1 px |
+| `A1Stream2K` (2048 stream) | stream 5.7 | 5.2 [4.9–6.1] | 1.8 / 0.9 px | 5.6 / 2.8 px |
+| `MatchedToScreens10` (3000 stream) | stream 8.3 | 7.4 [6.5–9.2] | 2.5 / 1.3 px | 5.6 / 2.8 px |
+| **`MatchedToScreens115` (3456 stream; standard)** | stream 9.6 | **8.8** [8.4–9.5] | **3.0 / 1.5 px** | 5.6 / 2.8 px |
+| `MatchedToScreens13` (4000 stream) | stream 11.1 | 9.7 [9.2–10.3] | 3.3 / 1.6 px | 5.6 / 2.8 px |
+| `MatchedToFeeds` (6016 stream; internal_4) | stream 16.7 | 12.3 [11.2–12.5] | 4.2 / 2.1 px | 5.6 / 2.8 px |
+| `CubeAsRendered` (2048 cube; SIMI) | cube 17.9–35.7 | 15.9 [12.8–16.9] | 5.4 / 2.7 px | 5.6 / 2.8 px |
+
+- **Detail at the eye** is the density of a direct render that is as sharp (MTF50), so **hat detail** (0.34° × that
+  density) is how many pixels of real detail cross the hat. **Hat drawn at the eye** is how many eye-buffer pixels the
+  hat covers, at the centre of the view: a screen draws the feed smaller than life (0.59 / 0.67 / 0.76 at scale 1.0 /
+  1.15 / 1.3), the sphere at life size, so every sphere draws the hat 1.49× larger than the 1.15 screen and differs
+  from the others only in how sharp it is.
+- The screens are limited by the eye buffer, not the feed: the 1920 feed has 7.5 px across the hat at 40 m, and the
+  1.15 screen delivers 2.9. A stream-limited sphere is limited by its stream: 3456 / 360 = 9.6 px per degree in,
+  8.8 out.
+- This run's screens read 0.1–0.2 higher than the 26 November pool (7.3 / 9.5 there), and the 10 / 13 matches still
+  hold (7.4 against 7.3, 9.7 against 9.7). The eye's tangents are still the estimate; a headset run logs the real ones.
+
 ### 6.3 What does not depend on the choice
 
 - **Coverage beyond the swarm's.** The swarm's all-round view is a band ±23° about the gimbal pitch. With the gimbal

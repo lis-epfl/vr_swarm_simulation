@@ -55,13 +55,6 @@ public class InterfaceManager : MonoBehaviour
     public Vector3 offset = new Vector3(0.5f, -0.3f, 0.0f);
     public Vector3 lookAtOffset = new Vector3(0.0f, 0.0f, 0.0f);
     
-    [Header("Temporary: screen sizes to compare (2026-11-26)")]
-    [Tooltip("Steps the feed screens' scale through Scale Choices in Play, on the same path an inspector edit takes " +
-             "(logged as a display event with the quad's real size). For trying sizes in the headset, not for a " +
-             "recorded trial: the run's files would hold more than one size. None: no key.")]
-    public KeyCode cycleScaleKey = KeyCode.O;
-    public float[] scaleChoices = { 1.0f, 1.15f, 1.3f };
-
     [Header("Special Settings")]
     public bool invertBottomScreen = false;
     public bool doubleView = false;
@@ -163,7 +156,6 @@ public class InterfaceManager : MonoBehaviour
     void Update()
     {
         RefreshAutoScreenStyle();
-        PollScaleKey();
 
         // If screens are not spawned and display mode is SCREENS, spawn screens (never beside a sphere: the mode
         // is read once, when the swarm spawns)
@@ -272,23 +264,6 @@ public class InterfaceManager : MonoBehaviour
         scale = newScale;
         offset = newOffset;
         lookAtOffset = newLookAtOffset;
-    }
-
-    /// <summary>Temporary (2026-11-26): the next of <see cref="scaleChoices"/> after the scale in force.</summary>
-    private void PollScaleKey()
-    {
-        if (cycleScaleKey == KeyCode.None || scaleChoices == null || scaleChoices.Length == 0 ||
-            !Input.GetKeyDown(cycleScaleKey) || displayMode != DisplayMode.SCREENS) return;
-        int now = 0;
-        for (int i = 1; i < scaleChoices.Length; i++)
-        {
-            if (Mathf.Abs(scaleChoices[i] - scale) < Mathf.Abs(scaleChoices[now] - scale)) now = i;
-        }
-        scale = scaleChoices[(now + 1) % scaleChoices.Length];
-        UpdateScreenSpawnParameters();
-        interfaceParamsChanged?.Invoke();
-        Debug.Log($"InterfaceManager: feed screens now at scale {scale:0.##} ({cycleScaleKey} steps through " +
-                  $"{string.Join(", ", scaleChoices)}).", this);
     }
 
     // Update ScreenSpawn with parameters from InterfaceManager

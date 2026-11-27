@@ -20,7 +20,7 @@ param(
     [string]$Scene = 'Assets/Scenes/ScenicPatchCityWorld.unity',
     [int]$Poses = 8,
     [string]$EyeScales = '1,1.3',
-    [string]$ScreenScales = '1,1.3',
+    [string]$ScreenScales = '1,1.15,1.3',
     [string]$Streams = '',
     [string]$Presets = '',
     [string]$Session = '',

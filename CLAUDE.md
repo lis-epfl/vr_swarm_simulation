@@ -483,8 +483,15 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
     internal_4); `_session.json` `sphere360.streamWidth/Height` and the `display` event's `stream=` say which (absent:
     the cube). The probe checks the stream is lit and still faces the right way through it (at 171 px over 30°).
     Not yet flown in the headset.
-  - **Temporary (2026-11-20, until the user picks one): `sphere360.preset` switches between three sphere qualities**,
-    and `cyclePresetKey` (P) toggles the first and last in Play (A1Stream2K only from the dropdown, the user's call):
+  - **The scenic scenes fly `MatchedToScreens115` since 2026-11-27 (the user's call): a 4096 cube sent as a 3456 ×
+    1728 stream, measured as sharp at the eye as the feed screens at their standard scale 1.15** (8.8 against 8.6 px
+    per world degree; the hat at 40 m 3.0 against 2.9 px of detail, but drawn 1.49× larger, life size against the
+    screen's 0.67). `cyclePresetKey` (P) toggles it with `MatchedToFeeds` only, which internal_4's sphere runs flew on
+    2026-11-25 (12.3; hat 4.2 px). `ScenicPatchCityWorldBuilder.Screens` sets the preset, so a rebuild keeps it; the
+    source scene keeps Custom. The full comparison, every preset against the screens at 1.0 / 1.15 / 1.3 with the hat in
+    pixels, is in docs/single_drone_360_camera.md (section 6.2, "Measured again, 2026-11-27"). The history:
+    **from 2026-11-20 `sphere360.preset` switched between three sphere qualities**,
+    and `cyclePresetKey` (P) toggled the first and last in Play (A1Stream2K only from the dropdown, the user's call):
     `CubeAsRendered` (the 2048 cube direct, as SIMI flew it: 18–22 px per
     world degree at the eye, the headset capping the cube's 18–36), `A1Stream2K` (2048 cube → 2048 × 1024 stream, 5.7)
     and `MatchedToFeeds` (4096 cube → 6016 × 3008 stream, 16.7: what a feed at scale 1.3 delivers to the eye, the
@@ -497,13 +504,12 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
     `CubeAsRendered` 16.1. So `MatchedToFeeds` has 1.8x the flown screens' detail and 1.4x the 1.3 screens'. Both
     pipelines deliver ~0.75 of their arithmetic (mip filtering on the screen, the box and bilinear resamples on the
     sphere). **`MatchedToScreens10` (3000-wide stream, 7.3) and `MatchedToScreens13` (4000, 9.4) are the measured
-    matches**, and P now steps MatchedToScreens10 → 13 → MatchedToFeeds → CubeAsRendered. Re-measure with the headset's
+    matches**, and P stepped MatchedToScreens10 → 13 → MatchedToFeeds → CubeAsRendered on 2026-11-26/27. Re-measure with the headset's
     real eye (`display_resolution_run.ps1 -Session <run>_session.json`) before relying on them. `Custom` (the default, so every scene
     flies what it saved: A1Stream2K's values) uses `cubeSize` / `streamWidth`. A switch rebuilds the cube and the stream,
     draws one whole cube at once (a heavy frame), shows the preset's name 1.5 m in front of the pilot for 4 s and is
     logged (`display` event `preset=`, `_session.json` `sphere360.preset` / `presetSwitches`), so never switch during a
-    recorded trial. The matched width scales with the screens: W ≈ 360 × 22 × shown size. The probe flies all three
-    through the switch.
+    recorded trial. The probe (`DISPLAY_RES_PRESETS` empty) flies every named preset through the switch.
   - **In a scene with `CityLighting` the cube is shaded as the feeds are** (2026-11-20, the user's call: unshaded, the
     sphere showed the scenic streets brighter than any feed, with no shadow, sky occlusion or haze). CityLighting
     rebuilds positions from a 2D camera's depth and view basis, which `RenderToCubemap` does not give it, so there
@@ -1044,12 +1050,13 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
     render: clothing ~0.05 ms, ground shadow ~0.10, sun shadow ~0.35. **Not adopted**: it makes the hat task
     easier, so `identifyMaxRangeM` / `R_ID_M` and every earlier run's comparability are at stake.
   - The bench is `D:\claude_feedres_bench` (`probe\` has the sources and `final.py`; not in the repo).
-- **The `OUTER_CIRCLE` screens are at scale 1.15 in every live scene since 2026-11-27, for a headset test** (the
-  user's request; it was 1.3 from 2026-11-05). At radius 2 m a screen is 54° × 32°: the internal_4 estimate of the
-  width that overlaps the neighbour screen without much excess. The six scenes in `Assets/Scenes` and
-  `ScreenSpawn.outerCircleScale` carry it; the archived scenes keep 1.3. O steps through 1.0, 1.15 and 1.3. Runs from
-  this date fly 1.15 (`screenQuadScale` in `_session.json`). The sphere preset to match it is not built yet. The
-  points below were written at 1.3 (60° × 36°):
+- **The `OUTER_CIRCLE` screens are at scale 1.15 in every live scene since 2026-11-27, the standard for the two
+  scenic scenes** (the user's call; it was 1.3 from 2026-11-05). At radius 2 m a screen is 54° × 32°: S15 Screen
+  Width's estimate of the width that overlaps the neighbour screen without much excess. The six scenes in
+  `Assets/Scenes` and `ScreenSpawn.outerCircleScale` carry it; the archived scenes keep 1.3. There is no key to change
+  it in Play any more (the O key, 2026-11-26/27, is gone). Runs from this date fly 1.15 (`screenQuadScale` in
+  `_session.json`). The sphere matched to it is `MatchedToScreens115` (the 360 camera bullet). The points below were
+  written at 1.3 (60° × 36°):
   - **Until 2026-11-26 a fresh Play showed them at 1.0, so runs before then most likely flew 48° × 28° screens.**
     `SpawnScreens` made each quad `(aspect, 1, 1)` without `scale`, and `UpdateScreenScale` ran only on an inspector
     edit (`OnValidate`) or a style change, neither of which happens in a normal run. Headless ScenicPatchCityWorld:
@@ -1058,8 +1065,7 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
     spawn applies `scale` (the same check now reads 2.311 × 1.300), and the recorder logs the quad itself
     (`screenQuadScale`, `quad=` on `display` events; absent = before the fix, 1.0 unless the InterfaceManager or
     SwarmManager was edited in Play). **So from the fix on, every scene's saved 1.3 is what pilots see.**
-    `DisplayResolutionProbe` `scalecheck` mode re-checks it. `InterfaceManager.cycleScaleKey` (O) steps through
-    `scaleChoices` (1.0, 1.3) in Play, temporary, for comparing sizes in the headset.
+    `DisplayResolutionProbe` `scalecheck` mode re-checks it.
   - **The scale lives in two places that must agree:** each scene's `InterfaceManager.scale` and the code default
     `ScreenSpawn.outerCircleScale`. Any style change resets the scale to that default, including AUTO,
     `SetScreenStyle` and the panorama fallback out of `OFF`.

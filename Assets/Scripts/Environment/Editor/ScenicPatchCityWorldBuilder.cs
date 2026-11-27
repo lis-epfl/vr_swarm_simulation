@@ -265,7 +265,18 @@ public static class ScenicPatchCityWorldBuilder
             EditorUtility.SetDirty(spawn);
             n++;
         }
-        return n > 0 ? "feed screens unlit" : "no ScreenSpawn to give the unlit feed screen";
+        // The 360 sphere matched to the feed screens at scale 1.15 (2026-11-27, the user's call); P toggles it with
+        // MatchedToFeeds. The source scene leaves the preset at Custom.
+        int m = 0;
+        foreach (InterfaceManager im in UnityEngine.Object.FindObjectsByType<InterfaceManager>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            Undo.RecordObject(im, "Scenic sphere preset");
+            im.sphere360.preset = Sphere360Display.Preset.MatchedToScreens115;
+            EditorUtility.SetDirty(im);
+            m++;
+        }
+        return (n > 0 ? "feed screens unlit" : "no ScreenSpawn to give the unlit feed screen") +
+               (m > 0 ? ", sphere MatchedToScreens115" : ", no InterfaceManager for the sphere preset");
     }
 
     // ------------------------------------------------------------------ facades

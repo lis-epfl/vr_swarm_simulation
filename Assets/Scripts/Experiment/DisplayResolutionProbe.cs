@@ -177,13 +177,23 @@ public class DisplayResolutionProbe : MonoBehaviour
                 yield break;
             }
             // The named presets, then any Custom stream widths asked for (a 4096 cube, as MatchedToFeeds), each labelled
-            // Stream<width>. DISPLAY_RES_PRESETS=none skips the named ones.
+            // Stream<width>. DISPLAY_RES_PRESETS: empty, every named preset; "none", none of them; else a comma list
+            // of preset names.
             var arms = new List<(Sphere360Display.Preset preset, int width)>();
-            if (Environment.GetEnvironmentVariable(PresetsEnv) != "none")
+            string presetList = Environment.GetEnvironmentVariable(PresetsEnv);
+            if (string.IsNullOrEmpty(presetList))
             {
-                arms.Add((Sphere360Display.Preset.MatchedToFeeds, 0));
-                arms.Add((Sphere360Display.Preset.CubeAsRendered, 0));
-                arms.Add((Sphere360Display.Preset.A1Stream2K, 0));
+                foreach (Sphere360Display.Preset p in Enum.GetValues(typeof(Sphere360Display.Preset)))
+                {
+                    if (p != Sphere360Display.Preset.Custom) arms.Add((p, 0));
+                }
+            }
+            else if (presetList != "none")
+            {
+                foreach (string name in presetList.Split(','))
+                {
+                    arms.Add(((Sphere360Display.Preset)Enum.Parse(typeof(Sphere360Display.Preset), name.Trim()), 0));
+                }
             }
             string widths = Environment.GetEnvironmentVariable(StreamsEnv);
             if (!string.IsNullOrEmpty(widths))
@@ -323,7 +333,7 @@ public class DisplayResolutionProbe : MonoBehaviour
         refRt.Release();
     }
 
-    float[] screenScales = { 1f, 1.3f };
+    float[] screenScales = { 1f, 1.15f, 1.3f };
     readonly HashSet<int> directsDone = new HashSet<int>();
 
     void CaptureSphere(Sphere360Display sd, Transform fpvT, FPVCameraScript fpvScript, int i, string preset, int cube,

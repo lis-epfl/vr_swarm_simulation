@@ -32,10 +32,10 @@ using UnityEngine.Rendering;
 /// feed (2026-11-20, the user's call). CityLighting rebuilds positions from a 2D camera's depth and view basis, which
 /// RenderToCubemap does not offer, so there each face is rendered as an ordinary 90 deg view into a 2D target and
 /// copied into the cube (<see cref="RenderFacesLit"/>). Without one, RenderToCubemap as before.</item>
-/// <item>Temporary (2026-11-20, until the user picks one): <see cref="Settings.preset"/> chooses between three sphere
-/// qualities, the cube as SIMI flew it, the A1's 2K stream, and a stream matched at the eye to the feeds, and
-/// <see cref="Settings.cyclePresetKey"/> toggles the two matched to the feeds in Play. A switch rebuilds the cube and
-/// the stream.</item>
+/// <item><see cref="Settings.preset"/> chooses the sphere's quality: the cube as SIMI flew it, the A1's 2K stream, or a
+/// stream of a set width. The scenic scenes fly MatchedToScreens115 (as sharp as the feed screens at scale 1.15, since
+/// 2026-11-27), and <see cref="Settings.cyclePresetKey"/> toggles it with MatchedToFeeds, which internal_4's sphere runs
+/// flew. A switch rebuilds the cube and the stream.</item>
 /// </list>
 /// </summary>
 [DefaultExecutionOrder(-100)]   // FixedUpdate before VelocityControl's: see RecordPhysicsStep
@@ -69,7 +69,8 @@ public class Sphere360Display : MonoBehaviour
         A1Stream2K = 2,       // the 2048 cube sent as a 2048x1024 stream: the A1's "2K" live view; measured 5.1
         MatchedToFeeds = 3,   // a 4096 cube sent as a 6016x3008 stream; measured 13.0, more than any screen (misnamed)
         MatchedToScreens10 = 4,   // a 4096 cube sent as a 3000x1500 stream: 7.3, as sharp as feed screens at scale 1.0
-        MatchedToScreens13 = 5    // a 4096 cube sent as a 4000x2000 stream: 9.4, as sharp as feed screens at scale 1.3
+        MatchedToScreens13 = 5,   // a 4096 cube sent as a 4000x2000 stream: 9.4, as sharp as feed screens at scale 1.3
+        MatchedToScreens115 = 6   // a 4096 cube sent as a 3456x1728 stream: as sharp as feed screens at scale 1.15
     }
 
     /// <summary>The cube size and stream width a preset stands for (Custom: the inspector's).</summary>
@@ -86,6 +87,9 @@ public class Sphere360Display : MonoBehaviour
             // degree to the screens' 7.3 at scale 1.0, 4000 gives 9.4 to their 9.5 at 1.3.
             case Preset.MatchedToScreens10: return (CubeSize.Px4096, 3000);
             case Preset.MatchedToScreens13: return (CubeSize.Px4096, 4000);
+            // The screens' scale since 2026-11-27 (S15 Screen Width): the stream as sharp at the eye as a feed screen
+            // at 1.15, measured the same way (docs/single_drone_360_camera.md).
+            case Preset.MatchedToScreens115: return (CubeSize.Px4096, 3456);
             default: return (customCube, customStream);
         }
     }
@@ -93,19 +97,19 @@ public class Sphere360Display : MonoBehaviour
     [Serializable]
     public class Settings
     {
-        [Header("Temporary: three sphere qualities to compare (2026-11-20)")]
+        [Header("Sphere quality (P toggles MatchedToScreens115 and MatchedToFeeds)")]
         [Tooltip("Custom: cubeSize and streamWidth below. CubeAsRendered: the 2048 cube shown directly, as SIMI flew " +
                  "it on 2026-11-16 (18-22 px per world degree at the eye). A1Stream2K: the 2048 cube sent as the " +
                  "Antigravity A1's 2048x1024 live stream (5.7). MatchedToFeeds: a 4096 cube sent as a 6016x3008 " +
-                 "stream (measured sharper than any feed screen, despite its name). MatchedToScreens10 / 13: 3000 / " +
-                 "4000 wide streams, measured as sharp as feed screens at scale 1.0 / 1.3. Can be changed in Play: " +
-                 "the cube and the stream are rebuilt, and the change is logged as a display event.")]
+                 "stream (measured sharper than any feed screen, despite its name; internal_4's sphere runs of " +
+                 "2026-11-25). MatchedToScreens10 / 115 / 13: 3000 / 3456 / 4000 wide streams, measured as sharp as " +
+                 "feed screens at scale 1.0 / 1.15 / 1.3. Can be changed in Play: the cube and the stream are " +
+                 "rebuilt, and the change is logged as a display event.")]
         public Preset preset = Preset.Custom;
 
-        [Tooltip("Steps MatchedToScreens10 -> MatchedToScreens13 -> MatchedToFeeds -> CubeAsRendered in Play (from " +
-                 "Custom or A1Stream2K, to MatchedToScreens10; A1Stream2K only through the dropdown), showing the " +
-                 "preset's name in front of the pilot for a few seconds. None: no key. Not for a recorded trial: the " +
-                 "run's files would hold more than one sphere.")]
+        [Tooltip("Toggles MatchedToScreens115 and MatchedToFeeds in Play (from any other preset, to " +
+                 "MatchedToScreens115), showing the preset's name in front of the pilot for a few seconds. None: no " +
+                 "key. Not for a recorded trial: the run's files would hold more than one sphere.")]
         public KeyCode cyclePresetKey = KeyCode.P;
 
         [Tooltip("Edge of each cube face, in pixels, under the Custom preset. 2048 is ~18 px/deg at a face's centre " +
@@ -552,7 +556,7 @@ public class Sphere360Display : MonoBehaviour
     }
 
     /// <summary>
-    /// Temporary (2026-11-20): the preset switch. The key cycles the three presets; any change of
+    /// The preset switch. The key toggles MatchedToScreens115 and MatchedToFeeds; any change of
     /// <see cref="Settings.preset"/>, by the key or in the inspector, rebuilds the cube and the stream and draws a whole
     /// cube at once (one heavy frame), so the sphere never shows a half-built one.
     /// </summary>
@@ -560,10 +564,11 @@ public class Sphere360Display : MonoBehaviour
     {
         if (settings.cyclePresetKey != KeyCode.None && Input.GetKeyDown(settings.cyclePresetKey))
         {
-            // The key steps through the screen-matched streams and the two sharper spheres (2026-11-26; it toggled
-            // CubeAsRendered and MatchedToFeeds before). A1Stream2K is reached only through the inspector.
-            Preset[] cycle = { Preset.MatchedToScreens10, Preset.MatchedToScreens13, Preset.MatchedToFeeds,
-                               Preset.CubeAsRendered };
+            // The key toggles the sphere matched to today's screens (scale 1.15) and MatchedToFeeds, which internal_4's
+            // sphere runs flew (2026-11-27, the user's call; it stepped 10 -> 13 -> MatchedToFeeds -> CubeAsRendered
+            // on 2026-11-26, and toggled CubeAsRendered and MatchedToFeeds before). Every other preset is reached only
+            // through the inspector.
+            Preset[] cycle = { Preset.MatchedToScreens115, Preset.MatchedToFeeds };
             int at = Array.IndexOf(cycle, settings.preset);
             settings.preset = cycle[(at + 1) % cycle.Length];
         }
