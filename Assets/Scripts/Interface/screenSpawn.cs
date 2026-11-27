@@ -250,10 +250,12 @@ public class ScreenSpawn : MonoBehaviour
 
     // Default parameters for each display mode
     // 1.3 rather than 1 (2026-11-05) so a walker 100-200 m out is big enough to stand out from
-    // the facade behind it. Every scene's InterfaceManager carries the same value; this default
-    // is what a style change resets to, so the two must move together.
+    // the facade behind it. 1.15 since 2026-11-27 (the user's test of the internal_4 screen-overlap
+    // estimate: 54 deg wide at 2 m, overlap with the neighbour screen without much excess).
+    // Every scene's InterfaceManager carries the same value; this default is what a style change
+    // resets to, so the two must move together.
     private float outerCircleRadius = 2.0f;
-    private float outerCircleScale = 1.3f;
+    private float outerCircleScale = 1.15f;
     private Vector3 outerCircleOffset = new Vector3(0.0f, 0.0f, 0.0f);
     private Vector3 outerCircleLookAtOffset = new Vector3(0.0f, 0.0f, 0.0f);
 
@@ -561,8 +563,10 @@ public class ScreenSpawn : MonoBehaviour
             // Set the screens material to the screen material
             screen.GetComponent<Renderer>().material = screenMaterial;
 
-            // set the scale to match the aspect ratio of the feed
-            screen.transform.localScale = new Vector3((float)width / height, 1f, 1f);
+            // The feed's aspect ratio at the layout's scale. Until 2026-11-26 this left out `scale`, which then
+            // reached the quads only on an inspector edit or a style change: a fresh Play showed OUTER_CIRCLE at 1.0
+            // while every field (and _session.json's screenScale) said 1.3. The recorder now logs the quad itself.
+            screen.transform.localScale = new Vector3((float)width / height, 1f, 1f) * scale;
 
             if (swarm != null && i < swarm.Count)
             {

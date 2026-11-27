@@ -260,6 +260,35 @@ matched to that is 360 × 16.7 ≈ 6016 px wide, from a 4096 cube so the resampl
 `CubeAsRendered` and `MatchedToFeeds` should look much alike (the first is slightly sharper away from the cube's face
 centres); `A1Stream2K` should look clearly softer. The sphere shows everything 1.3× larger than the screens in all three.
 
+**Measured, 2026-11-26: the table above overstates the screens.** It assumed the eye resolves 22 px/deg. Unity's eye
+buffer is 2160 × 2224 per eye across the Quest Pro's ~96° × 98° view, which is ~16.6 px/deg straight ahead (from
+estimated tangents; `_session.json` now records the real ones as `eyeFovTanLeft/Right` and `eyeCentrePxPerDeg`). The
+screen's detail is that × its 0.76 (0.59 at scale 1.0); the sphere's is min(stream, eye). Also, until 2026-11-26 a
+fresh Play showed the screens at scale 1.0, not 1.3 (CLAUDE.md, the `OUTER_CIRCLE` scale bullet; now fixed).
+`DisplayResolutionProbe` renders both displays through a stand-in eye at 8 street poses in ScenicPatchCityWorld, and
+`Assets/Scripts/Experiment/display_resolution.py` maps each eye pixel back to the world direction it shows and reads its
+MTF50 off direct renders at known densities. The result is the density of a direct render that is equally sharp, in px
+per world degree (median of 8 poses, calibration pooled over three runs; `experiment_results/display_resolution/`):
+
+| display | eye buffer as now (16.6 px/deg) | eye buffer × 1.3 (21.5) | hat at 40 m, as now |
+|---|---|---|---|
+| feed screen, scale 1.0 (runs before the fix) | **7.3** | 9.7 | 2.5 px |
+| feed screen, scale 1.3 (from the fix on) | **9.5** | 12.3 | 3.2 px |
+| `A1Stream2K` (2048 stream) | 5.1 | 5.1 | 1.7 px |
+| `MatchedToScreens10` (3000 stream) | **7.3** | 7.3 | 2.5 px |
+| stream 3400 | 8.3 | 8.4 | 2.8 px |
+| `MatchedToScreens13` (4000 stream) | **9.4** | 9.7 | 3.2 px |
+| stream 4800 | 10.7 | 12.0 | 3.6 px |
+| `MatchedToFeeds` (6016 stream) | 13.0 | 13.5 | 4.4 px |
+| `CubeAsRendered` (2048 cube) | 16.1 | 17.9 | 5.5 px |
+
+So `MatchedToFeeds` carries 1.8× the detail per world degree of the screens as flown, and 1.4× that of screens at 1.3;
+the measured matches are a 3000-wide stream for scale 1.0 and a 4000-wide one for 1.3, now presets. Both pipelines
+deliver ~0.75 of their arithmetic (mip filtering of a minified feed; the box and bilinear resamples of the stream). The
+matches hold at this eye buffer only: a larger one sharpens the screens and not a stream-limited sphere (× 1.3 column),
+so re-measure with the headset's recorded eye (`display_resolution_run.ps1 -Session <run>_session.json`). Not modelled:
+the Link encode, lens and panel after the eye buffer; gaze away from the centre of a screen, where it magnifies more.
+
 ### 6.3 What does not depend on the choice
 
 - **Coverage beyond the swarm's.** The swarm's all-round view is a band ±23° about the gimbal pitch. With the gimbal

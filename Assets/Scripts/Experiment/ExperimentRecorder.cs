@@ -185,6 +185,11 @@ public class ExperimentRecorder : MonoBehaviour
     private float displayRefreshHz;
     private int eyeTextureWidth, eyeTextureHeight;
     private float eyeTextureScale;
+    // Each eye's field of view as the tangents of its four half-angles (left, right, down, up; left and down negative),
+    // read off the eye camera's stereo projection, and the eye buffer's density straight ahead in pixels per degree
+    // (left eye: horizontal, vertical). See ReadEyeProjection. Empty until the headset has drawn a frame.
+    private float[] eyeFovTanLeft = new float[0], eyeFovTanRight = new float[0];
+    private float[] eyeCentrePxPerDeg = new float[0];
 
     // ---- stitching (see UpdateStitchState) ----
     // A panorama on screen with no new frame for this long is frozen, not stitching. Python writes
@@ -211,7 +216,7 @@ public class ExperimentRecorder : MonoBehaviour
     // The layout last logged (see LogDisplay).
     private bool displayLogged;
     private ScreenSpawn.ScreenStyle loggedStyle;
-    private float loggedRadius, loggedScale;
+    private float loggedRadius, loggedScale, loggedQuad;
     private Vector3 loggedOffset;
     private int loggedWidth, loggedHeight;
     private string loggedRoom;
@@ -535,7 +540,9 @@ public class ExperimentRecorder : MonoBehaviour
         bool sphere = Sphere360Display.Active;
         Sphere360Display sd = sphere ? Sphere360Display.Instance : null;
         Sphere360Display.Settings sc = sphere ? sd.Config : null;
+        float quad = QuadScale();
         if (displayLogged && s.screenStyle == loggedStyle && s.radius == loggedRadius && s.scale == loggedScale &&
+            quad == loggedQuad &&
             s.offset == loggedOffset && s.width == loggedWidth && s.height == loggedHeight &&
             CockpitRoom.InForce == loggedRoom && CockpitRoom.AnchorInForce == loggedRoomAnchor && sphere == loggedSphere &&
             (!sphere || (sc.refreshHz == loggedRefreshHz && sc.splitFaces == loggedSplit &&
@@ -548,6 +555,7 @@ public class ExperimentRecorder : MonoBehaviour
         loggedStyle = s.screenStyle;
         loggedRadius = s.radius;
         loggedScale = s.scale;
+        loggedQuad = quad;
         loggedOffset = s.offset;
         loggedWidth = s.width;
         loggedHeight = s.height;
@@ -568,9 +576,24 @@ public class ExperimentRecorder : MonoBehaviour
         }
         WriteEvent("display", -1, "", -1f,
             $"mode={(sphere ? "SPHERE" : DisplayModeInForce().ToString())} " +
-            $"style={s.screenStyle} radius={F(s.radius)} scale={F(s.scale)} " +
+            $"style={s.screenStyle} radius={F(s.radius)} scale={F(s.scale)} quad={F(quad)} " +
             $"offset={F(s.offset.x)},{F(s.offset.y)},{F(s.offset.z)} feed={s.width}x{s.height} " +
             $"room={loggedRoom} roomAnchor={loggedRoomAnchor}{sphereNote}");
+    }
+
+    /// <summary>
+    /// The scale the feed quads are actually drawn at (a quad's height in metres; 0 before any is spawned). Logged
+    /// beside ScreenSpawn's <c>scale</c> since 2026-11-26: until then a fresh Play drew the quads at 1.0 whatever the
+    /// field said (ScreenSpawn.SpawnScreens left it out), so a run's screenScale is the setting, not the screen.
+    /// </summary>
+    private float QuadScale()
+    {
+        if (screenSpawn == null) return 0f;
+        foreach (GameObject screen in screenSpawn.Screens)
+        {
+            if (screen != null) return screen.transform.localScale.y;
+        }
+        return 0f;
     }
 
     private Transform ResolveHeadTransform()
@@ -871,6 +894,7 @@ public class ExperimentRecorder : MonoBehaviour
             eyeTextureWidth = XRSettings.eyeTextureWidth;
             eyeTextureHeight = XRSettings.eyeTextureHeight;
             eyeTextureScale = XRSettings.eyeTextureResolutionScale;
+            ReadEyeProjection();
         }
         if (hmdWorn) headsetWornSec += perfDtSum;
 
@@ -882,6 +906,37 @@ public class ExperimentRecorder : MonoBehaviour
         perfFrames = 0;
         perfDtSum = 0f;
         perfDtMax = 0f;
+    }
+
+    /// <summary>
+    /// The eye buffer's field of view, from the eye camera's stereo projection (2026-11-26). What a screen or the sphere
+    /// can show per degree is the eye buffer's density, eyeTextureWidth over the tangent span: in tangent space it is
+    /// lowest straight ahead, which is where the pilot looks at a screen. Before this the project assumed the panel's
+    /// ~22 px/deg; Unity's 2160-wide buffer over the Quest Pro's per-eye view is nearer 17 there, which decides whether
+    /// the sphere's detail matches the screens'. Read every perf sample while the headset runs (it costs nothing), so
+    /// the record holds what was in force at the end.
+    /// </summary>
+    private void ReadEyeProjection()
+    {
+        Camera cam = headTransform != null ? headTransform.GetComponent<Camera>() : null;
+        if (cam == null || !cam.stereoEnabled || eyeTextureWidth <= 0) return;
+        float[] l = FovTangents(cam.GetStereoProjectionMatrix(Camera.StereoscopicEye.Left));
+        float[] r = FovTangents(cam.GetStereoProjectionMatrix(Camera.StereoscopicEye.Right));
+        if (l == null || r == null) return;
+        eyeFovTanLeft = l;
+        eyeFovTanRight = r;
+        eyeCentrePxPerDeg = new[]
+        {
+            eyeTextureWidth / (l[1] - l[0]) * Mathf.Deg2Rad,
+            eyeTextureHeight / (l[3] - l[2]) * Mathf.Deg2Rad,
+        };
+    }
+
+    /// <summary>A perspective projection's half-angle tangents (left, right, down, up), or null if it is not one.</summary>
+    private static float[] FovTangents(Matrix4x4 p)
+    {
+        if (!(p.m00 > 0.01f) || !(p.m11 > 0.01f) || float.IsNaN(p.m02) || float.IsNaN(p.m12)) return null;
+        return new[] { (p.m02 - 1f) / p.m00, (p.m02 + 1f) / p.m00, (p.m12 - 1f) / p.m11, (p.m12 + 1f) / p.m11 };
     }
 
     private void WriteWalkerSample(float t, long ms)
@@ -1466,6 +1521,7 @@ public class ExperimentRecorder : MonoBehaviour
             screenStyle = screenSpawn != null ? screenSpawn.screenStyle.ToString() : "",
             screenRadius = screenSpawn != null ? screenSpawn.radius : 0f,
             screenScale = screenSpawn != null ? screenSpawn.scale : 0f,
+            screenQuadScale = QuadScale(),
             cockpitRoom = CockpitRoom.Active,
             cockpitRoomStyle = CockpitRoom.InForce,
             cockpitRoomAnchor = CockpitRoom.AnchorInForce,
@@ -1478,6 +1534,9 @@ public class ExperimentRecorder : MonoBehaviour
             eyeTextureWidth = eyeTextureWidth,
             eyeTextureHeight = eyeTextureHeight,
             eyeTextureScale = eyeTextureScale,
+            eyeFovTanLeft = eyeFovTanLeft,
+            eyeFovTanRight = eyeFovTanRight,
+            eyeCentrePxPerDeg = eyeCentrePxPerDeg,
             feedWidth = screenSpawn != null ? screenSpawn.width : 0,
             feedHeight = screenSpawn != null ? screenSpawn.height : 0,
             displayMode = DisplayModeInForce().ToString(),
@@ -1637,6 +1696,9 @@ public class ExperimentRecorder : MonoBehaviour
         // The layout in force when this file was written; display events have every change.
         public string screenStyle;
         public float screenRadius, screenScale;
+        // The quads' real scale (see QuadScale). Absent = a run before 2026-11-26: those drew 1.0 unless the
+        // InterfaceManager or SwarmManager was edited in Play, whatever screenScale says.
+        public float screenQuadScale;
         // The room-fixed backdrop (CockpitRoom) was drawn when this file was written; display events have every
         // change. Absent = a run before 2026-11-04: the screens hung in a black, world-fixed Arena box.
         public bool cockpitRoom;
@@ -1652,6 +1714,10 @@ public class ExperimentRecorder : MonoBehaviour
         public float displayRefreshHz;
         public int eyeTextureWidth, eyeTextureHeight;   // the eye buffer: what the screens are drawn into
         public float eyeTextureScale;
+        // Each eye's half-angle tangents (left, right, down, up) and the eye buffer's density straight ahead in px per
+        // degree (left eye: horizontal, vertical). Absent or empty = a run before 2026-11-26, or no headset.
+        public float[] eyeFovTanLeft, eyeFovTanRight;
+        public float[] eyeCentrePxPerDeg;
         public int feedWidth, feedHeight;  // each drone's feed render texture
         // SCREENS (the feeds) or SPHERE (one drone's 360 camera on a sphere: the screen fields above are then what
         // would have been, and sphere360 is what was shown). Absent = a run before 2026-11-06, all SCREENS.

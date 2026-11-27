@@ -396,6 +396,15 @@ def setups(T):
                 row.pop(k, None)
         if "feedWidth" in s and not sphere:
             row["feed"] = f"{s['feedWidth']}×{s['feedHeight']}"
+        if "screenScale" in row and not sphere:
+            # The size drawn, not the setting: until 2026-11-26 a fresh Play drew the quads at 1.0 whatever screenScale
+            # said (ScreenSpawn.SpawnScreens left it out); since then the session also has the quad's own scale.
+            set_to = float(row["screenScale"] or 0)
+            if s.get("screenQuadScale"):
+                quad = float(s["screenQuadScale"])
+                row["screenScale"] = f"{quad:g}" + (f" (set {set_to:g})" if abs(quad - set_to) > 1e-3 else "")
+            elif abs(set_to - 1.0) > 1e-3:
+                row["screenScale"] = f"1 (set {set_to:g}; not applied before 2026-11-26)"
         if "gitCommit" in s:
             row["gitCommit"] = s["gitCommit"][:8] + (" (dirty)" if s.get("gitDirty") else "")
         sj = r.path("swarm.json")

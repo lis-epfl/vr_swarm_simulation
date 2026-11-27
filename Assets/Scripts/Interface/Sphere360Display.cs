@@ -56,16 +56,20 @@ public class Sphere360Display : MonoBehaviour
     }
 
     /// <summary>
-    /// Temporary (2026-11-20): the three sphere qualities to fly back to back before one is chosen. Detail is per
-    /// degree of the world as it reaches the eye; a feed at scale 1.3 delivers 16.7 at its centre (the headset's ~22
-    /// px/deg times the screens' 0.76 minification), and puts ~5.7 px on a hat at 40 m.
+    /// Temporary (2026-11-20): the sphere qualities to fly back to back before one is chosen. The numbers in the
+    /// comments are measured (2026-11-26, DisplayResolutionProbe + display_resolution.py, docs/single_drone_360_camera.md):
+    /// the density of a direct render as sharp as what the eye buffer shows, in px per world degree. A feed screen
+    /// measures 7.3 at scale 1.0 and 9.5 at 1.3; the arithmetic these presets were first sized by (a 22 px/deg
+    /// headset) overstated the screens.
     /// </summary>
     public enum Preset
     {
         Custom = 0,           // cubeSize and streamWidth as set in the inspector
-        CubeAsRendered = 1,   // SIMI's runs (internal_4, 2026-11-16): the 2048 cube shown directly, 18-22 at the eye
-        A1Stream2K = 2,       // the 2048 cube sent as a 2048x1024 stream: the A1's "2K" live view, 5.7 (hat ~2 px)
-        MatchedToFeeds = 3    // a 4096 cube sent as a 6016x3008 stream: 16.7, the feeds' detail at the eye
+        CubeAsRendered = 1,   // SIMI's runs (internal_4, 2026-11-16): the 2048 cube shown directly; measured 16.1
+        A1Stream2K = 2,       // the 2048 cube sent as a 2048x1024 stream: the A1's "2K" live view; measured 5.1
+        MatchedToFeeds = 3,   // a 4096 cube sent as a 6016x3008 stream; measured 13.0, more than any screen (misnamed)
+        MatchedToScreens10 = 4,   // a 4096 cube sent as a 3000x1500 stream: 7.3, as sharp as feed screens at scale 1.0
+        MatchedToScreens13 = 5    // a 4096 cube sent as a 4000x2000 stream: 9.4, as sharp as feed screens at scale 1.3
     }
 
     /// <summary>The cube size and stream width a preset stands for (Custom: the inspector's).</summary>
@@ -78,6 +82,10 @@ public class Sphere360Display : MonoBehaviour
             // 360 x 16.7 px/deg = 6016; the 4096 cube (36-72 px/deg) so the resample has detail to filter down, where
             // the 2048 cube's 18 px/deg at its face centres would be magnified and soften it further.
             case Preset.MatchedToFeeds: return (CubeSize.Px4096, 6016);
+            // Measured against the feed screens through Unity's eye buffer (2026-11-26): 3000 gives 7.3 px per world
+            // degree to the screens' 7.3 at scale 1.0, 4000 gives 9.4 to their 9.5 at 1.3.
+            case Preset.MatchedToScreens10: return (CubeSize.Px4096, 3000);
+            case Preset.MatchedToScreens13: return (CubeSize.Px4096, 4000);
             default: return (customCube, customStream);
         }
     }
@@ -89,13 +97,15 @@ public class Sphere360Display : MonoBehaviour
         [Tooltip("Custom: cubeSize and streamWidth below. CubeAsRendered: the 2048 cube shown directly, as SIMI flew " +
                  "it on 2026-11-16 (18-22 px per world degree at the eye). A1Stream2K: the 2048 cube sent as the " +
                  "Antigravity A1's 2048x1024 live stream (5.7). MatchedToFeeds: a 4096 cube sent as a 6016x3008 " +
-                 "stream (16.7), the detail a feed screen at scale 1.3 delivers to the eye. Can be changed in Play: " +
+                 "stream (measured sharper than any feed screen, despite its name). MatchedToScreens10 / 13: 3000 / " +
+                 "4000 wide streams, measured as sharp as feed screens at scale 1.0 / 1.3. Can be changed in Play: " +
                  "the cube and the stream are rebuilt, and the change is logged as a display event.")]
         public Preset preset = Preset.Custom;
 
-        [Tooltip("Toggles CubeAsRendered <-> MatchedToFeeds in Play (from Custom or A1Stream2K, to CubeAsRendered; " +
-                 "A1Stream2K only through the dropdown), showing the preset's name in front of the pilot for a few " +
-                 "seconds. None: no key. Not for a recorded trial: the run's files would hold more than one sphere.")]
+        [Tooltip("Steps MatchedToScreens10 -> MatchedToScreens13 -> MatchedToFeeds -> CubeAsRendered in Play (from " +
+                 "Custom or A1Stream2K, to MatchedToScreens10; A1Stream2K only through the dropdown), showing the " +
+                 "preset's name in front of the pilot for a few seconds. None: no key. Not for a recorded trial: the " +
+                 "run's files would hold more than one sphere.")]
         public KeyCode cyclePresetKey = KeyCode.P;
 
         [Tooltip("Edge of each cube face, in pixels, under the Custom preset. 2048 is ~18 px/deg at a face's centre " +
@@ -129,7 +139,7 @@ public class Sphere360Display : MonoBehaviour
                  "preset: what a 360 drone sends its goggles, rather than what its camera records. 2048 is the " +
                  "Antigravity A1's \"2K\" live view of the whole sphere, ~5.7 px/deg against the 2048 cube's 18-36 " +
                  "(docs/single_drone_360_camera.md). 0: the sphere shows the cube itself, as before 2026-11-18. " +
-                 "Fixed at the start, like the cube size; a preset change rebuilds both.")]
+                 "Changing it (or the cube size) under Custom in Play rebuilds both, as a preset change does.")]
         [Range(0, 8192)] public int streamWidth = 2048;
 
         /// <summary>The cube size in force: the preset's, or <see cref="cubeSize"/> under Custom.</summary>
@@ -199,6 +209,7 @@ public class Sphere360Display : MonoBehaviour
 
     private Settings settings;
     private Preset builtPreset;
+    private (CubeSize cube, int streamWidth) builtValues;
     private TMPro.TextMeshPro label;
     private float labelHideTime;
     private const float LabelSeconds = 4f;
@@ -305,6 +316,7 @@ public class Sphere360Display : MonoBehaviour
 
         CreateCubeCamera(fpvCamera);
         builtPreset = settings.preset;
+        builtValues = PresetValues(settings.preset, settings.cubeSize, settings.streamWidth);
         if (!CreateCube()) return;
         CreateStream();
         DisableFeedCameras(swarm);
@@ -548,13 +560,19 @@ public class Sphere360Display : MonoBehaviour
     {
         if (settings.cyclePresetKey != KeyCode.None && Input.GetKeyDown(settings.cyclePresetKey))
         {
-            // The key toggles the two that match the feeds' detail (2026-11-20, the user's call); A1Stream2K is
-            // reached only through the inspector, and the key goes from it, or from Custom, to CubeAsRendered.
-            settings.preset = settings.preset == Preset.CubeAsRendered ? Preset.MatchedToFeeds : Preset.CubeAsRendered;
+            // The key steps through the screen-matched streams and the two sharper spheres (2026-11-26; it toggled
+            // CubeAsRendered and MatchedToFeeds before). A1Stream2K is reached only through the inspector.
+            Preset[] cycle = { Preset.MatchedToScreens10, Preset.MatchedToScreens13, Preset.MatchedToFeeds,
+                               Preset.CubeAsRendered };
+            int at = Array.IndexOf(cycle, settings.preset);
+            settings.preset = cycle[(at + 1) % cycle.Length];
         }
-        if (settings.preset == builtPreset) return;
+        // Custom's own cube size and stream width rebuild too (2026-11-26), so a width can be tried in Play.
+        var wanted = PresetValues(settings.preset, settings.cubeSize, settings.streamWidth);
+        if (settings.preset == builtPreset && wanted == builtValues) return;
 
         builtPreset = settings.preset;
+        builtValues = wanted;
         PresetSwitches++;
         secondHalfDue = false;
         ReleaseStream();

@@ -77,7 +77,7 @@ tr:last-child td { border-bottom: 0; }
     <h1>Swarm Study Index</h1>
     <p class="lead">Every study has a permanent ID and a name. To point a new chat or an agent at one, say its ID and name, for example "see S3 City Roaming": the repository holds its full entry in <code>docs/studies/</code>, which every agent working in this project is told to read.</p>
     <p class="lead">The user trials these studies serve, series by series (internal_1 to internal_4), have pages of their own: the <a href="https://claude.ai/artifact/8Vv3kXf2Y8Hdrub1STh2he" target="_blank" rel="noopener"><b>User Trial Index</b></a>.</p>
-    <div class="cite"><span><b>S1</b>Goal Visibility</span><span><b>S2</b>Hidden Goal Search</span><span><b>S3</b>City Roaming</span><span><b>S4</b>Split and Surround</span><span><b>S5</b>Block-Shaped Surround</span><span><b>S6</b>Patch City Tuning</span><span><b>S7</b>Building Flow</span><span><b>S8</b>Footprint Avoidance</span><span><b>S9</b>Street Spread</span><span><b>S10</b>Ellipse Avoidance</span><span><b>S11</b>Wrap Hold</span><span><b>S12</b>Distributed Views</span><span><b>S13</b>Density Scaling</span><span><b>S14</b>Hat Search Strategies</span></div>
+    <div class="cite"><span><b>S1</b>Goal Visibility</span><span><b>S2</b>Hidden Goal Search</span><span><b>S3</b>City Roaming</span><span><b>S4</b>Split and Surround</span><span><b>S5</b>Block-Shaped Surround</span><span><b>S6</b>Patch City Tuning</span><span><b>S7</b>Building Flow</span><span><b>S8</b>Footprint Avoidance</span><span><b>S9</b>Street Spread</span><span><b>S10</b>Ellipse Avoidance</span><span><b>S11</b>Wrap Hold</span><span><b>S12</b>Distributed Views</span><span><b>S13</b>Density Scaling</span><span><b>S14</b>Hat Search Strategies</span><span><b>S15</b>Screen Width</span></div>
   </header>
 
   <section>
@@ -380,6 +380,27 @@ tr:last-child td { border-bottom: 0; }
           </ul>
         </div>
       </article>
+      <article class="study">
+        <header><span class="id">S15</span><h3>Screen Width</h3><span class="was">the screen-width study · 27 Nov 2026</span><span class="status done">Done · 1.15 in the scenes for a headset test</span></header>
+        <div>
+          <p class="q">Which angular width of the swarm's ring screens gives a reasonable overlap between neighbour screens at the goal, without too much overlap? It must also suit an imperfect surround and transit. From internal_4's recorded swarm runs, not a simulation.</p>
+          <h4>Limits</h4>
+          <ul>
+            <li>One series: 11 swarm runs, 5 pilots. Horizontal geometry only, and no gaze data, so the head view (±50°) stands in for where the pilot looks.</li>
+            <li>The width is an estimate for a headset test, not a measured preference. The matching 360 sphere preset is not built yet.</li>
+          </ul>
+          <div class="links"><a href="https://claude.ai/artifact/24QJCtvhXG34QjzrGf7aeU" target="_blank" rel="noopener">Results page</a><span class="mono">docs/studies/S15_screen_width.md</span></div>
+        </div>
+        <div>
+          <h4>Findings</h4>
+          <ul>
+            <li>Use 52–56° (scale 1.1–1.2); 54° (scale 1.15) as one value. The runs before 26 November flew 48° (scale 1.0); the scenes then held 60° (1.3).</li>
+            <li>At the goal the closed-side median gap between neighbour screens is 42° when the building is surrounded and 51° when it is partly surrounded. At 54° the median pair overlaps by 12° and 3°.</li>
+            <li>Wider screens hide walkers: neighbour cameras are 11.4 m apart and the walkers 24 m away (medians), so a large overlap puts the walkers in the strip that no visible screen part shows. Surrounded, at 48° / 54° / 60°: pairs with empty ring 41% / 29% / 19%, walker views lost 4.8% / 8.9% / 13.9%.</li>
+            <li>In transit the head view holds empty ring 27% / 20% / 14% of the time at the same widths. Since 27 November all live scenes fly scale 1.15 for the user's headset test.</li>
+          </ul>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -401,6 +422,7 @@ tr:last-child td { border-bottom: 0; }
           <li><b>Choose the sight range for what is being seen</b>, and record it with the run: 80 m, a hat's range, set most of S4's numbers for seeing a building down a street. <span class="tag">S4</span></li>
           <li><b>Measure the question with a probe built for it</b>: S10's formation flights met facades mostly at corners, where every shape touches; one drone flown along each wall answered it directly. <span class="tag">S10</span></li>
           <li><b>Read what a censored measure counts</b>: S10's 60° "never split" was the formation going round one side whole, as fast. <span class="tag">S4 S10</span></li>
+          <li><b>Measure a formation's gaps on its closed side only</b>: the open side of a partial surround is not a pair of screens; the all-gaps median gave 9° of overlap where the closed side gives 12°. <span class="tag">S15</span></li>
         </ol>
       </section>
       <section>
@@ -487,22 +509,23 @@ tr:last-child td { border-bottom: 0; }
         <tr><td><b class="mono">S12</b> Distributed Views</td><td><code>docs/studies/S12_distributed_views.md</code></td><td><code>docs/views_study/</code></td><td><code>citysim/views.py</code>, <code>views_human.py</code>, <code>views_results.py</code></td><td><code>experiment_results/views_study/</code></td></tr>
         <tr><td><b class="mono">S13</b> Density Scaling</td><td><code>docs/studies/S13_density_scaling.md</code></td><td><code>docs/scaling_study/</code></td><td><code>citysim/scaling.py</code>, <code>scaling_stats.py</code>, <code>scaling_results.py</code></td><td><code>experiment_results/scaling_study/</code></td></tr>
         <tr><td><b class="mono">S14</b> Hat Search Strategies</td><td><code>docs/studies/S14_hat_search.md</code></td><td><code>docs/hat_search/</code></td><td><code>citysim/hatsearch.py</code>, <code>hatsearch_stats.py</code>, <code>hatsearch_results.py</code></td><td><code>experiment_results/hat_search/</code></td></tr>
+        <tr><td><b class="mono">S15</b> Screen Width</td><td><code>docs/studies/S15_screen_width.md</code></td><td>the registry entry</td><td><code>screen_width/screen_gaps.py</code>, <code>screen_walkers.py</code>, <code>screen_page_data.py</code>, <code>build.py</code></td><td><code>experiment_results/screen_width/</code></td></tr>
         <tr><td><b>User trials</b> (<a href="https://claude.ai/artifact/8Vv3kXf2Y8Hdrub1STh2he" target="_blank" rel="noopener">index</a>)</td><td><code>docs/trials/README.md</code></td><td><code>docs/trials/internal_N.md</code></td><td><code>trials_report.py</code>, <code>analyse.py</code></td><td><code>experiment_results/trials/</code></td></tr>
       </tbody>
     </table></div>
-    <p style="margin-top:10px">Code, specs and output folders keep each study's code name (density, search, clutter, split, block-shaped, patch-city tuning, flow, shape, spread, ellipse, wrap, views, scaling, hat-search), so nothing that reads them broke.</p>
+    <p style="margin-top:10px">Code, specs and output folders keep each study's code name (density, search, clutter, split, block-shaped, patch-city tuning, flow, shape, spread, ellipse, wrap, views, scaling, hat-search, screen-width), so nothing that reads them broke.</p>
   </section>
 
   <section>
     <h2>Starting a new study</h2>
     <ol class="steps">
       <li>Read <code>docs/studies/lessons.md</code> and the entries of the studies it builds on; say which lessons apply and how each is handled.</li>
-      <li>Take the next ID (S15), copy the template in <code>docs/studies/README.md</code> to <code>docs/studies/S15_&lt;slug&gt;.md</code> and add it to the table there.</li>
+      <li>Take the next ID (S16), copy the template in <code>docs/studies/README.md</code> to <code>docs/studies/S16_&lt;slug&gt;.md</code> and add it to the table there.</li>
       <li>Keep the detailed manual in <code>docs/&lt;code_name&gt;/README.md</code> and outputs in <code>experiment_results/&lt;code_name&gt;/</code>.</li>
       <li>Give its page a Cities tab and a key to its codes: the cities drawn, and representative flights of every condition replayed (<code>citysim/playback.py</code>, <code>replay_view.js</code>; S4's page is the example). Choose the flights in the design.</li>
       <li>When it finishes, fill in its findings and refinements, add new lessons, and add its card here (source: <code>docs/studies/hub.html</code>).</li>
     </ol>
   </section>
 
-  <footer class="foot">Last updated 25 November 2026. Source: <span class="mono">docs/studies/hub.html</span> in the vr_swarm_simulation repository.</footer>
+  <footer class="foot">Last updated 27 November 2026. Source: <span class="mono">docs/studies/hub.html</span> in the vr_swarm_simulation repository.</footer>
 </div>

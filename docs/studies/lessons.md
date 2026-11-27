@@ -3,7 +3,7 @@
 Refinements the studies identified, for whoever designs the next one. Each says what went wrong or what to watch,
 what to do instead, and the study it came from (S1 Goal Visibility, S2 Hidden Goal Search, S3 City Roaming, S4 Split
 and Surround, S5 Block-Shaped Surround, S6 Patch City Tuning, S7 Building Flow, S8 Footprint Avoidance, S9 Street
-Spread, S10 Ellipse Avoidance, S11 Wrap Hold, S12 Distributed Views, S13 Density Scaling, S14 Hat Search Strategies). Add new ones with the study's ID; mark one **Applied** once the code does it by
+Spread, S10 Ellipse Avoidance, S11 Wrap Hold, S12 Distributed Views, S13 Density Scaling, S14 Hat Search Strategies, S15 Screen Width). Add new ones with the study's ID; mark one **Applied** once the code does it by
 default.
 
 ## Measures
@@ -72,6 +72,10 @@ default.
     goal's search to the approach from the moment it was noticed, which double-counted, so the parts did not sum to the
     goal's time and the reading built on them was wrong. Start each part where the last one ended
     (`scaling_stats.phases`), and check that the parts sum to the whole before reading them. (S13)
+67. **Measure a formation's gaps on its closed side only.** S15's first answer took the median of all neighbour gaps
+    at the goal (45°) and gave 9° of overlap at 54°. A partly surrounded formation has one wide open gap, which is not a
+    pair of screens that can overlap; on the closed side the median is 42° and the overlap 12°. Leave out the largest
+    gap of each moment when the question is about neighbour pairs, and say which median a number uses. (S15)
 
 ## Models and validity
 

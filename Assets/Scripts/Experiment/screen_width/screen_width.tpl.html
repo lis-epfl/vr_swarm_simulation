@@ -1,0 +1,752 @@
+<title>Swarm Screen Width</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column of figures under a sticky width control; every figure reads the same W. */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #e9edf2;
+  --ink: #16202c;
+  --ink-2: #5b6675;
+  --line: #e1e6ec;
+  --axis: #c0c8d1;
+  --ui: #3b4bd0;
+  --ui-soft: rgba(59, 75, 208, 0.09);
+  --gap: #257de0;          /* empty ring, gaps between screens (categorical slot 1) */
+  --loss: #f47230;         /* walkers lost to the hidden strip (slot 2) */
+  --third: #00b894;        /* third series on a chart (slot 3) */
+  --mean: #9aa4b0;
+  --bld: #d9dee5;
+  --bld-goal: #c3cad3;
+  --pt-none: #c5ccd4;
+  --hatch: rgba(22, 32, 44, 0.16);
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-data: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1217; --surface: #161b22; --surface-2: #1e252e; --ink: #e7ecf1; --ink-2: #9ba6b3;
+    --line: #262e38; --axis: #3b4450; --ui: #93a0ff; --ui-soft: rgba(147, 160, 255, 0.12);
+    --gap: #338ced; --loss: #e76624; --third: #00a888; --mean: #6b7582;
+    --bld: #2a323d; --bld-goal: #3a4452; --pt-none: #3d4652; --hatch: rgba(231, 236, 241, 0.16);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1217; --surface: #161b22; --surface-2: #1e252e; --ink: #e7ecf1; --ink-2: #9ba6b3;
+  --line: #262e38; --axis: #3b4450; --ui: #93a0ff; --ui-soft: rgba(147, 160, 255, 0.12);
+  --gap: #338ced; --loss: #e76624; --third: #00a888; --mean: #6b7582;
+  --bld: #2a323d; --bld-goal: #3a4452; --pt-none: #3d4652; --hatch: rgba(231, 236, 241, 0.16);
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap { max-width: 1060px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(30px, 5vw, 46px); font-weight: 700; line-height: 1.05; }
+h2 { font-size: 23px; font-weight: 600; line-height: 1.2; }
+h3 { font-size: 15px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-family: var(--font-data); font-size: 12px; letter-spacing: 0.04em; color: var(--ink-2); text-transform: uppercase; }
+.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+
+header.top { padding-block: 40px 28px; display: grid; gap: 18px; }
+.back { font-size: 14px; color: var(--ink-2); text-decoration: none; justify-self: start; }
+.back:hover { text-decoration: underline; }
+.lede { font-size: 17px; color: var(--ink-2); max-width: 64ch; }
+.answer { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.answer .rec { padding: 22px 24px; display: grid; gap: 10px; align-content: start; border-right: 1px solid var(--line); }
+.answer .rec .big { font-family: var(--font-display); font-size: 40px; font-weight: 700; line-height: 1; }
+.answer .rec .big small { font-size: 18px; font-weight: 500; color: var(--ink-2); margin-left: 6px; }
+.answer .facts { padding: 18px 24px; display: grid; gap: 12px; align-content: start; }
+.fact { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 14px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.fact:last-child { border-bottom: 0; padding-bottom: 0; }
+.fact .lbl { font-size: 13.5px; }
+.fact .v54 { font-family: var(--font-data); font-weight: 500; font-size: 16px; }
+.fact .v60 { font-family: var(--font-data); font-size: 13px; color: var(--ink-2); }
+.facthead { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; font-size: 11.5px; color: var(--ink-2); font-family: var(--font-data); text-transform: uppercase; letter-spacing: 0.04em; }
+.why { display: grid; gap: 10px; }
+@media (max-width: 760px) { .answer { grid-template-columns: 1fr; } .answer .rec { border-right: 0; border-bottom: 1px solid var(--line); } }
+
+.control { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 rgba(0,0,0,0.02); }
+.control .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding-block: 10px; }
+.wctl { display: flex; align-items: center; gap: 12px; flex: 1 1 320px; min-width: 0; }
+.wctl label { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.wctl input[type=range] { flex: 1; min-width: 120px; accent-color: var(--ui); }
+.wval { font-family: var(--font-data); font-size: 15px; font-weight: 500; white-space: nowrap; min-width: 9.5em; }
+.presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.presets button { font: 500 12.5px var(--font-body); color: var(--ink); background: var(--surface-2); border: 1px solid transparent; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.presets button[aria-pressed="true"] { background: var(--ui-soft); border-color: var(--ui); color: var(--ink); }
+.presets button:focus-visible, .tabs button:focus-visible, input:focus-visible { outline: 2px solid var(--ui); outline-offset: 2px; }
+.live { font-size: 12.5px; color: var(--ink-2); flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.live b { color: var(--ink); font-family: var(--font-data); font-weight: 500; }
+
+section { padding-block: 40px 8px; display: grid; gap: 16px; }
+section > p, .stack > p { color: var(--ink); }
+.muted { color: var(--ink-2); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 860px) { .grid3, .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { .grid4 { grid-template-columns: 1fr; } }
+.card h3 { margin-bottom: 2px; }
+.card .sub { font-size: 12.5px; color: var(--ink-2); margin-bottom: 8px; }
+.readout { font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+.readout b { color: var(--ink); font-family: var(--font-data); font-weight: 500; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { font: 500 13px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+.tabs button[aria-selected="true"] { border-color: var(--ui); background: var(--ui-soft); }
+
+.diagram { width: 100%; height: auto; display: block; max-height: 520px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-2); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key { width: 14px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+.key.dot { width: 9px; height: 9px; border-radius: 50%; }
+.key.ring { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink-2); background: transparent; }
+.key.line { height: 2px; border-radius: 1px; }
+.key.thin { height: 1px; background: var(--ink-2); }
+
+/* svg classes */
+.bld { fill: var(--bld); }
+.bld.goal { fill: var(--bld-goal); stroke: var(--ink-2); stroke-width: 0.5; }
+.vis { fill: var(--ink); fill-opacity: 0.08; }
+.camedge { stroke: var(--ink-2); stroke-width: 0.35; stroke-opacity: 0.7; }
+.drone { fill: var(--ink); stroke: var(--surface); stroke-width: 0.6; }
+.drone.off { fill: var(--surface); stroke: var(--ink-2); stroke-width: 0.6; }
+.pt-on { fill: var(--ink); }
+.pt-lost { fill: var(--loss); stroke: var(--surface); stroke-width: 0.35; }
+.pt-none { fill: var(--pt-none); }
+.lab { fill: var(--ink); font-family: var(--font-data); font-weight: 500; }
+.lab2 { fill: var(--ink-2); font-family: var(--font-body); }
+.track { fill: none; stroke: var(--line); stroke-width: 6; }
+.vispart { fill: none; stroke: var(--ink); stroke-width: 6; }
+.hidpart { fill: none; stroke: var(--ink-2); stroke-opacity: 0.45; stroke-width: 2.2; }
+.emptyring { fill: none; stroke: var(--gap); stroke-width: 6; }
+.sep { stroke: var(--surface); stroke-width: 1.1; }
+.headview { fill: var(--ui); fill-opacity: 0.10; stroke: var(--ui); stroke-width: 0.4; stroke-opacity: 0.6; }
+.hidden-strip { fill: var(--loss); fill-opacity: 0.55; }
+.nocam { fill: url(#hatch); }
+.walkband { fill: var(--ink); fill-opacity: 0.05; }
+.ray { stroke: var(--ink); stroke-width: 0.35; }
+.scalebar { stroke: var(--ink-2); stroke-width: 0.5; }
+
+.chart { display: block; overflow: visible; }
+.chart text { font-family: var(--font-body); font-size: 11px; fill: var(--ink-2); }
+.chart .tick { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: 10.5px; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { stroke: var(--axis); stroke-width: 1; }
+.chart .band { fill: var(--ui-soft); }
+.chart .bandlab { fill: var(--ui); font-size: 10.5px; }
+.chart .series { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .wline { stroke: var(--ink); stroke-width: 1; }
+.chart .hover { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 2 3; }
+.chart .mdot { stroke: var(--surface); stroke-width: 2; }
+.plot { position: relative; min-width: 0; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.12); white-space: nowrap; z-index: 2; }
+.tip .r { display: flex; align-items: center; gap: 6px; }
+.tip .num { margin-left: auto; padding-left: 10px; }
+
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 760px; }
+th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--ink-2); font-size: 12px; vertical-align: bottom; }
+th.grp { text-align: center; border-bottom: 1px solid var(--axis); }
+td:first-child, th:first-child { text-align: left; }
+td { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+tr.rec td { background: var(--ui-soft); }
+tr.now td { font-weight: 500; }
+ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 8px; max-width: 74ch; }
+.formula { font-family: var(--font-data); font-size: 13.5px; background: var(--surface-2); border-radius: 6px; padding: 8px 12px; overflow-x: auto; }
+.sliders { display: grid; gap: 8px; }
+.sliders label { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 4.5em; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+.sliders input { width: 100%; accent-color: var(--ui); }
+.stripgrid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 18px; align-items: start; }
+@media (max-width: 720px) { .stripgrid { grid-template-columns: 1fr; } }
+footer { padding-block: 36px 48px; color: var(--ink-2); font-size: 12.5px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <a class="back" href="https://claude.ai/artifact/R9BnwiqixJBNjbXkeqzJLg" target="_blank" rel="noopener">← Swarm Study Index</a>
+    <div class="eyebrow">S15 · internal_4 · 11 swarm runs · 5 pilots · 27 November 2026</div>
+    <h1>Swarm Screen Width</h1>
+    <p class="lede">This page finds the width of the swarm's feed screens that gives a reasonable overlap between neighbour screens at the goal. It keeps a margin for an imperfect surround and it also suits transit. All data comes from the internal_4 swarm runs. From 27 November 2026 the scenes use scale 1.15 (54°) for a headset test.</p>
+    <div class="answer">
+      <div class="rec">
+        <div class="eyebrow">Recommendation</div>
+        <div class="big">54°<small>scale 1.15</small></div>
+        <p>Make each screen <b>52–56° wide</b>, which is scale 1.1–1.2 at the 2 m radius. As one value, use 54°. The scenes now show 60° (scale 1.3).</p>
+      </div>
+      <div class="facts">
+        <div class="facthead"><span></span><span>54°</span><span>60°</span></div>
+        <div class="fact"><span class="lbl">Walker views lost, building surrounded</span><span class="v54" id="f1a"></span><span class="v60" id="f1b"></span></div>
+        <div class="fact"><span class="lbl">Neighbour pairs with empty ring between them, building surrounded</span><span class="v54" id="f2a"></span><span class="v60" id="f2b"></span></div>
+        <div class="fact"><span class="lbl">Head view with no screen, transit</span><span class="v54" id="f3a"></span><span class="v60" id="f3b"></span></div>
+      </div>
+    </div>
+    <div class="why">
+      <p>Two costs pull in opposite directions. A narrow screen leaves empty ring between neighbour screens. A wide screen covers part of its neighbour, and a strip of street near the drones then is on no visible screen part. At the goal the walkers are near the drones, so there the overlap costs walkers.</p>
+      <p>At 54°, the median neighbour pair overlaps when the building is surrounded (by <span id="ovw"></span>) and when it is partly surrounded (by <span id="ovp"></span>). About 1 walker view in 11 is lost, against 1 in 7 at 60°. In transit, about 6% more of the head view is empty than at 60°.</p>
+    </div>
+  </header>
+</div>
+
+<div class="control" role="region" aria-label="Screen width control">
+  <div class="wrap">
+    <div class="wctl">
+      <label for="w">Screen width W</label>
+      <input id="w" type="range" min="40" max="74" step="1" value="54">
+      <span class="wval" id="wval"></span>
+    </div>
+    <div class="presets" id="presets">
+      <button type="button" data-w="48" aria-pressed="false">48° flown</button>
+      <button type="button" data-w="54" aria-pressed="true">54° advised</button>
+      <button type="button" data-w="60" aria-pressed="false">60° now</button>
+      <button type="button" data-w="74" aria-pressed="false">74° true size</button>
+    </div>
+    <div class="live" id="live"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <section id="moment">
+    <h2>One moment: top view and screen ring</h2>
+    <p>Each shown screen sits on the ring at the yaw of its drone. Where two screens overlap, each screen shows its part up to the line halfway between their centres. Where two screens do not touch, the ring between them stays empty. Select a moment, then move the width control and look at the walker points.</p>
+    <div class="tabs" role="tablist" id="tabs">
+      <button type="button" role="tab" data-ex="goal_wrapped" aria-selected="true">Building surrounded · ALXD</button>
+      <button type="button" role="tab" data-ex="goal_partial" aria-selected="false">Partly surrounded · ALXD</button>
+      <button type="button" role="tab" data-ex="transit" aria-selected="false">Transit · ERKS</button>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Top view, north up</h3>
+        <div class="sub" id="topsub"></div>
+        <svg class="diagram" id="top" role="img" aria-label="Top view of the drones, their cameras and the walker points"></svg>
+        <div class="legend">
+          <span><i class="key dot" style="background:var(--ink)"></i>Drone with a screen</span>
+          <span><i class="key ring"></i>Drone with no screen</span>
+          <span><i class="key" style="background:var(--ink);opacity:.18"></i>Camera part on a visible screen</span>
+          <span><i class="key dot" style="background:var(--loss)"></i>Walker point in a camera, on no visible screen</span>
+          <span><i class="key dot" style="background:var(--ink)"></i>Walker point on a screen</span>
+          <span><i class="key dot" style="background:var(--pt-none)"></i>Walker point in no camera</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Screen ring, seen from above</h3>
+        <div class="sub">The pilot sits at the centre. Numbers match the drones in the top view.</div>
+        <svg class="diagram" id="ring" role="img" aria-label="The ring of screens round the pilot"></svg>
+        <div class="legend">
+          <span><i class="key" style="background:var(--ink)"></i>Visible screen part</span>
+          <span><i class="key line" style="background:var(--ink-2);opacity:.6"></i>Part under a neighbour screen</span>
+          <span><i class="key" style="background:var(--gap)"></i>Empty ring</span>
+          <span><i class="key" style="background:var(--ui);opacity:.25"></i>Head view, ±50°</span>
+        </div>
+      </div>
+    </div>
+    <div class="readout" id="momentread"></div>
+  </section>
+
+  <section id="strip">
+    <h2>Why overlap hides walkers near the drones</h2>
+    <div class="stripgrid">
+      <div class="stack" style="display:grid;gap:12px">
+        <p>When the building is surrounded, neighbour drones are <span class="num" id="bmed"></span> apart (median; 10th–90th percentile <span class="num" id="bq"></span>). The walkers that their cameras see are <span class="num" id="dmed"></span> away (median; <span class="num" id="dq"></span>).</p>
+        <p>Two neighbour screens show the same direction at their shared edge only at one distance, D*. Nearer than D*, a strip of street is in a camera but on no visible screen part. A wider screen moves D* farther out, so the strip at the walkers' distance becomes wider.</p>
+        <div class="formula">D* = (B/2) / tan(θ − δ/2)<br>tan θ = tan(δ/2) · tan 37.2° / tan(W/2)</div>
+        <p class="muted">B is the distance between the two drones, δ is the gap between their yaws, and θ is the camera angle at the edge of each visible screen part. 37.2° is half the camera's horizontal field of view.</p>
+        <div class="sliders">
+          <label for="sd">Yaw gap δ <input id="sd" type="range" min="15" max="80" step="1"><span class="num" id="sdv"></span></label>
+          <label for="sb">Distance B <input id="sb" type="range" min="8" max="20" step="0.2"><span class="num" id="sbv"></span></label>
+        </div>
+        <div class="readout" id="stripread"></div>
+      </div>
+      <div class="card">
+        <svg class="diagram" id="stripsvg" role="img" aria-label="Two neighbour drones, their visible camera parts and the hidden strip between them" style="max-height:560px"></svg>
+        <div class="legend">
+          <span><i class="key" style="background:var(--loss);opacity:.6"></i>In a camera, on no visible screen</span>
+          <span><i class="key" style="background:var(--hatch)"></i>In no camera</span>
+          <span><i class="key" style="background:var(--ink);opacity:.14"></i>Camera part on a visible screen</span>
+          <span><i class="key" style="background:var(--ink);opacity:.07;outline:1px solid var(--line)"></i>Middle half of walker distances</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="costs">
+    <h2>The two costs at the goal</h2>
+    <p>As W increases, fewer neighbour pairs leave empty ring between them. At the same time, more of the walkers that a camera sees fall into the hidden strip. Above 48°, under 1% of walker views are on two visible screens. So at the walkers' distance, more width adds no useful overlap. It only adds loss. Click a chart to set the width.</p>
+    <div class="legend" style="margin-top:0">
+      <span><i class="key line" style="background:var(--gap)"></i>Neighbour pairs with empty ring between them*</span>
+      <span><i class="key line" style="background:var(--loss)"></i>Walker views lost</span>
+      <span><i class="key line" style="background:var(--third)"></i>Hat moments lost</span>
+      <span><i class="key" style="background:var(--ui-soft);outline:1px solid var(--ui)"></i>Recommended range</span>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Building surrounded</h3><div class="sub" id="sub_w"></div><div class="plot" id="c_w"></div><div class="readout" id="r_w"></div></div>
+      <div class="card"><h3>Building partly surrounded</h3><div class="sub" id="sub_p"></div><div class="plot" id="c_p"></div><div class="readout" id="r_p"></div></div>
+    </div>
+    <p class="muted" style="font-size:13px">*The largest gap of each moment is not counted. That gap is the open side of the formation. "Walker views lost": walker-loop points that a shown camera sees, but that are on no visible screen part. "Hat moments lost": the same test for the target hat. Each pilot has the same weight.</p>
+  </section>
+
+  <section id="gaps">
+    <h2>Gaps between neighbour screen centres</h2>
+    <p>The gaps are very uneven. Drones on a straight side of the formation point in almost the same direction, while drones at a corner point far apart. So no single width closes every gap without large overlaps in other places. Bars to the right of the W line are pairs with empty ring between them. All moments are pooled.</p>
+    <div class="grid3" id="hists"></div>
+  </section>
+
+  <section id="transit">
+    <h2>Transit</h2>
+    <p>In transit the pilot looks far ahead for crowds. Far from the drones, neighbour screens show almost the same picture at their shared edge, so overlap loses little there. A narrower screen gives more empty ring in the head view and smaller walkers. <span id="tr_over"></span></p>
+    <div class="legend" style="margin-top:0">
+      <span><i class="key line" style="background:var(--gap)"></i>Head view with no screen</span>
+      <span><i class="key line" style="background:var(--third)"></i>Screen area in the head view under a neighbour screen</span>
+    </div>
+    <div class="card"><h3>Transit, from the start line to each goal zone</h3><div class="sub" id="sub_t"></div><div class="plot" id="c_t"></div><div class="readout" id="r_t"></div></div>
+  </section>
+
+  <section id="pilots">
+    <h2>Each pilot, building surrounded</h2>
+    <p>Walker views lost for each pilot. The grey line is the mean of the four pilots. YUYU flew with the neighbour shield on and had 9 screens when the building was surrounded, so the gaps were small and the overlap was large. ALEX surrounded the building for only 1% of the goal time and is not in these charts.</p>
+    <div class="legend" style="margin-top:0">
+      <span><i class="key line" style="background:var(--loss)"></i>This pilot</span>
+      <span><i class="key line" style="background:var(--mean)"></i>Mean of the four pilots</span>
+    </div>
+    <div class="grid4" id="pilotcharts"></div>
+  </section>
+
+  <section id="table">
+    <h2>All numbers</h2>
+    <div class="tablewrap"><table id="tbl"></table></div>
+    <p class="muted" style="font-size:13px">Shaded rows are the recommended range. "Screen hidden" is the mean part of each shown screen that a neighbour screen covers. Each pilot has the same weight.</p>
+  </section>
+
+  <section id="method">
+    <h2>Method</h2>
+    <ul class="plain">
+      <li>Data: the 11 swarm runs of internal_4 (pilots ALEX, ALXD, ERKS, YEGO, YUYU), sampled at 10 Hz. The walker test uses 2 Hz.</li>
+      <li>Screens: OUTER_CIRCLE, flat screens at a radius of 2 m, each at the filtered yaw of its drone. W = 2·atan(0.889·s/2), so the scale is s = 2.25·tan(W/2). Scale 1.0 is 48° wide, 1.3 is 60° and 1.71 is 74.4° (true size).</li>
+      <li>Where two screens overlap, each screen shows its part up to the line halfway between their centres. A screen part at display angle d from its centre shows the camera angle atan(tan d · tan 37.2° / tan(W/2)).</li>
+      <li>Goal phase: from the entry into the 15 m zone to the press that answered the goal. Transit: from the start line to the zone entry. "Surrounded" is the S11 test: the alive drones leave no bearing gap of 180° or more round the goal building. "Partly surrounded" is a largest gap of 180–240°.</li>
+      <li>Walker views: points every 3 m on the walker loops round the ring buildings, plus the target hat. A point is in a camera when it is 80 m or nearer, within ±37.2° of the camera axis, and has a clear line of sight past the buildings.</li>
+      <li>Head view: ±50° about the head yaw. The head looks at the screen of drone yaw headYaw − 90°.</li>
+      <li>Each pilot has the same weight. A pilot counts in a phase with at least 30 s of that phase.</li>
+    </ul>
+  </section>
+
+  <section id="limits">
+    <h2>Limits and cautions</h2>
+    <ul class="plain">
+      <li>Scale 1.3 was set on 5 November 2026 so that distant walkers show better against the facades. The share with weak contrast was 24% at scale 1.0, 20% at 1.25 and 15% at 1.3. At 54°, walkers are 10% smaller than at 60°. This trade-off is the experimenter's decision.</li>
+      <li>All these runs flew 48° screens, because of the scale bug that was fixed on 26 November 2026. The swarm law does not use the screen size, so the gaps stay valid. There is no data on how pilots fly with other screen sizes.</li>
+      <li>YUYU was the only pilot with the neighbour shield. If the shield gives more screens, a narrower width is better. One pilot is not sufficient to decide this.</li>
+      <li>The test is horizontal only. It does not use the camera's vertical field of view.</li>
+      <li>The line-of-sight test uses the buildings only. Trees and street furniture are not in it.</li>
+      <li>On 20 November 2026 a headset test showed that a 60° screen is about the widest that fits the Quest Pro's practical field of view.</li>
+    </ul>
+  </section>
+</div>
+<footer><div class="wrap">Scripts: screen_gaps.py, screen_gaps_stats.py, screen_walkers.py and screen_page_data.py, on the internal_4 runs. Built 27 November 2026.</div></footer>
+
+<script id="page-data" type="application/json">/*DATA*/</script>
+<script>
+(function () {
+"use strict";
+const D = JSON.parse(document.getElementById("page-data").textContent);
+const CAMH = 37.2, D2R = Math.PI / 180, R2D = 180 / Math.PI, TC = Math.tan(CAMH * D2R);
+const NS = "http://www.w3.org/2000/svg";
+const scaleOf = w => 2.25 * Math.tan(w / 2 * D2R);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function lerp(xs, ys, x) {
+  if (x <= xs[0]) return ys[0];
+  for (let i = 1; i < xs.length; i++) if (x <= xs[i]) { const t = (x - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[i - 1] + t * (ys[i] - ys[i - 1]); }
+  return ys[ys.length - 1];
+}
+const pct = v => (v < 10 ? v.toFixed(1) : v.toFixed(0)) + "%";
+function S(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const C = D.curves, WR = C.goal_wrapped.W, WK = C.walk_wrapped.W;
+let W = 54;
+
+/* ---------- static numbers in the header ---------- */
+const f = (id, v) => { document.getElementById(id).textContent = v; };
+f("f1a", pct(lerp(WK, C.walk_wrapped.lost, 54))); f("f1b", pct(lerp(WK, C.walk_wrapped.lost, 60)));
+f("f2a", pct(lerp(WR, C.goal_wrapped.brkx, 54))); f("f2b", pct(lerp(WR, C.goal_wrapped.brkx, 60)));
+f("f3a", pct(lerp(WR, C.transit.empty, 54))); f("f3b", pct(lerp(WR, C.transit.empty, 60)));
+const medW = D.hist.goal_wrapped.q_closed[2], medP = D.hist.goal_partial.q_closed[2];
+f("ovw", (54 - medW).toFixed(0) + "°"); f("ovp", (54 - medP).toFixed(0) + "°");
+const SPW = D.spacing.wrapped;
+f("bmed", SPW.B_q[2].toFixed(1) + " m"); f("bq", SPW.B_q[0].toFixed(0) + "–" + SPW.B_q[4].toFixed(0) + " m");
+f("dmed", SPW.walker_q[2].toFixed(0) + " m"); f("dq", SPW.walker_q[0].toFixed(0) + "–" + SPW.walker_q[4].toFixed(0) + " m");
+f("sub_w", D.share.wrapped.toFixed(0) + "% of the goal time · pilots " + C.walk_wrapped.pilots.join(", "));
+f("sub_p", D.share.partial.toFixed(0) + "% of the goal time · pilots " + C.walk_partial.pilots.join(", "));
+f("sub_t", "Pilots " + C.transit.pilots.join(", ") + " · median " + D.hist.transit.n_median + " screens shown");
+f("tr_over", "In transit, " + D.hist.transit.over_cam.toFixed(0) + "% of neighbour pairs are more than 74.3° apart. That is wider than a camera, so no screen width closes those gaps.");
+
+/* ---------- screen layout for one moment ---------- */
+function layout(list, w) {
+  const s = list.slice().sort((a, b) => a.yaw - b.yaw), n = s.length, tw = Math.tan(w / 2 * D2R);
+  const th = v => Math.atan(Math.tan(v * D2R) / tw * TC) * R2D;
+  return s.map((d, k) => {
+    let gR = 360, gL = 360;
+    if (n > 1) { gR = (s[(k + 1) % n].yaw - d.yaw + 360) % 360; gL = (d.yaw - s[(k - 1 + n) % n].yaw + 360) % 360; }
+    const vL = Math.min(w, gL) / 2, vR = Math.min(w, gR) / 2;
+    return Object.assign({}, d, { k, gL, gR, vL, vR, thL: th(vL), thR: th(vR) });
+  });
+}
+const P = (x, z, a, r) => [x + r * Math.sin(a * D2R), -z - r * Math.cos(a * D2R)];
+function wedgePath(x, z, a1, a2, r) {
+  const p1 = P(x, z, a1, r), p2 = P(x, z, a2, r), large = (a2 - a1) > 180 ? 1 : 0;
+  return `M${x},${-z} L${p1[0]},${p1[1]} A${r},${r} 0 ${large} 1 ${p2[0]},${p2[1]} Z`;
+}
+function arcPath(r, a1, a2) {
+  const p1 = P(0, 0, a1, r), p2 = P(0, 0, a2, r), large = (a2 - a1) > 180 ? 1 : 0;
+  return `M${p1[0]},${p1[1]} A${r},${r} 0 ${large} 1 ${p2[0]},${p2[1]}`;
+}
+function inPoly(pt, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i], [xj, zj] = poly[j];
+    if (((zi > pt[1]) !== (zj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - zi) / (zj - zi) + xi)) c = !c;
+  }
+  return c;
+}
+
+let exKey = "goal_wrapped";
+function drawTop(svg, ex, w) {
+  svg.innerHTML = "";
+  const V = 66;
+  svg.setAttribute("viewBox", `${-V} ${-V} ${2 * V} ${2 * V}`);
+  const gb = S("g", {}, svg);
+  ex.buildings.forEach(poly => {
+    const goal = ex.centre && inPoly(ex.centre, poly);
+    S("polygon", { points: poly.map(([x, z]) => `${x},${-z}`).join(" "), class: goal ? "bld goal" : "bld" }, gb);
+  });
+  const shown = ex.drones.map((d, i) => Object.assign({ i }, d)).filter(d => d.shown);
+  const L = layout(shown, w);
+  const gw = S("g", {}, svg);
+  L.forEach(d => {
+    S("path", { d: wedgePath(d.x, d.z, d.yaw - d.thL, d.yaw + d.thR, 44), class: "vis" }, gw);
+    [-CAMH, CAMH].forEach(a => { const p = P(d.x, d.z, d.yaw + a, 44); S("line", { x1: d.x, y1: -d.z, x2: p[0], y2: p[1], class: "camedge" }, gw); });
+  });
+  const res = { pairs: L.length, gaps: L.filter(d => d.gR > w).length, inCam: 0, on: 0, lost: 0 };
+  if (ex.points) {
+    const np = ex.points.length, inCam = new Uint8Array(np), on = new Uint8Array(np);
+    L.forEach(d => (ex.incam[String(d.i)] || []).forEach(([p, off]) => { inCam[p] = 1; if (off >= -d.thL - 1e-9 && off <= d.thR + 1e-9) on[p] = 1; }));
+    const gp = S("g", {}, svg);
+    ex.points.forEach(([x, z], p) => {
+      const cls = on[p] ? "pt-on" : (inCam[p] ? "pt-lost" : "pt-none");
+      S("circle", { cx: x, cy: -z, r: on[p] || inCam[p] ? 0.95 : 0.7, class: cls }, gp);
+      if (inCam[p]) { res.inCam++; if (on[p]) res.on++; else res.lost++; }
+    });
+  }
+  const gd = S("g", {}, svg);
+  ex.drones.filter(d => !d.shown).forEach(d => S("circle", { cx: d.x, cy: -d.z, r: 1.5, class: "drone off" }, gd));
+  L.forEach(d => {
+    S("circle", { cx: d.x, cy: -d.z, r: 1.7, class: "drone" }, gd);
+    const q = P(d.x, d.z, d.yaw + 180, 4.2);
+    S("text", { x: q[0], y: q[1] + 1.3, "text-anchor": "middle", class: "lab", "font-size": 3.6 }, gd, String(d.k + 1));
+  });
+  // scale bar and north
+  S("line", { x1: -V + 5, y1: V - 6, x2: -V + 25, y2: V - 6, class: "scalebar" }, svg);
+  S("text", { x: -V + 15, y: V - 8.5, "text-anchor": "middle", class: "lab2", "font-size": 3.6 }, svg, "20 m");
+  S("text", { x: V - 6, y: -V + 7, "text-anchor": "middle", class: "lab2", "font-size": 4 }, svg, "N");
+  S("path", { d: `M${V - 6},${-V + 9} l-1.6,4 l3.2,0 Z`, class: "lab2" }, svg);
+  return res;
+}
+
+function drawRing(svg, ex, w) {
+  svg.innerHTML = "";
+  const V = 62, R = 40;
+  svg.setAttribute("viewBox", `${-V} ${-V} ${2 * V} ${2 * V}`);
+  const h = ex.headYaw - 90;
+  S("path", { d: wedgePath(0, 0, h - 50, h + 50, R - 5), class: "headview" }, svg);
+  S("circle", { cx: 0, cy: 0, r: R, class: "track" }, svg);
+  const shown = ex.drones.map((d, i) => Object.assign({ i }, d)).filter(d => d.shown);
+  const L = layout(shown, w);
+  L.forEach(d => { if (d.gR > w) S("path", { d: arcPath(R, d.yaw + w / 2, d.yaw + d.gR - w / 2), class: "emptyring" }, svg); });
+  L.forEach(d => {
+    if (d.vL < w / 2 - 1e-6) S("path", { d: arcPath(R + 4.6, d.yaw - w / 2, d.yaw - d.vL), class: "hidpart" }, svg);
+    if (d.vR < w / 2 - 1e-6) S("path", { d: arcPath(R + 4.6, d.yaw + d.vR, d.yaw + w / 2), class: "hidpart" }, svg);
+  });
+  L.forEach(d => S("path", { d: arcPath(R, d.yaw - d.vL, d.yaw + d.vR), class: "vispart" }, svg));
+  L.forEach(d => {   // a thin surface gap at each seam, so neighbour screens read as separate
+    if (d.gR <= w) { const a = d.yaw + d.vR, p1 = P(0, 0, a, R - 3.4), p2 = P(0, 0, a, R + 3.4); S("line", { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], class: "sep" }, svg); }
+  });
+  L.forEach(d => {
+    const q = P(0, 0, d.yaw, R + 11);
+    S("text", { x: q[0], y: q[1] + 1.4, "text-anchor": "middle", class: "lab", "font-size": 4 }, svg, String(d.k + 1));
+  });
+  S("circle", { cx: 0, cy: 0, r: 2.4, class: "drone" }, svg);
+  S("text", { x: 0, y: 8.5, "text-anchor": "middle", class: "lab2", "font-size": 3.6 }, svg, "pilot");
+  S("text", { x: 0, y: -V + 5, "text-anchor": "middle", class: "lab2", "font-size": 4 }, svg, "N");
+  // share of the head view with no screen at this moment
+  let empty = 0, tot = 0;
+  for (let b = -50; b < 50; b++) {
+    const a = h + b + 0.5; tot++;
+    const near = L.some(d => { const dd = Math.abs(((a - d.yaw) % 360 + 540) % 360 - 180); return dd <= w / 2; });
+    if (!near) empty++;
+  }
+  return { headEmpty: 100 * empty / tot };
+}
+
+function drawMoment() {
+  const ex = D.examples[exKey];
+  const r1 = drawTop(document.getElementById("top"), ex, W);
+  const r2 = drawRing(document.getElementById("ring"), ex, W);
+  const nshown = ex.drones.filter(d => d.shown).length;
+  document.getElementById("topsub").textContent = `${ex.pid}, run ${ex.run.split("_").slice(1, 2).join("")}, t = ${ex.t.toFixed(1)} s · ${nshown} of ${ex.drones.length} drones show a screen`;
+  let s = `At <b>${W}°</b>: <b>${r1.gaps}</b> of ${r1.pairs} neighbour pairs leave empty ring. `;
+  if (ex.points) s += `Of <b>${r1.inCam}</b> walker points in a camera, <b>${r1.on}</b> are on a visible screen and <b>${r1.lost}</b> are on no visible screen. `;
+  s += `<b>${r2.headEmpty.toFixed(0)}%</b> of the head view has no screen.`;
+  document.getElementById("momentread").innerHTML = s;
+}
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-ex]"); if (!b) return;
+  exKey = b.dataset.ex;
+  document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+  drawMoment();
+});
+
+/* ---------- strip diagram ---------- */
+const sd = document.getElementById("sd"), sb = document.getElementById("sb");
+sd.value = Math.round(medW); sb.value = SPW.B_q[2].toFixed(1);
+function drawStrip() {
+  const svg = document.getElementById("stripsvg"), delta = +sd.value, B = +sb.value;
+  document.getElementById("sdv").textContent = delta + "°";
+  document.getElementById("sbv").textContent = B.toFixed(1) + " m";
+  svg.innerHTML = "";
+  const Ymax = 64, X0 = 26;
+  svg.setAttribute("viewBox", `${-X0} ${-Ymax - 3} ${2 * X0} ${Ymax + 9}`);
+  const defs = S("defs", {}, svg);
+  const pat = S("pattern", { id: "hatch", width: 1.6, height: 1.6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  S("rect", { width: 1.6, height: 1.6, style: "fill:var(--hatch);fill-opacity:0.35" }, pat);
+  S("line", { x1: 0, y1: 0, x2: 0, y2: 1.6, style: "stroke:var(--ink-2);stroke-width:0.45" }, pat);
+  const wq = SPW.walker_q;
+  S("rect", { x: -X0, y: -wq[3], width: 2 * X0, height: wq[3] - wq[1], class: "walkband" }, svg);
+  for (let y = 10; y <= 60; y += 10) {
+    S("line", { x1: -X0, x2: -X0 + 1.6, y1: -y, y2: -y, class: "scalebar" }, svg);
+    S("text", { x: -X0 + 2.4, y: -y + 1.1, class: "lab2", "font-size": 2.8 }, svg, y + " m");
+  }
+  S("text", { x: X0 - 1, y: -(wq[1] + wq[3]) / 2 + 1, "text-anchor": "end", class: "lab2", "font-size": 2.6 }, svg, "walkers");
+  const tw = Math.tan(W / 2 * D2R), overlap = W > delta;
+  const th = Math.atan(Math.tan(Math.min(W, delta) / 2 * D2R) / tw * TC) * R2D;
+  const a = th - delta / 2, c = CAMH - delta / 2, xl = -B / 2, xr = B / 2;
+  [[xl, -delta / 2], [xr, delta / 2]].forEach(([x, hd]) => {
+    S("path", { d: wedgePath(x, 0, hd - th, hd + th, 80), class: "vis" }, svg);
+    [-CAMH, CAMH].forEach(e => { const p = P(x, 0, hd + e, 80); S("line", { x1: x, y1: 0, x2: p[0], y2: p[1], class: "camedge" }, svg); });
+  });
+  const reach = (ang) => ang > 0 ? Math.min((B / 2) / Math.tan(ang * D2R), Ymax) : Ymax;
+  const quad = (ang, Y) => `${xl},0 ${xr},0 ${xr - Y * Math.tan(ang * D2R)},${-Y} ${xl + Y * Math.tan(ang * D2R)},${-Y}`;
+  const Ya = reach(a), Yc = reach(c);
+  if (overlap) S("polygon", { points: quad(a, Ya), class: "hidden-strip" }, svg);
+  S("polygon", { points: quad(c, Yc), class: "nocam" }, svg);
+  if (overlap) [[xl, 1], [xr, -1]].forEach(([x, sgn]) => {
+    const p = [x + sgn * Ya * Math.tan(a * D2R), -Ya];
+    S("line", { x1: x, y1: 0, x2: p[0], y2: p[1], class: "ray" }, svg);
+  });
+  const Dstar = a > 0 ? (B / 2) / Math.tan(a * D2R) : Infinity;
+  if (overlap && Dstar <= Ymax) {
+    S("circle", { cx: 0, cy: -Dstar, r: 0.8, style: "fill:var(--ink)" }, svg);
+    S("text", { x: 1.6, y: -Dstar - 1.2, class: "lab", "font-size": 2.8 }, svg, "D* " + Dstar.toFixed(0) + " m");
+  } else if (overlap) {
+    S("text", { x: 0, y: -Ymax + 1, "text-anchor": "middle", class: "lab", "font-size": 2.8 }, svg, "D* " + (isFinite(Dstar) ? Dstar.toFixed(0) + " m" : "never") + " ↑");
+  }
+  const y24 = wq[2];
+  const width = (ang, y) => Math.max(0, B - 2 * y * Math.tan(ang * D2R));
+  const hid24 = overlap ? Math.max(0, width(a, y24) - width(c, y24)) : 0;
+  if (hid24 > 0.05) {
+    const half = width(a, y24) / 2;
+    S("line", { x1: -half, x2: half, y1: -y24, y2: -y24, style: "stroke:var(--ink);stroke-width:0.45" }, svg);
+    S("text", { x: half + 1, y: -y24 + 1, class: "lab", "font-size": 2.6 }, svg, hid24.toFixed(1) + " m");
+  }
+  [[xl, -delta / 2], [xr, delta / 2]].forEach(([x, hd]) => {
+    const p = P(x, 0, hd, 3.2);
+    S("line", { x1: x, y1: 0, x2: p[0], y2: p[1], style: "stroke:var(--ink);stroke-width:0.5" }, svg);
+    S("circle", { cx: x, cy: 0, r: 1.1, class: "drone" }, svg);
+  });
+  S("text", { x: 0, y: 4.2, "text-anchor": "middle", class: "lab2", "font-size": 2.6 }, svg, "B = " + B.toFixed(1) + " m");
+  let s;
+  if (!overlap) {
+    s = `At <b>${W}°</b> the two screens do not touch: <b>${(delta - W).toFixed(0)}°</b> of empty ring lies between them. Each screen shows its full camera.`;
+  } else {
+    s = `At <b>${W}°</b> the two screens overlap by <b>${(W - delta).toFixed(0)}°</b>. They line up at D* = <b>${isFinite(Dstar) ? Dstar.toFixed(0) + " m" : "never"}</b>. At ${y24.toFixed(0)} m, <b>${hid24.toFixed(1)} m</b> of street is in a camera but on no visible screen.`;
+  }
+  s += ` Nearer than <b>${Yc >= Ymax ? "64+" : Yc.toFixed(0)} m</b>, the street between the two drones is in no camera at any width.`;
+  document.getElementById("stripread").innerHTML = s;
+}
+sd.addEventListener("input", drawStrip); sb.addEventListener("input", drawStrip);
+
+/* ---------- line charts ---------- */
+const charts = [];
+function lineChart(hostId, cfg) {
+  const host = document.getElementById(hostId);
+  const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true;
+  const obj = { draw };
+  function draw() {
+    host.querySelectorAll("svg").forEach(s => s.remove());
+    const Wd = Math.max(220, host.clientWidth), Ht = cfg.height || (Wd < 420 ? 190 : 240);
+    const m = { l: 38, r: 10, t: 14, b: 32 };
+    const svg = S("svg", { width: Wd, height: Ht, viewBox: `0 0 ${Wd} ${Ht}`, class: "chart", role: "img", "aria-label": cfg.label });
+    host.prepend(svg); if (!tip.parentNode) host.appendChild(tip);
+    const x0 = 40, x1 = 74, X = v => m.l + (v - x0) / (x1 - x0) * (Wd - m.l - m.r), Y = v => Ht - m.b - v / cfg.yMax * (Ht - m.t - m.b);
+    if (cfg.band) {
+      S("rect", { x: X(52), y: m.t, width: X(56) - X(52), height: Ht - m.t - m.b, class: "band" }, svg);
+    }
+    cfg.yTicks.forEach(t => {
+      S("line", { x1: m.l, x2: Wd - m.r, y1: Y(t), y2: Y(t), class: t === 0 ? "axis" : "grid" }, svg);
+      S("text", { x: m.l - 6, y: Y(t) + 3.5, "text-anchor": "end", class: "tick" }, svg, t + "%");
+    });
+    const xt = Wd < 420 ? [40, 50, 60, 70] : [40, 45, 50, 55, 60, 65, 70];
+    xt.forEach(t => S("text", { x: X(t), y: Ht - m.b + 15, "text-anchor": "middle", class: "tick" }, svg, t + "°"));
+    S("text", { x: Wd - m.r, y: Ht - 3, "text-anchor": "end" }, svg, "screen width W");
+    cfg.series.forEach(se => {
+      S("path", { d: se.values.map((v, i) => (i ? "L" : "M") + X(cfg.xs[i]) + "," + Y(v)).join(""), class: "series", style: "stroke:" + se.color }, svg);
+    });
+    S("line", { x1: X(W), x2: X(W), y1: m.t - 4, y2: Ht - m.b, class: "wline" }, svg);
+    S("text", { x: X(W), y: m.t - 6, "text-anchor": "middle", class: "tick", style: "fill:var(--ink)" }, svg, W + "°");
+    cfg.series.forEach(se => S("circle", { cx: X(W), cy: Y(lerp(cfg.xs, se.values, W)), r: 4, style: "fill:" + se.color, class: "mdot" }, svg));
+    const hov = S("line", { y1: m.t, y2: Ht - m.b, class: "hover", visibility: "hidden" }, svg);
+    const hit = S("rect", { x: m.l, y: 0, width: Wd - m.l - m.r, height: Ht, fill: "transparent", style: "cursor:pointer" }, svg);
+    const val = ev => { const r = svg.getBoundingClientRect(); return clamp(x0 + (ev.clientX - r.left - m.l) / (Wd - m.l - m.r) * (x1 - x0), x0, x1); };
+    hit.addEventListener("pointermove", ev => {
+      const v = Math.round(val(ev));
+      hov.setAttribute("x1", X(v)); hov.setAttribute("x2", X(v)); hov.setAttribute("visibility", "visible");
+      tip.innerHTML = `<div><b>${v}°</b> · scale ${scaleOf(v).toFixed(2)}</div>` + cfg.series.map(se =>
+        `<div class="r"><i class="key line" style="background:${se.color}"></i>${se.short}<span class="num">${pct(lerp(cfg.xs, se.values, v))}</span></div>`).join("");
+      tip.hidden = false;
+      const left = X(v) + 12 + 190 > Wd ? X(v) - 12 - tip.offsetWidth : X(v) + 12;
+      tip.style.left = Math.max(0, left) + "px"; tip.style.top = (m.t + 4) + "px";
+    });
+    hit.addEventListener("pointerleave", () => { tip.hidden = true; hov.setAttribute("visibility", "hidden"); });
+    hit.addEventListener("click", ev => setW(Math.round(val(ev))));
+    if (cfg.readout) document.getElementById(cfg.readout).innerHTML = `At <b>${W}°</b>: ` + cfg.series.map(se => `${se.short.toLowerCase()} <b>${pct(lerp(cfg.xs, se.values, W))}</b>`).join(" · ");
+  }
+  charts.push(obj);
+  return obj;
+}
+const GAPC = "var(--gap)", LOSSC = "var(--loss)", THIRDC = "var(--third)", MEANC = "var(--mean)";
+function goalSeries(ph) {
+  const g = C["goal_" + ph], k = C["walk_" + ph];
+  return [
+    { short: "Pairs with empty ring", color: GAPC, values: g.brkx },
+    { short: "Walker views lost", color: LOSSC, values: WR.map(w => lerp(WK, k.lost, w)) },
+    { short: "Hat moments lost", color: THIRDC, values: WR.map(w => lerp(WK, k.hat, w)) },
+  ];
+}
+lineChart("c_w", { xs: WR, series: goalSeries("wrapped"), yMax: 70, yTicks: [0, 20, 40, 60], band: true, readout: "r_w", label: "Costs against screen width, building surrounded" });
+lineChart("c_p", { xs: WR, series: goalSeries("partial"), yMax: 80, yTicks: [0, 20, 40, 60, 80], band: true, readout: "r_p", label: "Costs against screen width, building partly surrounded" });
+lineChart("c_t", { xs: WR, series: [
+  { short: "Head view empty", color: GAPC, values: C.transit.empty },
+  { short: "Head-view screen area hidden", color: THIRDC, values: C.transit.hidhead },
+], yMax: 40, yTicks: [0, 10, 20, 30, 40], band: true, readout: "r_t", label: "Transit costs against screen width", height: 230 });
+
+/* per pilot small multiples */
+const pg = document.getElementById("pilotcharts");
+C.walk_wrapped.pilots.forEach(pid => {
+  const card = document.createElement("div"); card.className = "card";
+  const id = "pc_" + pid;
+  card.innerHTML = `<h3>${pid}</h3><div class="sub">${D.share.n_shown_pilot[pid].goal_wrapped} screens (median) · ${D.share.per_pilot[pid].wrapped.toFixed(0)}% of goal time surrounded</div><div class="plot" id="${id}"></div><div class="readout" id="${id}_r"></div>`;
+  pg.appendChild(card);
+  lineChart(id, { xs: WK, series: [
+    { short: "Walker views lost", color: LOSSC, values: C.walk_wrapped.lost_pilot[pid] },
+    { short: "Mean, 4 pilots", color: MEANC, values: C.walk_wrapped.lost },
+  ], yMax: 40, yTicks: [0, 20, 40], band: true, readout: id + "_r", height: 170, label: "Walker views lost for " + pid });
+});
+
+/* ---------- histograms ---------- */
+const HG = [
+  ["goal_wrapped", "closed", "Building surrounded", "closed side"],
+  ["goal_partial", "closed", "Partly surrounded", "closed side"],
+  ["transit", "all", "Transit", "all gaps"],
+];
+const hostH = document.getElementById("hists");
+HG.forEach(([ph, key, title, what]) => {
+  const h = D.hist[ph];
+  const card = document.createElement("div"); card.className = "card";
+  card.innerHTML = `<h3>${title}</h3><div class="sub">${h.n_median} screens (median) · ${what} · median gap ${(key === "closed" ? h.q_closed : h.q_all)[2].toFixed(0)}°</div><div class="plot" id="h_${ph}"></div><div class="readout" id="h_${ph}_r"></div>`;
+  hostH.appendChild(card);
+  const host = card.querySelector(".plot"), tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true;
+  charts.push({ draw() {
+    host.querySelectorAll("svg").forEach(s => s.remove());
+    const Wd = Math.max(220, host.clientWidth), Ht = 170, m = { l: 30, r: 8, t: 14, b: 30 };
+    const svg = S("svg", { width: Wd, height: Ht, viewBox: `0 0 ${Wd} ${Ht}`, class: "chart", role: "img", "aria-label": "Gap histogram, " + title });
+    host.prepend(svg); if (!tip.parentNode) host.appendChild(tip);
+    const vals = h[key], ymax = Math.ceil(Math.max(...vals) / 2) * 2;
+    const X = v => m.l + v / 180 * (Wd - m.l - m.r), Y = v => Ht - m.b - v / ymax * (Ht - m.t - m.b);
+    [0, ymax / 2, ymax].forEach(t => { S("line", { x1: m.l, x2: Wd - m.r, y1: Y(t), y2: Y(t), class: t === 0 ? "axis" : "grid" }, svg); S("text", { x: m.l - 5, y: Y(t) + 3.5, "text-anchor": "end", class: "tick" }, svg, t + "%"); });
+    [0, 45, 90, 135, 180].forEach(t => S("text", { x: X(t), y: Ht - m.b + 14, "text-anchor": "middle", class: "tick" }, svg, (t === 180 ? "180+" : t) + "°"));
+    const bw = X(5) - X(0);
+    let over = 0;
+    vals.forEach((v, i) => {
+      const lo = i * 5, hi = lo + 5, isGap = lo + 2.5 > W;
+      over += v * clamp((hi - W) / 5, 0, 1);
+      if (v <= 0) return;
+      const y = Y(v), x = X(lo) + 1, w = Math.max(1, bw - 2), hgt = Y(0) - y, r = Math.min(3, w / 2, hgt);
+      S("path", { d: `M${x},${Y(0)} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${Y(0)} Z`, style: "fill:" + (isGap ? GAPC : "var(--mean)") }, svg);
+    });
+    S("line", { x1: X(W), x2: X(W), y1: m.t - 2, y2: Ht - m.b, class: "wline" }, svg);
+    S("text", { x: X(W) + 4, y: m.t + 6, class: "tick", style: "fill:var(--ink)" }, svg, "W " + W + "°");
+    const hit = S("rect", { x: m.l, y: 0, width: Wd - m.l - m.r, height: Ht, fill: "transparent" }, svg);
+    hit.addEventListener("pointermove", ev => {
+      const r = svg.getBoundingClientRect(), v = clamp((ev.clientX - r.left - m.l) / (Wd - m.l - m.r) * 180, 0, 179.9), i = Math.floor(v / 5);
+      tip.innerHTML = `<div><b>${i * 5}–${i * 5 + 5}°${i === 35 ? "+" : ""}</b></div><div class="r">Share of pairs<span class="num">${vals[i].toFixed(1)}%</span></div>`;
+      tip.hidden = false; const xx = X(i * 5);
+      tip.style.left = (xx + 140 > Wd ? xx - 130 : xx + 10) + "px"; tip.style.top = (m.t) + "px";
+    });
+    hit.addEventListener("pointerleave", () => { tip.hidden = true; });
+    document.getElementById(`h_${ph}_r`).innerHTML = `At <b>${W}°</b>: <b>${over.toFixed(0)}%</b> of all pooled pairs leave empty ring. The charts above give each pilot the same weight.`;
+  } });
+});
+
+/* ---------- table ---------- */
+function drawTable() {
+  const t = document.getElementById("tbl");
+  const g = C.goal_wrapped, p = C.goal_partial, tr = C.transit, kw = C.walk_wrapped, kp = C.walk_partial;
+  let html = `<thead><tr><th rowspan="2">Width W</th><th rowspan="2">Scale</th><th class="grp" colspan="4">Building surrounded</th><th class="grp" colspan="2">Partly surrounded</th><th class="grp" colspan="2">Transit</th></tr>
+  <tr><th>Pairs with empty ring*</th><th>Screen hidden</th><th>Walker views lost</th><th>Hat moments lost</th><th>Pairs with empty ring*</th><th>Walker views lost</th><th>Head view empty</th><th>Head-view area hidden</th></tr></thead><tbody>`;
+  const rows = [40, 44, 48, 52, 54, 56, 60, 64, 68, 74];
+  rows.forEach(w => {
+    const iR = WR.indexOf(w), iK = WK.indexOf(w);
+    const k = (arr) => iK >= 0 ? pct(arr[iK]) : pct(lerp(WK, arr, w)) + "†";
+    const cls = (w >= 52 && w <= 56 ? "rec" : "") + (w === W ? " now" : "");
+    html += `<tr class="${cls.trim()}"><td>${w}°</td><td>${scaleOf(w).toFixed(2)}</td><td>${pct(g.brkx[iR])}</td><td>${pct(g.hid[iR])}</td><td>${k(kw.lost)}</td><td>${k(kw.hat)}</td><td>${pct(p.brkx[iR])}</td><td>${k(kp.lost)}</td><td>${pct(tr.empty[iR])}</td><td>${pct(tr.hidhead[iR])}</td></tr>`;
+  });
+  html += `</tbody>`;
+  t.innerHTML = html;
+}
+document.querySelector("#table p").insertAdjacentHTML("beforeend", " †Linear between 52° and 56°: the walker test ran at 4° steps. *The largest gap of each moment is not counted.");
+
+/* ---------- the width control ---------- */
+const wIn = document.getElementById("w");
+function setW(v) {
+  W = clamp(Math.round(v), 40, 74); wIn.value = W;
+  document.getElementById("wval").textContent = `${W}° · scale ${scaleOf(W).toFixed(2)}`;
+  document.querySelectorAll("#presets button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.w === W)));
+  document.getElementById("live").innerHTML =
+    `<span>Surrounded: walker views lost <b>${pct(lerp(WK, C.walk_wrapped.lost, W))}</b>, pairs with empty ring <b>${pct(lerp(WR, C.goal_wrapped.brkx, W))}</b></span>` +
+    `<span>Partly surrounded: walker views lost <b>${pct(lerp(WK, C.walk_partial.lost, W))}</b></span>` +
+    `<span>Transit: head view empty <b>${pct(lerp(WR, C.transit.empty, W))}</b></span>`;
+  drawAll();
+}
+wIn.addEventListener("input", () => setW(+wIn.value));
+document.getElementById("presets").addEventListener("click", e => { const b = e.target.closest("button[data-w]"); if (b) setW(+b.dataset.w); });
+let raf = 0;
+function drawAll() { drawMoment(); drawStrip(); charts.forEach(c => c.draw()); drawTable(); }
+let lastWidth = 0;
+new ResizeObserver(() => { const w = document.body.clientWidth; if (w === lastWidth) return; lastWidth = w; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => charts.forEach(c => c.draw())); }).observe(document.body);
+setW(54);
+})();
+</script>
