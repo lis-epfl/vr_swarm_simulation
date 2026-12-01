@@ -153,6 +153,12 @@ public class ScreenSpawn : MonoBehaviour
              "(never more). Never delays a stitch capture.")]
     public bool levelFeedRenders = true;
 
+    [Tooltip("Leave empty for the screens as they have always been: the Standard shader with the feed as emission " +
+             "over a black base, which still reflects the scene's sky and sun as a faint veil over the picture. " +
+             "With a material here (Swarm/Feed Screen, unlit) each screen shows its feed's own pixels and nothing " +
+             "else, the same on every screen of the ring; the feed goes in its main texture. The scenic city sets it.")]
+    public Material feedScreenMaterial;
+
     // GameObject references
     private OVRCameraRig cameraRig;
     private List<GameObject> swarm = new List<GameObject>();
@@ -244,10 +250,12 @@ public class ScreenSpawn : MonoBehaviour
 
     // Default parameters for each display mode
     // 1.3 rather than 1 (2026-11-05) so a walker 100-200 m out is big enough to stand out from
-    // the facade behind it. Every scene's InterfaceManager carries the same value; this default
-    // is what a style change resets to, so the two must move together.
+    // the facade behind it. 1.15 since 2026-11-27 (the user's test of the internal_4 screen-overlap
+    // estimate: 54 deg wide at 2 m, overlap with the neighbour screen without much excess).
+    // Every scene's InterfaceManager carries the same value; this default is what a style change
+    // resets to, so the two must move together.
     private float outerCircleRadius = 2.0f;
-    private float outerCircleScale = 1.3f;
+    private float outerCircleScale = 1.15f;
     private Vector3 outerCircleOffset = new Vector3(0.0f, 0.0f, 0.0f);
     private Vector3 outerCircleLookAtOffset = new Vector3(0.0f, 0.0f, 0.0f);
 
@@ -501,11 +509,27 @@ public class ScreenSpawn : MonoBehaviour
             rt.autoGenerateMips = true;
             rt.filterMode = FilterMode.Trilinear;
 
+            // CityLighting (the scenic city) rebuilds each pixel's world position from this depth buffer, out to
+            // the far plane: a float depth keeps that exact where 24 bits are a metre apart. Other scenes keep
+            // the default.
+            if (CityLighting.Active != null) rt.depthStencilFormat = CityLighting.FeedDepthFormat;
+
             // Name the render texture 'rt_' followed by the drone number
             rt.name = "rt_" + droneNumber;
 
             // Create a new Material object
-            Material screenMaterial = new Material(Shader.Find("Standard"));
+            Material screenMaterial;
+            if (feedScreenMaterial != null)
+            {
+                // Unlit: the feed's pixels as they are. The texture is sharpened where a screen is seen at a slant,
+                // which the screens beside the pilot on the ring are.
+                screenMaterial = new Material(feedScreenMaterial);
+                screenMaterial.mainTexture = rt;
+                rt.anisoLevel = 4;
+            }
+            else
+            {
+            screenMaterial = new Material(Shader.Find("Standard"));
 
             // Black for a sim feed, where only the emission map carries the image; white on the
             // real-drone path, where ImageSharing assigns the frame to `mainTexture` (albedo) as
@@ -534,12 +558,15 @@ public class ScreenSpawn : MonoBehaviour
 
             // Turn on emission for the material
             screenMaterial.EnableKeyword("_EMISSION");
+            }
 
             // Set the screens material to the screen material
             screen.GetComponent<Renderer>().material = screenMaterial;
 
-            // set the scale to match the aspect ratio of the feed
-            screen.transform.localScale = new Vector3((float)width / height, 1f, 1f);
+            // The feed's aspect ratio at the layout's scale. Until 2026-11-26 this left out `scale`, which then
+            // reached the quads only on an inspector edit or a style change: a fresh Play showed OUTER_CIRCLE at 1.0
+            // while every field (and _session.json's screenScale) said 1.3. The recorder now logs the quad itself.
+            screen.transform.localScale = new Vector3((float)width / height, 1f, 1f) * scale;
 
             if (swarm != null && i < swarm.Count)
             {

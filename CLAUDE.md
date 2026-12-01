@@ -1,5 +1,12 @@
 # CLAUDE.md
 
+> **Write the text of the User Trial pages in ASD-STE100 Simplified Technical English** (the user's rule,
+> 2026-11-26). Use short sentences: 20 words or fewer for instructions, 25 words or fewer for descriptions. Put one
+> topic in each sentence, and use the active voice. Use the simple tenses. Do not use "-ing" forms, except in
+> technical names. Do not use could, would, should, may, might, however, although, since, thus or therefore. Use each
+> word with one meaning only. Write numbers with their units. (Replies in STE are one person's own rule, kept in
+> their user-level `~/.claude/CLAUDE.md` since 2026-12-01, so it does not bind everyone who works in this repository.)
+
 Unity project for flying an aerial **swarm of drones** with a **VR (Meta/OVR) interface**. Each drone
 has an FPV camera; the head-facing subset of feeds is streamed to a **Python real-time image-stitching**
 pipeline (StabStitch++) over **memory-mapped files**, and the panorama is rendered back onto a curved VR
@@ -156,10 +163,10 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
   Unity **never writes** the trailer (`Start`'s block-init loop stops at `MaxFeedBlocks`), and
   `PyUniSharingFast` must never map this section — `ImageSharing` is its sole consumer and hands the
   value over on `ImageSharing.FeedStandoff*` statics, the same shape as `PlanarSelected`/`BodyYawDegrees`.
-- `PanoramaSharedMemory` — `int flag | int quality_ok | RGB24 panorama`. `quality_ok == 0` ⇒ Unity shows
-  individual feeds instead of the panorama. Panorama is **vertically flipped and converted BGR→RGB** by
-  Python (Unity textures start bottom-left; Unity uploads the bytes straight into an RGB24 texture).
-  Fixed-size for the same reason as the block section: `panoramaSectionBytes` (8 + 4000×4000×3) on
+- `PanoramaSharedMemory` — `int flag | int quality_ok | int width | int height | RGB24 panorama`.
+  `quality_ok == 0` ⇒ Unity shows individual feeds instead of the panorama. Panorama is **vertically
+  flipped and converted BGR→RGB** by Python (Unity textures start bottom-left). Fixed-size for the same
+  reason as the block section: `panoramaSectionBytes` (16 + 4000×4000×3) on
   both sides, with the live panorama written as a *prefix*. Unity always used the constant; Python
   used to ask for `w*h*3 + 8`, so whichever process created the section first denied the other — and
   unlike the block map that path had no retry, so the symptom was a curved screen that simply never
@@ -172,10 +179,32 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
   a main-thread `LoadRawTextureData` + `Apply` whose RGB24→RGBA32 conversion (D3D11 has no 24-bit
   format) grows with the panorama size. `0` is a producer without the counter and gets the old
   upload-every-read behaviour, so either side can be updated first.
-  **Measured, not adopted (2026-09-29):** uploading the same bytes as an R8 texture three times as
-  wide (a format D3D11 takes as-is) and swizzling them into an sRGB RGBA target with a one-pass blit
-  is byte-exact and saves only ~0.65 ms of main-thread time per 2400×900 upload (1.30 → 0.66 ms;
-  frame time 2.50 → 1.78 ms), too little beside the FPV renders to justify a second texture path.
+  **Each panorama carries its own size** (`PANORAMA_WIDTH_OFFSET` / `panoramaWidthPosition`, 8 and
+  12, asserted by `check_wire_layout.py`; 2026-11-17). The size is no longer one number a session:
+  every stitcher but `PLANAR` draws exactly the `panoramaImageWidth × Height` metadata publishes, and
+  `PLANAR` sizes its own panorama under a ceiling Unity publishes in those same fields
+  (`ResolvePanoramaWireSize`: the planar canvas × `planarMaxRenderScale`; see the PLANAR section). Unity
+  reads every panorama at the size written beside it and re-makes its texture when that changes, which
+  is also what keeps a panorama rendered for a size Unity has since left -- every STABSTITCH ⇄ PLANAR
+  switch, mid-flight on the `V` key -- off the screen: `PanoramaSizeAcceptable` takes exactly the
+  published size from every stitcher but `PLANAR`, and from `PLANAR` the canvas' aspect under the
+  ceiling. A size *tag* in the quality word did this job for one day (2026-11-16) and is gone; it could
+  only say "this size or not", and its first formula sent every 3:2 size to one tag. Python only
+  resizes a panorama that is not wire-ready or that a lowered ceiling has outgrown.
+  **The upload is packed and the screen is mipmapped** (`bridge.packedPanoramaUpload`, default on,
+  2026-11-17): the RGB24 bytes go up untouched as an R8 texture three times as wide (a format D3D11
+  takes as it is; an RGB24 texture is converted to RGBA32 on the main thread at every upload) and a
+  blit (`Hidden/Swarm/PanoramaUnpack`, `Assets/Shaders/PanoramaUnpack.shader`) unpacks them into an sRGB
+  render texture with a mip chain, trilinear and 4× anisotropic, which is what the curved screen shows.
+  It was measured on 2026-09-29 and not adopted -- 0.65 ms saved at 2400×900 was too little for a
+  second texture path. It is adopted now for the mip chain: a PLANAR panorama has more pixels than the
+  headset resolves across the screen, and minified with no mips that aliases instead of looking sharper.
+  Measured headless (ScaledCityWorld, ten drones, the real bridge and stitcher): **byte-exact** (the
+  screen's texture read back against the uploaded bytes: 0 of 26 M channels differ, 12 mip levels), and
+  main thread per upload 1.30-1.35 → 0.79-0.84 ms at 2160×810 and 7.1-7.4 → 4.9-5.0 ms at 3600×2400
+  (worst 14.4 → 10.5). Off is the old RGB24 path; the plain path is also the fallback if the shader is
+  missing. Only `Shader.Find` reaches the shader, which is fine in the editor (where every experiment
+  runs) and needs "Always Included" in a player build.
   (The unpack is three `Load`s per pixel with the exact piecewise sRGB decode, so the target's
   sRGB encode on write returns the uploaded byte.)
 
@@ -370,7 +399,18 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
   the yaw stick in every attitude mode (a hull needs three points, so the hull rule would otherwise
   freeze its heading while the stick turned only the view), and `PyUniSharingFast.UpdateBodyYaw` locks
   body yaw absolutely to its **commanded** heading (`VelocityControl.HeadingSetpointRad`), for the
-  same answers-the-stick reason the plane lock follows `TargetYaw`. `ScreenSpawn` always shows its
+  same answers-the-stick reason the plane lock follows `TargetYaw`. That setpoint only moves on physics
+  steps, so the lock reads it **interpolated one step behind** (`InterpolatedLoneHeading`, 2026-11-10,
+  after the user found the screen jerky while yawing one drone). Read raw it held still on 31% of frames
+  at 72 Hz: the rig stopped and caught up all through a turn, and the feed screen, placed from a heading
+  filtered every frame, jerked against the CockpitRoom by 0.70° peak to peak at 40 °/s (0.12° now,
+  measured headless at an exact 72 Hz). The rest of a lone-drone yaw's judder is the feed's 30 Hz
+  refresh, a picture every 2 or 3 frames (the picture is 1.49° off smooth motion before, 0.92° after),
+  and it stays, the user's choice, because it matches the real drones. `BodyYawDegrees` carries the
+  interpolated value, so the rig, `BodyYawCompass`, the `FORMATION_MAP` panel and the sphere's step-back
+  still agree with it exactly; so do the VR velocity frame and `_head.csv`'s `bodyYaw`, which now lag the
+  setpoint by 0.41° at 40 °/s, so a lone drone's flight is not bit for bit what it was. The plane lock's
+  `TargetYaw` is integrated in FixedUpdate too and is not interpolated. `ScreenSpawn` always shows its
   feed — no stitched-hide, no boundary gate, placed as `OUTER_CIRCLE` even under `OFF` — counted over
   its bindings so a single live real feed qualifies too. Python cannot stitch one view, so the curved
   screen is holding a stale panorama by then.
@@ -398,6 +438,12 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
   - **It hangs under the rig's `trackingSpace`, never under the Arena.** Rig yaw and `CalibrateToCentre`'s
     height shift carry it along, so it never moves relative to the real room. With one drone the rig turns
     with the drone and its screen, so during a turn nothing in view moves but the feed's own picture.
+  - **`anchor` `World` is the alternative** (2026-11-17, the user's request: with the room fixed, a turn
+    reads as the screens rotating, not the body). It stays under `trackingSpace` for position and height,
+    but `LateUpdate` (after the rig is yawed in `Update`) holds its yaw at a world heading latched when it
+    takes effect, so the grid turns with the screens and the pilot reads as spinning. With one drone the
+    grid then turns while the screen holds still. Default `RealRoom`; recorded as `cockpitRoomAnchor` in
+    `_session.json` and `roomAnchor=` on `display` events (runs before it were `RealRoom`).
   - **It is drawn first (Background queue) and writes no depth** (`Sprites/Default`, as `BodyYawCompass`
     uses, which is also stereo-instanced), so no layout can be covered by it. A depth-writing floor would cut
     the bottom off the panorama (−1.5 m at 5 m) and off a four-row `FORMATION_WALL` (−1.46 m at 2 m).
@@ -419,7 +465,8 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
   `Sphere360Display`, `Assets/Shaders/Sphere360View.shader`, settings in `InterfaceManager.sphere360`). The
   experimenter sets the mode and the label, and the recorder's `condition_mismatch` checks they agree with each other
   and with the drone count. No screens spawn: a hidden camera at the drone renders a cube (`RenderToCubemap`) at
-  `refreshHz` (36), and the sphere looks each pixel up in it. Not yet flown in the headset. Points worth keeping:
+  `refreshHz` (36), and the sphere looks each pixel up in it. First flown in the headset on 2026-11-16 (internal_4's
+  SIMI, two runs in ScenicPatchCityWorld): 70.7–71.2 fps, 93–96% of the 10 Hz rows at 72. Points worth keeping:
   - **It is a single-drone condition, never a swarm's** (2026-11-09, the user's call). Under SPHERE, `swarmSpawn`
     spawns one drone on its start position whatever its pattern and count say (`GetSpawnPositions`, which
     `ResetToPos` reads too), with a warning. A swarm handed to `InterfaceManager` anyway gets its feed screens and
@@ -427,6 +474,55 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
   - **A cube RenderTexture must be a power of two.** At any other size it fails to create, yet `RenderToCubemap`
     returns true and draws black, so `cubeSize` is an enum and creation is checked. 2048 is the default: about as
     many pixels on a walker as a feed at scale 1.3, shown 1.3x larger.
+  - **The sphere shows the live link, not the camera** (2026-11-18, the user's call: the cube direct was much
+    sharper than any product's live view). `sphere360.streamWidth` (default 2048, the Antigravity A1's "2K" live view of
+    the whole sphere) resamples each complete cube into a `streamWidth` × half equirectangular frame
+    (`Assets/Shaders/Sphere360Stream.shader`: a 4 × 4 box over each pixel from the cube's mips), and the sphere draws
+    that frame (`SPHERE_STREAM`), wrapped in u with Tarini's seam fix. That is ~5.7 px per world degree against the
+    cube's 18–36 and the feeds' ~22: a hat at 40 m is ~2 px. The cube stays 2048 as the stream's source. **No codec and
+    no link delay are modelled**, in this or any arm. 0 shows the cube itself, as every run before (SIMI's two in
+    internal_4); `_session.json` `sphere360.streamWidth/Height` and the `display` event's `stream=` say which (absent:
+    the cube). The probe checks the stream is lit and still faces the right way through it (at 171 px over 30°).
+    Not yet flown in the headset.
+  - **The scenic scenes fly `MatchedToScreens115` since 2026-11-27 (the user's call): a 4096 cube sent as a 3456 ×
+    1728 stream, measured as sharp at the eye as the feed screens at their standard scale 1.15** (8.8 against 8.6 px
+    per world degree; the hat at 40 m 3.0 against 2.9 px of detail, but drawn 1.49× larger, life size against the
+    screen's 0.67). `cyclePresetKey` (P) toggles it with `MatchedToFeeds` only, which internal_4's sphere runs flew on
+    2026-11-25 (12.3; hat 4.2 px). `ScenicPatchCityWorldBuilder.Screens` sets the preset, so a rebuild keeps it; the
+    source scene keeps Custom. The full comparison, every preset against the screens at 1.0 / 1.15 / 1.3 with the hat in
+    pixels, is in docs/single_drone_360_camera.md (section 6.2, "Measured again, 2026-11-27"). The history:
+    **from 2026-11-20 `sphere360.preset` switched between three sphere qualities**,
+    and `cyclePresetKey` (P) toggled the first and last in Play (A1Stream2K only from the dropdown, the user's call):
+    `CubeAsRendered` (the 2048 cube direct, as SIMI flew it: 18–22 px per
+    world degree at the eye, the headset capping the cube's 18–36), `A1Stream2K` (2048 cube → 2048 × 1024 stream, 5.7)
+    and `MatchedToFeeds` (4096 cube → 6016 × 3008 stream, 16.7: what a feed at scale 1.3 delivers to the eye, the
+    headset's ~22 times the screens' 0.76, so a hat at 40 m gets ~5.7 px in both). **That match does not hold**
+    (measured 2026-11-26, `DisplayResolutionProbe` + `Experiment/display_resolution.py`, outputs
+    `experiment_results/display_resolution/`): through a stand-in Quest Pro eye at Unity's 2160 × 2224 buffer (~16.6
+    px/deg straight ahead, not 22; tangents estimated, the recorder now logs them as `eyeFovTan*`), each display is as
+    sharp as the city rendered directly at, in px per world degree (calibration pooled over three runs): screen at 1.0
+    (what runs before the fix showed, above) 7.3, at 1.3 9.5; sphere `A1Stream2K` 5.1, `MatchedToFeeds` 13.0,
+    `CubeAsRendered` 16.1. So `MatchedToFeeds` has 1.8x the flown screens' detail and 1.4x the 1.3 screens'. Both
+    pipelines deliver ~0.75 of their arithmetic (mip filtering on the screen, the box and bilinear resamples on the
+    sphere). **`MatchedToScreens10` (3000-wide stream, 7.3) and `MatchedToScreens13` (4000, 9.4) are the measured
+    matches**, and P stepped MatchedToScreens10 → 13 → MatchedToFeeds → CubeAsRendered on 2026-11-26/27. Re-measure with the headset's
+    real eye (`display_resolution_run.ps1 -Session <run>_session.json`) before relying on them. `Custom` (the default, so every scene
+    flies what it saved: A1Stream2K's values) uses `cubeSize` / `streamWidth`. A switch rebuilds the cube and the stream,
+    draws one whole cube at once (a heavy frame), shows the preset's name 1.5 m in front of the pilot for 4 s and is
+    logged (`display` event `preset=`, `_session.json` `sphere360.preset` / `presetSwitches`), so never switch during a
+    recorded trial. The probe (`DISPLAY_RES_PRESETS` empty) flies every named preset through the switch.
+  - **In a scene with `CityLighting` the cube is shaded as the feeds are** (2026-11-20, the user's call: unshaded, the
+    sphere showed the scenic streets brighter than any feed, with no shadow, sky occlusion or haze). CityLighting
+    rebuilds positions from a 2D camera's depth and view basis, which `RenderToCubemap` does not give it, so there
+    each face is rendered as a 90 deg view into a 2D target with the feeds' float depth, turned over (a 2D target's
+    rows run the other way from a cube face's: copied straight, the city was upside down) and copied into the cube
+    (`RenderFacesLit`). Every other scene keeps `RenderToCubemap`. The probe's orientation check shades its reference
+    too and reports an unshaded one beside it (the cube is nearer the shaded one in all 12 views). **Runs before it
+    (SIMI's two in internal_4) showed the scenic city unshaded.** Cost, by the 72 Hz replay below in
+    ScenicPatchCityWorld, shaded against unshaded: nothing measurable (`MatchedToFeeds` 54-59 against 50-59 fps over
+    two pairs, 2048 cube 64.6 against 64.5). **That bench holds neither preset at 72 in the scenic scene** (the 2048
+    cube misses 11% of frames, `MatchedToFeeds` 22-44%, against none in BlockShapedPatchCityWorld), though SIMI's
+    2048 headset flights there held 70.7-71.2 fps: check `_perf.csv` on the first `MatchedToFeeds` flight.
   - **`splitFaces` is on: half the faces each frame, from one position.** Measured by replaying a recorded
     single-drone headset flight (`internal_4/ERKS_t1_SingleDrone_20261106_140556`) in BlockShapedPatchCityWorld on
     the 72 Hz bench (`D:\claude_feedres_bench`, stand-in eye pass). The table gives the share of 10 Hz rows at
@@ -448,8 +544,9 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
     in a 360 video. The shader is the project's first stereo-instanced one; without its `UNITY_*` macros it draws in
     one eye only.
   - **The camera's position and the heading are interpolated** (physics is 50 Hz with no Rigidbody interpolation),
-    one physics step behind, which leaves the flight bit for bit. PyUniSharingFast's lone-drone lock still turns the
-    rig in 50 Hz steps, and the sphere takes each step back (`90 + (bodyYaw - h)`), so a turn is smooth at 72 Hz.
+    one physics step behind, which leaves the flight bit for bit. The sphere takes back whatever the rig has turned
+    (`90 + (bodyYaw - h)`), which kept a turn smooth at 72 Hz while PyUniSharingFast's lone-drone lock turned the rig
+    in 50 Hz steps; that lock is interpolated too since 2026-11-10, and the step-back stays exact either way.
     `WorldFixed` turns the sphere with the rig instead, re-latched at each recentre (`PyUniSharingFast.CalibrationCount`).
   - **It owns the backdrop while on:** CockpitRoom is disabled, the Arena box is hidden and the eye cameras clear
     to black. A sphere that writes no depth is otherwise drawn over by the skybox or the box. The FPV camera's
@@ -878,7 +975,10 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
   (`blockImageWidth/Height` + `panoramaImageWidth/Height` in `PyUniSharingFast`'s inspector); set those to
   scale resolution. The StabStitch nets always run at a fixed `NET_W×NET_H`, and the TPS field is
   evaluated on a bounded lattice (below), so the warp update is ~21 ms whether blocks are 768 or
-  1280 px wide; only the uploads and copies grow with resolution.
+  1280 px wide; only the uploads and copies grow with resolution. **`PLANAR` is the exception on the
+  output side:** its panorama is its canvas, drawn at a size it chooses under
+  `planarCanvasWidth/Height × planarMaxRenderScale`, not at `panoramaImageWidth/Height` (the PLANAR
+  section says why).
 - **Size the resolution to the headset, and move the feeds and the panorama together.**
   `blockImageWidth/Height` is also every feed screen's render-texture size (ScreenSpawn adopts it), so
   the stitch input can never exceed what the feed screens show. The Quest Pro resolves ~22 px/deg: an
@@ -951,8 +1051,22 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
     render: clothing ~0.05 ms, ground shadow ~0.10, sun shadow ~0.35. **Not adopted**: it makes the hat task
     easier, so `identifyMaxRangeM` / `R_ID_M` and every earlier run's comparability are at stake.
   - The bench is `D:\claude_feedres_bench` (`probe\` has the sources and `final.py`; not in the repo).
-- **The `OUTER_CIRCLE` screens are at scale 1.3 in every scene, not 1** (2026-11-05, the user's request, for walkers
-  seen at a distance). At radius 2 m a screen is now 60° × 36° instead of 48° × 28°. Points worth keeping:
+- **The `OUTER_CIRCLE` screens are at scale 1.15 in every live scene since 2026-11-27, the standard for the two
+  scenic scenes** (the user's call; it was 1.3 from 2026-11-05). At radius 2 m a screen is 54° × 32°: S15 Screen
+  Width's estimate of the width that overlaps the neighbour screen without much excess. The six scenes in
+  `Assets/Scenes` and `ScreenSpawn.outerCircleScale` carry it; the archived scenes keep 1.3. There is no key to change
+  it in Play any more (the O key, 2026-11-26/27, is gone). Runs from this date fly 1.15 (`screenQuadScale` in
+  `_session.json`). The sphere matched to it is `MatchedToScreens115` (the 360 camera bullet). The points below were
+  written at 1.3 (60° × 36°):
+  - **Until 2026-11-26 a fresh Play showed them at 1.0, so runs before then most likely flew 48° × 28° screens.**
+    `SpawnScreens` made each quad `(aspect, 1, 1)` without `scale`, and `UpdateScreenScale` ran only on an inspector
+    edit (`OnValidate`) or a style change, neither of which happens in a normal run. Headless ScenicPatchCityWorld:
+    all 10 quads 1.778 × 1.000 while ScreenSpawn and InterfaceManager held 1.3, and `_session.json` `screenScale`
+    logged the field, not the quad (the code never applied it; the runs had no gaze to check it against). Fixed: the
+    spawn applies `scale` (the same check now reads 2.311 × 1.300), and the recorder logs the quad itself
+    (`screenQuadScale`, `quad=` on `display` events; absent = before the fix, 1.0 unless the InterfaceManager or
+    SwarmManager was edited in Play). **So from the fix on, every scene's saved 1.3 is what pilots see.**
+    `DisplayResolutionProbe` `scalecheck` mode re-checks it.
   - **The scale lives in two places that must agree:** each scene's `InterfaceManager.scale` and the code default
     `ScreenSpawn.outerCircleScale`. Any style change resets the scale to that default, including AUTO,
     `SetScreenStyle` and the panorama fallback out of `OFF`.
@@ -981,10 +1095,14 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
     colliders by count and position, `CitySignature`); a city at Play that differs — another layout picked at Play,
     or a city rebaked since — sets `OcclusionUsable` false, and ScreenSpawn flies the FPV cameras without occlusion,
     with a warning. `PracticeBlockWorldBuilder` rebakes itself, since its copy carries the trial city's data.
-  - **`WalkerPatrol.SleepDistance` (`ProceduralCityBuilder.walkerSleepDistance`, 350 in both scenes, 0 elsewhere):**
+  - **`WalkerPatrol.SleepDistance` (`ProceduralCityBuilder.walkerSleepDistance`, **500** in these two
+    scenes and their scenic copies since 2026-11-18, 0 elsewhere):**
     a patrol farther than that from every drone camera stops animating and hides its walkers' bodies until one comes
-    within it (20 m hysteresis, checked every 0.5 s). A 1.8 m figure is ~4 headset pixels at 350 m, and the scene's
-    longest street views are rarely over 400 m. In recorded flights ~45% of patrols are past 350 m. **Hats stay
+    within it (20 m hysteresis, checked every 0.5 s). It was 350 until the user, watching a trial in the Scene view,
+    took the frozen, bodiless patrols of a goal 352–440 m from the spawn for walkers stuck in the buildings; it is 500 at
+    their request. A 1.8 m figure is ~4 headset pixels at 350 m, and the scene's
+    longest street views are rarely over 400 m. In recorded flights ~45% of patrols were past 350 m; the measured
+    speed-up below was at 350, and 500 has not been re-measured (check `_perf.csv`). **Hats stay
     drawn**: `SpecialWalker.HatCentre` reads the hat mesh's bounds, which a disabled renderer leaves empty, and the
     recorder logs and scores against it. A sleeping walker's logged position is where it stopped.
   - **The walkers' ground shadow (`WalkerGroundShadows`, `Swarm/Walker Ground Shadow`, the scene's
@@ -1120,17 +1238,159 @@ an upgrade: StabStitch++'s parallax-tolerant TPS warps are what make the radiall
   a centre paired with another frame's plane tears exactly like a torn normal. `_build_geometry` must
   never re-derive it — the median of the id-sorted selection is the median *drone id*, not the geometric
   centre, and it jumps whenever the selection gains or loses a drone.
-- **The canvas extent is a mode, not a constant** (`planarCanvasMode`, default `Fixed`). `Fixed` is the
-  original framing — `planarMetresPerPixel` centred on that centre drone's principal-ray hit, so the
-  canvas covers the same patch of plane every frame and measurements stay comparable across runs, at the
-  cost of being correctly framed at exactly one standoff. `AutoFit` derives scale and centre from where
-  the views actually land (`PlanarStitcher._footprint_bbox` inverts each view's `G` rather than
-  re-casting rays, so it inherits whatever corrections `_build_geometry` already applied). Two things
-  keep `AutoFit` from breathing: the scale is **quantised to 1/3-octave steps** about
-  `planarMetresPerPixel` with hysteresis and a dwell time, and the centre is low-passed **in world
-  coordinates, not in plane `(a, b)`** — same reason `_pose_shift` is, since `e1` rotates with the
-  reference camera. `Fixed` + `zoom 1` + `pan 0` is asserted byte-identical to the pre-mode mosaic in
+- **The canvas extent is a mode, not a constant** (`planarCanvasMode`, **default `AutoFit` since
+  2026-11-17**). `Fixed` is the original framing — `planarMetresPerPixel` centred on that centre drone's
+  principal-ray hit, so the canvas covers the same patch of plane every frame and measurements stay
+  comparable across runs, at the cost of being correctly framed at exactly one standoff. At the defaults
+  (1200×800 at 5 cm/px, 60×40 m) **every frame of every recorded clip drew the mosaic past the canvas**,
+  by 11-38% of its width (`planar_stream_bench.py --canvas-mode fixed --mpp 0.05`, the `framing` line);
+  that was the "panorama extends past the canvas" the user saw. `AutoFit` derives scale and centre from
+  where the views actually land (`PlanarStitcher._footprint_bbox` inverts each view's `G` rather than
+  re-casting rays, so it inherits whatever corrections `_build_geometry` already applied). Its contract,
+  in the order it is enforced (`_fit_canvas`):
+  - **The mosaic is never drawn past the canvas.** The scale is raised on the spot to hold every fitted
+    view (`AUTOFIT_EDGE`). The first version quantised the scale to 1/3-octave steps and could round
+    it down past its own margin; it overflowed on 1% of one clip's frames.
+  - **It does not breathe.** Out as soon as the mosaic has eaten its 5% headroom, eased over 0.25 s;
+    back in only once the mosaic could be drawn a fifth larger *and* has stayed that small for 1.5 s,
+    eased over 0.6 s. So pose noise raises the scale to its own ceiling once and then holds (0.06%
+    over three seconds of 3 cm jitter in the self-test), and a feed that drops out does not move the
+    canvas at all: a view that stops arriving is still fitted where it was last seen for the dwell
+    (`_fit_seen`, kept in world coordinates).
+  - **The centre tracks**, low-passed only enough to take out pose jitter, in **world coordinates, not
+    in plane `(a, b)`** — same reason `_pose_shift` is, since `e1` rotates with the reference camera. A
+    dead band on the centre would turn a steady translation into a canvas that lurches.
+  - **The canvas takes the heading the formation shares** (`_formation_right`: the median of the views'
+    image x axes, when their headings agree to a resultant of 0.8), not the reference drone's alone. One
+    aircraft's compass is good to several degrees, and a mosaic drawn turned by one drone's error needs
+    a canvas a fifth larger to hold it: on the six-drone survey clip the fitted canvas went 82×55 m →
+    77×51 m. `Fixed` keeps the reference drone's axis.
+
+  Measured on the seven recorded clips with the aligner on (`--canvas-mode autofit --mpp 0.05`): never
+  past the canvas on any frame; the mosaic spans 89-95% of it (median; at least 74-93%); the scale moves
+  on 1-32% of frames by at most 7.6% a step over a range of ×1.03-1.14; alignment as before (seams
+  1.2-2.1 px). `Fixed` + `zoom 1` + `pan 0` is asserted byte-identical to the pre-mode mosaic in
   `planar_selftest.py`; that is what makes putting the dropdown back a guarantee rather than a hope.
+- **The canvas is the framing; the mosaic is drawn on an output raster of its own** (2026-11-16, the
+  user's request: the mosaic was less sharp than the feeds it is made of). `planarCanvasWidth/Height`
+  with `planarMetresPerPixel` say which patch of plane is shown, and everything in canvas pixels
+  stays in those units: the auto-fit, the pan, the anisotropy gate, `Multiband`'s blend width, the
+  overlap PSNR, the photometric estimators' quarter-size canvas. How many pixels that patch is drawn
+  with is chosen per frame (`_output_size`, under `out_size` when the config says `auto_output`, as the
+  live stitcher's does): **1.6 output pixels per source pixel of the sharpest view**, on a ladder of
+  0.25 × the canvas (up at once, down after 2 s), never below **1.75 × the canvas** (2100 px: the
+  ~2000 px the headset resolves across the 90-degree screen, so a zoomed-in mosaic is drawn bicubic
+  rather than enlarged by the GPU) and never above Unity's ceiling, `planarMaxRenderScale` × the
+  canvas (**2.5: 3000×2000**, 1.5× what the headset can show, which the mipmaps turn into clean
+  supersampling; beyond it pixels cost upload time and cannot be seen). Three feeds come out ~2100
+  wide, six real feeds ~2100-2400, ten of the simulator's at the ceiling. `planar_pano(...,
+  out_size=)` draws straight into it, in the wire's layout (`WireReadyPanorama`: RGB, bottom-up,
+  pinned), and the size travels in the panorama's header. It used to go 1200x800 canvas ->
+  `cv2.resize` -> a panorama of another aspect (1600x600 in DJIScene, 2160x810 in the sim scenes):
+  two resamplings, the second *down* in height. Points worth keeping:
+  - **Measured by resampling the panorama back into one drone's own frame** (Lanczos, over the
+    region that drone owns) and comparing with the frame it sent. PSNR, then the contrast kept at
+    the finest detail a feed holds (0.4-0.5 cycles/px):
+
+    | clip | old path | drawn at 2x |
+    |---|---|---|
+    | nadir, 6 drones, 800x450 | 35.0 dB, 0.30 | **59.3 dB, 0.99** |
+    | MED facade, 3 drones | 32.0 dB, 0.37 | **59.2 dB, 0.99** |
+    | simulated wall, 6 x 1152x648 | 30.8 dB, 0.41 | **54.7 dB, 0.99** |
+
+    At scale 1 the same render gives 46-47 dB / 0.85-0.92 on the 800-wide feeds and 32.8 dB / 0.44
+    on the simulator's (its canvas is coarser than its feeds); at scale 3, 60-62 dB.
+  - **Sampling is bicubic, and that is half of the result** (`PlanarStitcher.SAMPLING`,
+    `PLANAR_SAMPLING=bilinear` or a config's `"sampling"` for the old kernel). Bilinear at 2x leaves
+    42-45 dB and 0.79-0.83 at the finest band. Bicubic costs ~1 ms a frame because the render takes
+    one sample per output pixel. Sampling is float32 throughout: the old fp16 `grid_sample`
+    resolved a coordinate to 1/2048 of the image, a fifth of a source pixel at 800 wide.
+  - **The raster matrix lines up pixel *areas*, as `cv2.resize` does** (`_raster_matrix`), so the
+    mosaic is framed exactly as the canvas resized to the output would be at any size or aspect,
+    and a Unity that predates the ceiling (publishing 2160x810) still gets the old framing,
+    drawn once. The self-test averages a 2x mosaic back down and requires it to sit on the canvas
+    one, not half a pixel off: a centre-aligned convention passes every check against its own matrix.
+  - **Python's `[PLANAR]` line says whether the output resolves the feeds**: output pixels per
+    source pixel of the sharpest view, `BELOW feed resolution: raise planarMaxRenderScale by ...` when
+    under 1, `EMPTY magnification` for a zoom past 2. It moves with the standoff (the sim's wall at
+    20 m is 2.6 cm/px against 2.5 cm/px drawn), so read it rather than assume.
+  - **`debug_panorama.jpg` is thinned to 1600 px** before it is encoded: at 2400x1600 the encode
+    was ~30 ms inside the loop that reads the blocks and writes the panoramas.
+- **The render reads one view per pixel, and its full-size work no longer grows with the view
+  count.** The arithmetic is the per-pixel arithmetic it always was; `planar_selftest.py` section 14
+  holds it to a float64 all-views numpy reference (100% of pixels within one grey level, at the
+  canvas size, at 2x, and at the old 8:3 aspect) and to itself with the bounding boxes off
+  (byte-identical). What changed:
+  - **Each view's fields are evaluated over its own footprint's bounding box, one view at a time**
+    (`_view_rois`: the corners through the inverse homography; a view with the horizon in frame
+    gets the whole raster). The point is the working set, not the pixels skipped: an RTX 4090 has
+    72 MB of L2, a 2400x1600 float plane is 15 MB, and an op on one costs 0.02 ms against 0.3 ms
+    for the same op on a six-view stack that has fallen out of it. That, not `grid_sample`, was
+    where the old render's 53 ms at 2400x1600 went.
+  - **One sample per output pixel, out of all the frames stacked into one texture**
+    (`_compose_partition`): the winner and where it samples are running bests, and the image is
+    one `grid_sample` over a tall atlas, each frame padded with copies of its own border as far as
+    the kernel reaches so a sample never touches the next frame. Warping every view across the
+    whole raster to keep one was the rest of the old cost.
+  - **`Multiband`'s low bands live on a grid a blend-width coarse** (`_low_bands`: canvas / 13),
+    whatever the output size: views sampled there out of a box-reduced copy of the frames, four
+    samples a cell, and the per-view correction `mix - low_i` looked up at full size by label. The
+    exposure gains are solved in numpy from one small copy (a GPU LU for six unknowns cost more).
+  - **What is left is the interpreter**: ~10 us per tensor op however little it computes, on a
+    thread that shares its GIL. Hence the stacked `(u w, v w, w)` tensors and batched row / column
+    terms (`_lattice_terms`), the batched anisotropy gate and footprint box, and the frame's small
+    tensors going to the device *before* its images (a pageable copy waits for whatever is queued
+    ahead of it: 0.4 ms each behind six frames).
+  - **The overlap PSNR is measured on the canvas, at most every 0.5 s** in the live stitcher
+    (`PLANAR_PSNR_PERIOD_S`; every frame while Unity gates on it, and for any config without
+    `psnr_period_s`, i.e. every tool and test). It reads every view over the whole canvas, which is
+    the work the render stopped doing: 3.8 ms a frame at six views. On the canvas, so the number
+    does not move with the output size.
+  - **Measured end to end** with `tools/planar_bridge_bench.py` (the real `StitcherThreading.py`
+    against a stand-in for Unity; one pass of the render thread, median; the previous commit run
+    through the same harness with `--stitcher-dir`):
+
+    | load | before, at its own size | before, at 2400x1600 | now, 2400x1600 | now, 3600x2400 |
+    |---|---|---|---|---|
+    | 6 x 800x450, multiband | 20 ms | 36 ms (27 Hz) | **8.4 ms** | 10.9 ms |
+    | the same, aligner on | 28 ms | 55 ms (18 Hz) | **13-17 ms** | |
+    | 10 x 1152x648 at 30 Hz, nearest | 31 ms | 59 ms (17 Hz) | **9.6 ms** (multiband 13) | 13 ms |
+
+    The aligner's cost to the render thread is its own Python, not the GPU queue: a render CUDA
+    stream of its own changed nothing, and a shorter `sys.setswitchinterval` made it worse
+    (18 -> 31-39 ms at 0.3 ms). Both were tried and removed.
+  - **Unity's upload is the cost that does grow** (headless ScaledCityWorld, ten drones, the real
+    bridge and stitcher): packed (above), 0.8 ms of main thread per panorama at 2160x810 and 4.9 ms
+    at 3600x2400, thirty times a second; the RGB24 path it replaced, 1.3 and 7.2. Those runs also
+    showed the texture following the stitcher both ways, the mosaic on screen 100% of every nadir
+    phase and every one of the ten slots at 30.2 Hz. The ceiling is what bounds this cost. Not yet
+    seen in the headset.
+- **Seams go round what the views disagree about** (2026-11-17, `_solve_seams`, `PLANAR_SEAMS=0` to
+  turn them off; FEATHER has no partition). The winner-take-all partition is a Voronoi diagram of the
+  camera footprints: right on the plane, and wherever something stands off it, a straight line that
+  breaks it in two. On the MED clip the line ran up through the block behind the facade (its roofline
+  stepped and a chimney was cut in half) and diagonally through the canopy that stands metres proud of
+  it. Now a graph cut (OpenCV's `GraphCutSeamFinder`, plain colour difference) is solved on the warp
+  thread on a grid 0.4 × the canvas, every 0.25 s, only inside a band either side of the Voronoi line
+  (5% of the grid), and its answer multiplies each view's score in the render and in `Multiband`'s low
+  bands, kept on the plane so it stays on the same ground between solves. Points worth keeping:
+  - **Cropped, or it is unusable**: OpenCV builds each pair's graph over the whole rectangle the two
+    images share, so full-canvas inputs took 4.5 s for six views; each view cropped to the ground it
+    may be given takes 40-75 ms.
+  - **Plain colour cost, not `COST_COLOR_GRAD`** (OpenCV's stitcher default): the gradient-normalised
+    cost makes a seam along any strong edge look cheap, and drew the block's dark face down over the
+    parapet.
+  - **Junctions keep the plain partition** (cells three bands reach): OpenCV cuts a pair at a time and
+    the cuts need not agree there. On MED the low drone (6.9 m) sees the parapet ~5 canvas px from where
+    the two high ones (15.5 m) do, and the pairwise cuts handed its view of the block a strip over the
+    parapet. Stranded islands of a view's ground are dropped too.
+  - **Continuity**: each solve may move a seam only `SEAM_STEP` (4) cells from the last one, and is
+    eased in over 0.25 s. Measured on the stationary MED clip, the mosaic's frame-to-frame change is the
+    same with seams as without (2.13% vs 2.12% of pixels changing by more than 20 levels, all of it
+    video noise): a seam only moves where the views agree, so its motion cannot be seen.
+  - `planar_selftest.py` section 15 stands a square on the line between two views, 10 px apart in
+    them: the plain partition draws 30 of its 40 px, the seam draws it whole, and the rest of the
+    mosaic is unchanged. Cost: ~1 ms a frame on the render thread; 40-75 ms per solve on the warp thread.
 - **Zoom and pan are a viewing transform and must never reach the estimators.** `planarZoom` /
   `planarPan` ride the seqlock (368–379) and are applied only in `planar_pano`;
   `_estimator_geometry` follows the *fit* scale but never the zoom. The sweep tracks a minimum whose
@@ -1141,8 +1401,9 @@ an upgrade: StabStitch++'s parallax-tolerant TPS warps are what make the radiall
   safe for the reason the split is necessary: corrections are stored in metres and scanned in disparity
   pixels, so both are canvas-scale-invariant and a step in the fit resets nothing. `_fit_*` is written
   only by the render thread and read by the warp thread — one writer, as with `_correction` the other way.
-  Past ~1:1 with the sharpest view's ground sample distance, zoom is **empty magnification**; the
-  `[PLANAR]` line prints the GSD and says so, because that limit moves with the standoff.
+  Once the output already holds a couple of pixels per source pixel, zoom is **empty
+  magnification**; the `[PLANAR]` line prints that ratio and says so, because it moves with the
+  standoff.
 - **The default blend is winner-take-all, not a cross-fade** (`planarBlendMode`, default `Nearest`).
   Each canvas pixel goes to the single view seeing that plane point closest to the plane normal —
   `cos = h_v / √((a−a_v)² + (b−b_v)² + h_v²)` from the camera's in-plane footprint `(a_v, b_v)` and
@@ -1151,6 +1412,14 @@ an upgrade: StabStitch++'s parallax-tolerant TPS warps are what make the radiall
   planar) then superimposes two offset copies, and in a wall formation the views overlap over most of the
   canvas, so the ghosting is everywhere rather than confined to a seam. Winner-take-all cannot ghost —
   no pixel ever has two contributors — at the cost of a visible seam where the winner changes.
+- **`Multiband` (`planarBlendMode` 2, 2026-11-13) is `Nearest`'s partition with the low frequencies
+  cross-faded**, after a per-view, per-channel exposure gain (Brown and Lowe's gain compensation,
+  solved from the views sampled on the coarse low-band grid, low-passed per frame). Detail still comes from
+  exactly one view, so nothing can ghost; what fades is the brightness step each aircraft's own
+  auto-exposure leaves along a hard seam (27 -> 1.6 grey levels in the self-test). The low band is a
+  *normalised* blur (`blur(I*cover)/blur(cover)`), or every footprint's rim is pulled toward the
+  black outside it. `planarFeatherPixels` is the fade width. It is DJIScene's setting; the sim
+  scenes keep `Nearest`, where the exposures are equal and `Fixed + zoom 1` stays byte-identical.
 - **Blending weights are an analytic distance-to-border feather** in *source* pixels, normalised per
   pixel across all contributing views. A homography's alpha mask has a closed form, so unlike
   `StabStitcher` this needs no blur or erosion, and it generalises to any N for free. Under `Nearest`
@@ -1160,11 +1429,12 @@ an upgrade: StabStitch++'s parallax-tolerant TPS warps are what make the radiall
   `Flat` replaces it) — the quickest read on where the seams fall. The palette is keyed on **drone id**,
   not on position in the selection, so a colour means the same thing frame to frame; the key is printed
   on Python's periodic `[PLANAR]` line, because the selection changes as drones join or drop out. The
-  overlay is applied to the warped stack, so it works in both blend modes, and it is applied *after*
-  the PSNR measurement so the logged number still describes the real mosaic.
+  overlay is applied to the frames before they are sampled (a colour is the same colour wherever it is
+  resampled to), so it works in every blend mode, and *after* the PSNR measurement so the logged
+  number still describes the real mosaic.
 - **Overlap PSNR is measured over geometric coverage, not blend weight.** Under `Nearest` the weights
   are one-hot, so a weight-based overlap test finds no overlap anywhere and silently retires the one
-  diagnostic that quantifies pose error.
+  diagnostic that quantifies pose error. It is measured on the canvas and throttled (above).
 - **The projective-sanity gate is local Jacobian anisotropy** (`homography_anisotropy`), not the SVD
   condition number of the raw 3×3 — the latter is dominated by the metres-per-pixel unit scaling and
   reads ~35 000 for a perfectly benign nadir view, where the Jacobian reads 1.000. Mesh-distortion
@@ -1174,8 +1444,11 @@ an upgrade: StabStitch++'s parallax-tolerant TPS warps are what make the radiall
   GNSS-magnitude error (Ornstein–Uhlenbeck, with a **common-mode fraction** — nearby receivers share most
   of their error, and common-mode error translates the mosaic rigidly and costs nothing) for sizing how
   much refinement real drones would need.
-- **`compute_warps` runs the two photometric estimators**, not the geometric solve — that costs
+- **`compute_warps` runs the warp-thread estimators**, not the geometric solve — that costs
   microseconds and stays inline in `planar_pano` every frame, because the poses change every frame.
+  **Since 2026-11-13 the two switches drive `planar_align` by default** (the next section);
+  `PLANAR_LEGACY_ESTIMATORS=1` selects the two photometric estimators this bullet and its
+  sub-bullets describe, which the self-test still pins (section 10).
   What belongs on the warp thread is the *slowly-varying corrections*, which are what `_correction`
   holds. Each is independently switchable from the inspector (`planarPlaneSweep` / `planarPoseRefine`),
   and they move different parameters, so they are complementary rather than alternative.
@@ -1268,17 +1541,175 @@ an upgrade: StabStitch++'s parallax-tolerant TPS warps are what make the radiall
   - Estimator passes run on a quarter-resolution canvas with their **own** grid cache; sharing the
     render path's cache would miss on every call (different canvas size) and race across two threads.
 
+### PLANAR learned alignment (`planar_align`, `planar_track`, `planar_pose_filter`)
+
+A short summary for readers outside the code, with the assessment of end-to-end learning, is
+[docs/planar_learned_alignment.md](docs/planar_learned_alignment.md).
+
+What `planarPoseRefine` / `planarPlaneSweep` run by default since 2026-11-13: learned matches between
+the views, one alignment chosen consistently across the formation, and a bundle adjustment through
+the plane, with the result carried between solves by the images themselves. Measured by
+`tools/planar_stream_bench.py`, which plays a clip at frame rate with the estimators' answers arriving
+as late as they took to compute: plane-supported seam in source pixels (ORB, a detector the aligner
+never uses), median / 90th percentile, then the frame-to-frame jitter between views.
+
+| clip | pose only | photometric pair | `planar_align` |
+|---|---|---|---|
+| MED facade, 3 drones (1) | 13.4 / 13.9, 0.52 | 19.6 / 27.4, 1.17 | **2.1 / 2.5, 0.05** |
+| MED facade, 3 drones (2) | 9.8 / 11.4, 0.42 | 39.4 / 45.3, 1.12 | **2.1 / 2.1, 0.03** |
+| MED facade, 5 drones | 41.7 / 93.7, 1.86 | 14.9 / 119, 2.37 | **4.3 / 11, 4.4** (first 16 s: 3.7 / 4.4, 0.9) |
+| grass nadir, flown | 37.0 / 41.4, 1.15 | 5.6 / 9.4, 1.19 | **1.8 / 2.1, 0.35** |
+| grass nadir, contracting | 40.7 / 46.0, 0.62 | 9.0 / 10.4, 0.63 | **1.8 / 3.4, 0.33** |
+| nadir, 6 drones, 30 m | 42.8 / 44.3, 1.82 | 6.4 / 8.8, 1.92 | **1.8 / 2.1, 0.27** |
+| nadir, 6 drones, 40 m | 35.3 / 45.8, 1.25 | 6.1 / 7.9, 1.29 | **1.5 / 1.8, 0.22** |
+
+The ~2 px floor on the MED facade is the building, not the method: a free homography per pair leaves
+2.3-2.4 px there, because the louvre panels stand 0.5-1 m proud of each other. The 5-drone clip's
+tail is its last 4 s, where the formation climbs past the roofline and the facade leaves the frame.
+One update is 0.2 s for 3 drones and 0.5-0.6 s for 6 (0.6-0.9 s for 6 inside the live stitcher, where
+it shares a GIL with the render). Since 2026-11-16 the render thread's whole pass with the aligner
+on is 12 ms for 3 views and 13-17 ms for 6 at 2400x1600 (tracker ~3 ms; RTX 4090): see "The render
+reads one view per pixel" above. Points worth keeping:
+
+- **It solves 6 DoF per drone and the whole plane**: a camera-frame rotation and a world position
+  correction each, and the plane's *orientation* as well as its distance, by transfer error through
+  the plane with Gaussian priors on the published geometry (`PlanarBA`). The tilt is the largest
+  single error on real drones and neither photometric estimator can see it: a plane fitted through
+  3-6 GNSS positions is good to ~10 deg, and the MED clips were 5-6 deg out. The priors also pin the
+  similarity gauge, so a typed standoff 10% out yields a mosaic 10% larger in metres with no seam.
+- **`refine` is the poses, `sweep` is the plane, and either may be off**: the same independence the
+  photometric pair had. `planarSweepRange` is now the plane distance's sigma (formation-relative
+  plane; a raycast plane gets 1 m), `planarRefineRate` the low-pass on what is drawn, and
+  `planarRefineMaxShift` only widens a plausibility bound (a solution past max(it, 10 m) is discarded
+  whole, never clamped: a clamped correction is a view left visibly out of place).
+- **Views are rectified onto the prior plane before anything is matched.** That removes viewpoint,
+  scale and rotation, which is what lets nadir views with arbitrary headings be matched by a detector
+  that is not rotation invariant, and it leaves a displacement of metres to find instead of a
+  homography. Matches are converted back to source pixels through the same `G` the patch was warped
+  with, so they are exact measurements however wrong that `G` was.
+- **A wall of identical panels is the hard case, and six mechanisms handle it, in this order:**
+  - *Every pair is matched twice: LightGlue, plus mutual nearest neighbours within the gate*
+    (`_match`, 2026-11-15). LightGlue returns the one assignment it likes best over the whole window
+    and knows nothing of the hypothesis being tested. Between the two rows of the simulated wall it
+    put every match of every pair two storeys out **from exact poses** (the alignment that shares
+    most wall), so the published geometry never had a match to its name, while gated neighbours on
+    the same descriptors were 97-100% right. LightGlue's matches are kept: on unique texture they
+    outnumber the neighbours several to one.
+  - *The solution is then checked for whole periods* (`_hops`, `_resolve_hops`). With the views
+    registered to a pixel, each pair's mean dense-descriptor similarity is scored over relative
+    shifts (unweighted, by FFT: `_xcorr`), and one shift per view is chosen. Where a wall has
+    anything that does not repeat, one alignment stands out (0.67 against 0.50-0.55 between two
+    drones of one row); where it has nothing (two rows looking at identical storeys score within a
+    few hundredths at 0, 1 and 2 storeys out) alignments within `VERIFY_TIE` count alike and each
+    view goes to the one nearest where GNSS put it (`prior_centres`). A view that moves is solved
+    again from there. It runs after every acquisition and on every tenth tracking update
+    (`VERIFY_EVERY`), which is what stops a wrong lock defending itself: its own matches are within
+    the gate by construction.
+  - *The published geometry is tried first*, through the tight gate. It is accepted outright if it
+    explains half of everything the matcher returned and leaves no view out; otherwise a wide search
+    runs, and must explain 1.3x as much to overrule it (`WIDE_MUST_BEAT`). On storeys of identical
+    windows two alignments each explain a third of the matches and the images cannot say which is
+    right; the published one can, being the one that needed no panel moved. Without this rule the
+    aligner moved an exact simulated mosaic 135 px.
+  - *The shift graph* (`solve_shift_graph`): each overlapping pair gets a correlation surface of the
+    *dense* SuperPoint descriptors over plane shifts, and one shift per drone is chosen so the pairs
+    agree with each other and with GNSS (nodes: drones, unary: GNSS, edges: image evidence). Loops
+    resolve what no pair can: on the MED 5-drone clip single pairs peak a panel (4-8 m) out.
+  - *The pair score* weights each descriptor cell by how rare it is in its own view (inverse document
+    frequency: repeated slats vote for every period, a window for one), saturates its credit for
+    overlap at half the pair's best (a *sum* of similarity prefers the storey that shares more wall;
+    a *mean* lets a sliver outvote half a facade), and scores everything within 15% of the best
+    alignment's contrast as equal, so look-alikes are left to the other pairs and the prior.
+  - *A dilation of the shifts is a different surface, not pose error*: `s_i = kappa * c_i` is what
+    aligning on the building behind looks like, and GNSS error never takes that shape. `kappa` is
+    confined to what the plane-distance sigma allows. Separately, any match displaced by more than
+    60% of its pair's *published* baseline along it is far background and is set aside
+    (`FAR_PARALLAX_FRACTION`): a pair that shares mostly sky can otherwise "align" it by faking
+    metres of pose error, and every match will agree.
+- **The robust kernel is split along and across each match's epipolar direction** (the plane-offset
+  column of its own Jacobian): Cauchy across, where a match tests the cameras whatever it lies on;
+  Geman-McClure along, where it only tests whether the point is *on the plane*. Annealed from 30 px
+  (acquiring) or 16 px (tracking) to 2.5 px.
+- **LightGlue is created with `flash=False`, and that is load-bearing**: kornia's half-precision
+  attention path costs ~1.1 s for every keypoint count it has not seen, and every pair of every update
+  has a new one. Off, a pair is a steady 11-20 ms. The bundle adjustment's Jacobian is analytic
+  (asserted against autograd in the self-test: 25 -> 4 ms) and its normal equations go through numpy
+  (torch fans the 39-column product over 24 cores: 7 ms against 1).
+- **Acquire, then track.** After a lock the graph is skipped and the gate is 1.5 m. A view that goes
+  3 solves without support costs one wide search, then is left alone until it has held support for 8
+  (a view looking over the roof would otherwise buy a search a second). A view with no support keeps
+  its pose and is `weak`: it fills what nothing else sees and loses every tie (`WEAK_VIEW_PRIORITY`).
+- **`planar_pose_filter`: telemetry is 5 Hz and held.** In the clips the position changes on a
+  quarter of the frames, a sawtooth of up to 0.4 m at 2 m/s. Each drone's distinct samples are
+  interpolated at `t - 0.15 s` (`PLANAR_POSE_DELAY_S`; video is older than the telemetry it arrives
+  with, so the right pose usually lies between two samples already received). A stream that changes
+  every frame is passed through untouched, which is every simulated one.
+- **`planar_track`: an alignment is carried between solves by the images, not by the telemetry.**
+  This is what makes it work in flight, and the reason is specific: video latency differs per
+  aircraft and wanders with the link. One drone's picture ran ~1 s behind whenever its link was weak,
+  so at 1.5 m/s its view sat 1.5 m from where its pose said and came back when the formation stopped
+  (seam 2 -> 10 px for as long as the drones moved, whatever the update rate). A static scene does
+  not care when a picture was taken, so each view is drawn at `A(anchor -> now) . G(anchor)`: the
+  aligner's mapping for the very frame it solved on (`_make_anchors`), times that view's own
+  frame-to-frame image motion since (LK + robust affine). It is MViS's structure, inter-view
+  transforms tying the views together and temporal ones tying each to its past, with the temporal
+  half measured instead of fitted. Sub-points:
+  - *The solve starts from what is on screen* (`_seed_from_screen`), not from the last pose bias,
+    or a lagging drone's matches leave the gate the moment the formation stops and never return.
+  - *The low-pass is on the mapping, not on a bias* (`2 x planarRefineRate`, floor 0.3), with a view
+    more than 10 px from its old mapping snapped alone (`ANCHOR_SNAP_PX`). An unmeasured view keeps
+    the anchor it has; a fresh one would be its pose plus a correction nobody checked.
+  - *The tracker follows the plane, not the picture*: each tracked point is a multiple `lambda` of
+    its pose-predicted plane motion, and only the sharpest peak of `lambda` is fitted. Over a street
+    the building sides outnumber the road and move faster.
+  - Anchors older than 2.5 s are dropped (`MAX_ANCHOR_AGE_S`) and the view falls back to its pose.
+  - The canvas origin and axes are read off the reference view's carried mapping, so the whole
+    mosaic follows what that view shows rather than when its telemetry arrived.
+- **With exact poses it can only add its own noise: leave both switches off in the sim.** On
+  simulated clips with exact poses it costs 1.4-3.7 px, the floor of keypoint matching on a scene
+  that is not quite a plane. With 1 m / 1.5 deg of injected pose error (two draws per clip), the
+  views sit 23-52 px from their true places with pose only, 8-44 px with the photometric pair and
+  2.9-8.1 px with this; on the wall of windows 35-52, 33-44 and 2.9-3.9 px (twelve draws, direct:
+  median 2.9, worst 11).
+- **What it cannot do.** Where a wall repeats with nothing to tell its periods apart, the period is
+  GNSS's choice, right only while the GNSS error between those views is under half a period: two
+  rows of a formation looking at identical storeys are the case, since between them the wall looks
+  the same 0, 1 and 2 storeys out. Content off the plane is still drawn with parallax at the seams
+  (a homography per view is the model).
+- **The ORB seam cannot see a whole-period error, so simulated clips are also scored against their
+  true poses** (`planar_stream_bench.true_misplacement`, printed as "against the true poses"). A
+  view one window out matches its neighbours perfectly: the first version of this aligner scored
+  5.2 px on the simulated wall with views 3-6 m from their place, and that number went into the
+  first write-up as a success. Judge a repeating scene by this measure or by eye, never by the seam.
+- `tools/planar_stream_bench.py` (`--all`, `--clip`, `--configs off legacy learned`, `--trace`,
+  `--video`, `--pose-noise M,DEG` for simulated clips) is the measure; `planar_clip_bench.py` remains
+  the single-instant one. **Simulated clips come from `PlanarCaptureProbe`** (headless, on a bench
+  copy: `PlanarCaptureLauncher.Run` with `PLANAR_CAPTURE_OUT`): a camera copied from an FPV camera is
+  placed at planned poses, so a formation is exact and repeatable; three are recorded in
+  ScenicPatchCityWorld (a wall of six, six nadir over a junction, six nadir over open ground), kept
+  outside the repo at `D:\claude_planar_sim2`. Self-test section 13 covers the solver, the graph, the
+  blend and, when the networks load, the whole estimator, a repeating facade and a lagging video.
+
 ### PLANAR on real drones — there is no raycast out there
 
 Everything above assumes the sim. In the DJI scene the two things `PLANAR` depends on most — a
 per-frame camera pose and a scene plane — come from Unity internals that do not exist in the field, so
-both are supplied differently there. **Three settings and one flag** are what make it run:
+both are supplied differently there. **Three settings and one flag** are what make it run, and the
+last row is what makes it line up:
 
 | Where | Setting |
 |---|---|
 | `PyUniSharingFast` | `useManualIntrinsics = true`, `manualVerticalFovDeg = 46.4` (Mini 3 Pro at 16:9) |
 | `PyUniSharingFast` | `scenePlaneMode = FormationRelative`; `planarStandoffMetres` is now only the **fallback** — see below |
 | DJI_Swarm | `-ImageStreamPose` / `ImageStreamPose = $true` / `--image-stream-pose` |
+| `PyUniSharingFast` | `planarPlaneSweep` and `planarPoseRefine` on (the learned aligner; DJIScene has both), `planarBlendMode = Multiband` |
+
+The output size needs no entry: Python sizes the mosaic to 1.6 pixels per feed pixel (2100-2400 px
+for the recorded clips) and the canvas fits the formation (`AutoFit`, the default). **The mosaic is
+no longer what limits the detail out there; the feed map is.** The aircraft stream 1920×1080 and DJI_Swarm publishes
+800×450 of it (`FEED_IMAGE_WIDTH/HEIGHT`, `ImageSharing.ImageWidth/Height`), so the next step up in
+sharpness is a wider feed block (up to the 1280×720 block envelope), which is a change to
+`DroneFeedSharedMemory`'s geometry on both repos and not to the stitcher.
 
 **`planarStandoffMetres` is supplied by the PC and the inspector field is the fallback.**
 It used to be hand-typed, and a wrong value there is the single largest error in the mosaic — the
@@ -1384,8 +1815,9 @@ frame into the fixed-capacity section.
   everything else combined. Hold station and yaw slowly while capturing. `MAX_CAPTURE_SKEW_S` drops a
   view that has fallen behind the freshest one, which bounds this but cannot remove a skew common to
   every aircraft.
-- **Keep `planarBlendMode = Nearest`.** At 20–60 px of residual, `Feather` superimposes two offset
-  copies over most of the canvas; winner-take-all confines the error to a seam.
+- **`planarBlendMode = Multiband` (DJIScene's setting), never `Feather`.** `Feather` superimposes two
+  offset copies wherever the views disagree, which off the plane is always; `Multiband` keeps
+  winner-take-all for the detail and only fades the exposure step between aircraft.
 - **The sweep's capture range is narrower than `planarSweepRange` suggests, and the field is where that
   bites.** Its basin of attraction is roughly `L·Z/B`, where `L` is the scene texture's correlation
   length — on brick at 30 m behind a 15 m wall that is ±0.2–0.6 m, not ±4 m. The ACQUIRE/TRACK split and
@@ -1399,20 +1831,42 @@ frame into the fixed-capacity section.
   the raycast, which is a good prior; in the field zero is whatever standoff the operator typed, so that
   test measures the guess rather than the lock. The deployment-invariant read-out is the cost curve's
   shape, which is what `_maybe_log_estimators` prints.
-- **Cross-drone triangulation remains the stronger prior** and needs no new dependency: `BaseStitcher`
-  already loads SuperPoint plus BF/FLANN, and the formation's 8–25 m baselines put triangulated depth at
-  ~0.2 m at 30 m — inside the fine scan's basin directly, with no acquisition pass at all. **Not
-  implemented**; it is the next thing to build if ACQUIRE proves too slow or too easily fooled.
+- **The plane is now solved from matches between the drones** (`planar_align`, above), which is the
+  cross-drone triangulation this section used to list as the thing to build next: the photometric
+  sweep's narrow basin only matters under `PLANAR_LEGACY_ESTIMATORS=1`.
 
-Two checkers, both runnable without Unity:
+Four tools, all runnable without Unity (the fourth is `python tools/planar_bridge_bench.py --clip
+nadir_6drone_30m --scale 2 [--align]`: the real stitcher against a stand-in for Unity, for what the
+live system delivers and how fast):
+`python tools/planar_stream_bench.py --all` (the recorded clips, streamed; above),
 `python tools/planar_selftest.py` (geometry + end-to-end render) and
 `python tools/check_wire_layout.py` (asserts the C# and Python layout constants agree — a mismatch there
 is silent, since neither side fails to compile, it just reads a float from the middle of another field).
 
+**To watch it live on the recorded flights, use `python tools/planar_clip_player.py`** (2026-11-16): a small
+Tk window outside Unity that plays each usable clip into `DroneFeedSharedMemory` through DJI_Swarm's
+`clip_replay.py --loop` while Unity's DJIScene is in Play, shows which clip is playing and the stitcher's
+latest `[PLANAR]` lines, and advances every `--seconds` (25) or on Next / Previous / double-click.
+**Every clip change restarts `StitcherThreading.py`, and that is required**: the learned aligner carries
+its lock between solves, and a stitcher that saw the previous clip goes on rejecting the new one's
+solutions as implausible, holding the old alignment, with its estimator snapshot going stale. It also
+needs *Restart stitcher* after leaving and re-entering Play, since the stitcher exits 5 s after the
+heartbeat stops. It stops stray replays and stitchers when it starts, since a second replay is a second
+producer on a single-producer map. DJI_Swarm is looked for beside this repo (`--dji-swarm` otherwise).
+
 ## City scenes and the ScaledCity assets
+
+**Only five scenes stay in `Assets/Scenes`** (2026-11-20, the user's clean-up): `ScenicPatchCityWorld`,
+`ScenicPracticeBlockWorld`, `DJIScene`, and the separate research scenes `NBackExperiment` and `RingChallenge`, plus
+`BlockShapedPatchCityWorld`, kept beside them because it is a *source*: both scenic scenes are rebuilt from it, and the
+bench, `swarmtune apply` and S6-S11's harnesses read its SwarmManager. Every other scene below is in
+`Assets/Scenes/_Archive/`, moved with its .meta (GUIDs unchanged), still openable and rebuildable: the builders name the
+archive path, and a bare scene name (`bench.py --scene`, `swarm_params`, `SwarmBenchRunner`, `CityObstacleExport`) is
+looked for in `Assets/Scenes` and then in `_Archive`, so old runs' replicas still read the scene they flew.
 
 Flight scenes: `CityWorld`, `ScaledCityWorld`, `CrowdWorld` (Modular City Pack cities), `PracticeWorld`
 (generated from ScaledCityWorld, below), `PracticeBlockWorld` (generated from BlockShapedPatchCityWorld, below),
+`ScenicPatchCityWorld` (BlockShapedPatchCityWorld with a realistic look, generated from it; its own section below),
 `DiamondCityWorld`, `ProceduralCityWorld`, `VoronoiCityWorld`,
 `BlockCityWorld`, `BlockShapedCityWorld` and `BlockShapedPatchCityWorld` (generated cities, below), `FactoryScene`,
 `RingChallenge`, `NBackExperiment`, and `DJIScene`
@@ -1437,7 +1891,7 @@ there reaches the practice world only through a rebuild — which also discards 
 scene** (`Tools/Swarm/Build practice block world`, `PracticeBlockWorldBuilder`, 2026-11-03). It is the training scene
 for the block-shaped trials: a file copy of BlockShapedPatchCityWorld with a 20-building city baked in place of the
 trial city, the recorder stripped, and PracticeWorld's start line and hat stations
-(`PracticeWorldBuilder.AddStartLineAndStations`, 30 and 45 m down ParkRoad). Points worth keeping:
+(`PracticeWorldBuilder.AddStartLineAndStations`: the walkers 45 m down ParkRoad, the line behind them at 65 m, so they are not seen through its tint). Points worth keeping:
 - **The copy is the only way the trial tuning gets there.** S6's, S8's and S10's SwarmManager values (d_ref, `d_shield`,
   `d_obs`, the slide, the adaptive spread, the ellipse) were written into BlockShapedPatchCityWorld's YAML by
   `swarmtune apply`, and no builder sets them, so a scene built through `ProceduralCityWorldBuilder.Build` would fly
@@ -1458,7 +1912,7 @@ trial city, the recorder stripped, and PracticeWorld's start line and hat statio
 - **Each kept block keeps every street that names it**; the side outside the cut becomes −1, `edge`. This is because
   `CityDressing.BuildBlocks` clips each block's kerb from its streets. Block and street ids are kept, so the dressing's
   random streams dress each block as they would in seed 2.
-- `ProceduralCityProbe` checks it with `PROCEDURAL_PROBE_SCENE=Assets/Scenes/PracticeBlockWorld.unity` and
+- `ProceduralCityProbe` checks it with `PROCEDURAL_PROBE_SCENE=Assets/Scenes/_Archive/PracticeBlockWorld.unity` and
   `PROCEDURAL_PROBE_NO_RECORDER=1`. The first build passed twice: one goal (Block_B028), 96 walkers on the footpaths,
   a different hat each run, the bake adopted.
 
@@ -1663,6 +2117,168 @@ forces at every crash:
   over neighbours, so at 15 contacts come back (0.8/km) until `a` is scaled by about 9/(N−1), and
   drone-drone losses still rise with N.
 
+## ScenicPatchCityWorld: the patch city with a realistic look
+
+BlockShapedPatchCityWorld made to look like a city (2026-11-12, the user's request: nicer and more realistic while
+playing, more difference between buildings, at the frame rate the trial scene holds). **Same layout file, same
+colliders, same swarm tuning, rig, input, dressing rules, goals drawn at Play and recorder; only the look differs,
+and since 2026-11-20 the neighbour shield, which is on here and in ScenicPracticeBlockWorld and nowhere else** (the
+user's call; its own section below). `ScenicPatchCityWorldBuilder.Finish` sets it, so a rebuild keeps it.
+`Tools/Swarm/Build scenic patch city world` (`ScenicPatchCityWorldBuilder`; batch `.Run`) makes it from a file copy of
+BlockShapedPatchCityWorld, as PracticeBlockWorld is made and for the same reason (the trial tuning lives only in that
+scene's YAML). **Rebuild it after changing BlockShapedPatchCityWorld**; a rebuild discards hand edits to the scenic
+scene. First flown in the headset on 2026-11-16 (internal_4's SIMI), at 71.5 fps with ~98% of the 10 Hz rows at 72 in
+the swarm runs, as in the trial scene's. Everything it adds is in `Assets/Scenic/` and ten shaders; no project setting
+changed, the render pipeline is still the built-in one, and no other scene is touched. Points worth keeping:
+
+- **The buildings are drawn by `ScenicCity` + `ScenicBuilding`, and their colliders are still PrismBuilding's.** A
+  root with a `ScenicCity` gives each prism a scenic mesh and the one material `ScenicFacade.mat`
+  (`Swarm/Scenic Facade`); the MeshCollider keeps the 50 m prism, so the avoidance shapes, contacts, the recorder's
+  line of sight, `CitySignature` and analyse.py see the trial city. A root without it builds byte for byte as before.
+  - **Below the roof the mesh keeps to the prism.** Walls stand on the footprint; relief (cornices, fins, ledges,
+    balcony fronts) stands at most `ScenicBuilding.MaxProud` (0.5 m) out and only above the ground floor. A pedestrian
+    walks 1.1 m or more off the wall, so nothing drawn can hide one that the recorder's raycast counts as visible.
+    **No awnings, canopies or parked cars, for that reason**: they would hide hats the scoring sees.
+  - **Above the roof (50 m) the mesh is free**, because the ceiling is 45 m: extra floors on 140 of the 289 (the tallest 69 m), set-back
+    tops, roof plant, masts. `ScenicFacades.extraHeight` scales it (0 = the flat 50 m skyline).
+    It is 0.5 because of the landmarks, which were made taller to show over the roofs: of the street points that see a
+    landmark over the plain 50 m roofs, about 7% lose it at 0.5 (1-11% by landmark and eye height) and about 14% at 1,
+    where the tallest stands 88 m (scratch probe, every footprint taken to its full height, so an overstatement).
+  - **Six families dealt from the layout's seed** (brick, plaster, concrete, stone, glass curtain wall, dark cladding;
+    `ScenicBuilding.Deal`): each building takes, of seven candidates, the one least like those already dealt within
+    1.6 block spacings, so neighbours differ in material, colour and window pattern. 13 photographed wall materials
+    (Poly Haven, CC0) in two texture arrays built at Play from the imported textures (`ScenicFacades.Apply`; saved as
+    assets they would be tens of MB), which is why every wall texture must share one size, format and mip count.
+  - **A facade is a flat quad per edge and the shader does the rest**: windows set back by the view ray, frames,
+    sills, the sun's shadow of the reveal, a room behind each window (interior mapping), blinds, the sky's reflection
+    (or the street's other side below the roofline), shopfronts with sign bands, stains. No draw call or vertex is
+    added for any of it. **The per-face constants are `nointerpolation`**: interpolated, a "constant" differs in its
+    last bits from pixel to pixel and the hashes turn that into hatching.
+  - **Two meshes of one building.** The bake saves a lite mesh (walls and roofs, ~100 vertices); `ScenicCity.Finish`
+    swaps in the detailed one at Play (188,000 vertices in all, ~80 ms, and ~20 ms to batch) and static-batches them. Both report the same bounds, so the
+    occlusion baked on the lite mesh holds. The bake keeps the buildings out of load-time static batching for this.
+  - **The street level is kept dark behind the pedestrians, on purpose.** Shop glass and lobbies are dim by day
+    (`_ShopExposure` 0.08) and a ground floor's wall is capped at `MaxBaseLuminance` (sRGB 0.52), whatever the
+    building above is painted, because the walkers are pale figures seen against it. **Measured, they show better here, not worse**: over 237 views
+    of the same pedestrians from the same poses in both scenes (20, 40 and 70 m; 8 and 20 m up), rendered with and
+    without them, the clearly different pixels (dE > 20) are x1.26 the trial scene's (95% 1.20-1.32) and the
+    pedestrian's lightness against what is behind it 27 L* against 16. What is behind them is as dark as before
+    (L* 37 against 39); the figures are brighter, because this scene's light is. So **identification in this scene
+    is not comparable with runs flown in BlockShapedPatchCityWorld**; keep a series in one scene.
+- **The sun's shadows cost an FPV render nothing on the CPU (`CityLighting`).** A shadow-casting light would cull and
+  draw the city again from the sun in every one of ~140-300 renders a second. The city never moves, so its shadow is
+  drawn once at Play into one 8192 depth map, with a 512 x 32 x 512 volume of how much sky each point sees and a map
+  of where street furniture stands (~100 ms in all), and each drone camera gets two full-screen draws after its opaque
+  geometry that rebuild world position and facet normal from the depth buffer and multiply the picture by
+  (ambient x sky + sun x N.L x shadow) / (ambient + sun x N.L). That ratio does not depend on the surface's colour,
+  so the terrain, the pack's props, the trees, the pedestrians and the drones are all shaded without a new shader.
+  - **The shadows are gentle because the user asked** (2026-11-11: "there shouldn't be that much variance in lighting
+    when trying to identify the pedestrians"): `shadowStrength` 0.5, `skyOcclusionStrength` 0.5, `leastSky` 0.5, and
+    a sky as bright as the sun (ambient 0.60 up against a sun of 0.85). Ground in shade is about two thirds as bright as ground
+    in sun. Do not raise them without asking.
+  - It sets the ambient probe itself from three colours, so its ratio and the scene's shaders agree exactly, and
+    draws the skybox into the reflection cube once. The feeds' RenderTextures get a float depth while it is active
+    (`ScreenSpawn`), which the rebuilt positions need at range.
+  - **Only cameras with an `FPVCameraScript` are shaded**, and any passed to `Include`: the SPHERE display's cube
+    camera since 2026-11-20 (below, under the 360 camera). Pedestrians and drones cast no shadow (the walkers keep
+    `WalkerGroundShadows`).
+  - Written for Direct3D 11; other platforms' row order and depth range are handled from `SystemInfo`, untested.
+- **The ground.** Roads, footpaths and lawns are `Swarm/Scenic Ground`: the road keeps StreetSurface's mesh and reads
+  the pack's road textures only as a mask for the paint and the tyre tracks, over photographed asphalt laid in world
+  metres. The footpath is tinted to be no lighter than BlockShapedPatchCityWorld's.
+  - **The land round the city is this scene's own copies of the four city Terrain tiles**
+    (`Assets/Scenic/Terrain/CityTile_*.asset`, ~2 MB each): the shared tiles were one 512 px grass photograph every
+    7 m. Three photographed grounds mixed by noise, worn strips along the road in and round the city, the woods' edge
+    thinned raggedly, clumps planted in the clearing. **Heights are untouched**, so the ceiling and the height floor
+    are too. No tree stands within 75 m of the city, 45 m of the road in or 110 m of the spawn, and Tree9_3 has no
+    collider.
+  - **The landmarks' ground is this scene's own as well** (2026-11-12, the user's request: the turbine ridge's grass
+    did not match). `ScenicGroundBuilder.Landmarks` copies the ring's twelve tiles to `Scenic/Terrain/Ring_*.asset`
+    (~0.5 MB each) and repaints them: the ridge and the hills, which were a dark generated forest texture, are the
+    city's grassland with rock where the ground is steepest and copses of real trees where the forest paint was (few
+    on the ridge, none within 140 m of a turbine); the mountain keeps its rock and snow where they were painted, in
+    photographed rock and snow. Heights, the turbines, the mast, the lake and the mountain's own trees are untouched.
+    **The Landmarks prefab instance is unpacked in this scene first**, because *Place models* applies a scene
+    instance's overrides to the prefab the other four scenes share. So a change to Landmarks.prefab reaches this
+    scene only through a rebuild (which starts from BlockShapedPatchCityWorld's instance).
+  - **Every tile is drawn in `Swarm/Scenic Terrain`** (`ScenicTerrain.mat`, the terrains' `materialTemplate`): the
+    layers are laid in world metres, so tiles join without a seam; each is sampled at two scales, against the repeat;
+    steep ground is projected from the side, or the mountain's rock stretches into streaks. Four layers a tile, one
+    pass: grass, sand, field, dry grass on the city tiles; rock for sand on the ring; snow for dry grass on the
+    mountain's tiles. `drawInstanced` is off on them (the material builds no instanced mesh) and `basemapDistance`
+    is 20 km, or the far hills are drawn from Unity's low-resolution base map in the old flat look.
+  - **The ground runs on to the horizon**: a skirt mesh (`Distant ground`, 2000 to 3000 m) where the ring used to
+    end in a straight edge, and below the horizon the sky is the horizon's own colour blurred sideways (it was the
+    photograph's bottom row drawn out into streaks).
+  - The beaches are photographed sand (`ScenicSand`), not Landmarks' Sand layer. If the lake is edited in this
+    scene, `ClearTreesUnderLakes` adds Landmarks' Sand as a fifth layer: rebuild the scene after such an edit.
+  - `Mathf.SmoothStep(a, b, t)` interpolates between a and b; it is not GLSL's smoothstep. The first paint used it as
+    one and came out uniform sand with no trees.
+- **The street furniture is the same props in the same rules, restyled** (2026-11-12, the user's request;
+  `ScenicPropsBuilder`). The pack draws nearly every prop in one material, a Standard (Specular) atlas at smoothness
+  0.95 with saturated paint, which read as plastic under this sky.
+  - **`CityDressing.materialSwaps` does it** (empty in every other scene, and left out of the dressing's signature
+    while empty, so their bakes stay current): every copied prop part drawn in a `from` material is drawn in its
+    `to`. Here the pack's atlas and bark go to `Swarm/Scenic Prop` (desaturated, matte, grime, darker at the foot),
+    and `cutoutLeaves` is `Swarm/Scenic Leaves` (light through the leaves, a different green tree to tree). The
+    materials only reference the pack's textures. The swaps live on the scene's CityDressing, so any redress keeps
+    them.
+  - **Furniture keeps out of the doorways.** The facade shader and `ScenicBuilding.Doors` place each door by the same
+    integer rule (a door to every shop, or to every eight bays of a lobby or a masonry base; the door seed rides in
+    `uv7.w` with the shop's bay count), and the dressing takes a 1.6 × 0.7 m zone in front of each (1,947 of them)
+    before placing anything; a bench or planter that would stand in one slides along the wall, else it is skipped
+    (128 of 5,036 spots). Only with a `ScenicCity` on the root, where it adds `doors` to the signature.
+  - **`Tools/Swarm/Block-shaped city…` knows the scene**: before a redress or a bake it re-applies the scenic
+    surfaces and prop materials (`ScenicPatchCityWorldBuilder.KeepLook`), and after a bake it rebakes the flight
+    occlusion where the scene has one. Anything in BlockShapedPatchCityWorld that should reach this scene still
+    wants the full `Build scenic patch city world`.
+- **The feed screens are unlit here** (`ScreenSpawn.feedScreenMaterial`, `Swarm/Feed Screen`; empty in every other
+  scene, which keeps the Standard emissive screens). A black Standard surface still reflects the sky and the sun, a
+  different veil on each screen of the ring; under this scene's brighter sky that would wash the feeds out.
+- **Measured** (2026-11-12, headless, the recorded headset flight `BBCC_t4_Swarm_20261103_172549` replayed at 72 Hz
+  pacing with 1920x1080 feeds; eight interleaved pairs, the last five on the scene with its landmark ground and
+  restyled props): 71.96-71.97 fps and 99.7-99.9% of the 10 Hz rows at 72 in both scenes, no more than 0.02% of
+  frames over 13.9 ms in either; main thread 3.3-3.5 ms a frame in the trial scene and 3.2-3.7 here (worst 1%: 6.0-6.5
+  and 5.8-6.6); one FPV render 0.81-0.84 ms of main thread there and 0.74-0.87 here (every building in one material);
+  GPU 30-31% there and 31-33% here, video memory 3.0 -> 3.3 GB.
+  - **The swarm flies the same city**: Unity fits all 289 buildings' avoidance shapes identically in the two scenes
+    (`EllipseFitProbe`, every number equal), and SwarmManager, swarmSpawn, InputManager and InterfaceManager are
+    equal field for field. The replays' tracks agree to 0.2 m for 40 s and then drift apart by the same amount
+    within a scene as between them.
+  - **Drone losses in the replays: a colliding pair in 4 of 8 runs here (5 pairs), in 1 of 8 in the trial scene**
+    (Fisher two-sided p ~ 0.28; the feed-resolution bench's baseline lost a pair in one run of two). Four of the six
+    pairs, the trial scene's one among them, collided where the swarm enters the city (x -275 to -217, z 12 to 70),
+    which is where the recorded headset flight lost its own pair in the trial scene: the replay sits on a near
+    miss there. Nothing found that could make the scenes differ, and sixteen runs cannot show that they do; if
+    losses in the headset look more frequent here, that spot is where to look. **SIMI's first headset flights here
+    (2026-11-16) lost three pairs in one swarm run, none at that spot**, by the trial scene's own mechanism: the stick
+    shield braking one drone at a facade while its partner flew on into it (docs/trials/internal_4.md, "Why the swarm
+    lost drones"); the swarm's settings, the frame rate and the editor log were as in the trial scene's runs.
+  **A probe that saves a RenderTexture must make it sRGB** (`RenderTextureDescriptor.sRGB = true`): the descriptor's
+  default is linear, and every picture judged from one is far too dark and too contrasty.
+- The textures and the sky are Poly Haven's (CC0): the sky kloofendal_48d_partly_cloudy_puresky; walls red_brick_03,
+  brick_wall_006, brown_brick_02, painted_brick, concrete_wall_008, concrete_wall_004, white_stucco,
+  painted_plaster_wall, stone_tile_wall, granite_tile_03, marble_01, exterior_wall_cladding_03, concrete_tile_facade,
+  bitumen; ground asphalt_02, concrete_pavement, forrest_ground_01, leafy_grass, withered_grass, aerial_grass_rock,
+  coast_sand_01, aerial_rocks_02, snow_field_aerial (the grasses graded greener, the snow brighter). 36 MB under
+  `Assets/Scenic`, 15 MB of it the sixteen terrain tiles and the distant ground; the scene file is 24 MB. They were prepared by scripts kept outside the repo (`D:\claude_scenic_bench\probe`: `fetch_assets.py`,
+  `prep_assets.py`, and the probes that made every number here).
+- **`ScenicPracticeBlockWorld` is its practice scene** (2026-11-12, the user's request; `Tools/Swarm/Build scenic
+  practice block world`, `PracticeBlockWorldBuilder.RunScenic`): PracticeBlockWorld's build (the same copy of
+  BlockShapedPatchCityWorld, the same 20-building practice city, goal, start line and hat stations, the recorder
+  stripped) with the scenic look put on by `ScenicPatchCityWorldBuilder`'s own two halves, `Dress` before the bake and
+  `Finish` after, so the two scenic scenes differ only in their city. Points worth keeping:
+  - **Its city tiles are its own** (`Scenic/Terrain/PracticeTile_*`, ~2 MB each): the clearing and the worn strips
+    follow the city they are painted round. `ScenicGroundBuilder.Surroundings` has to start from the source scene's
+    tiles, which is why it copies BlockShapedPatchCityWorld rather than the scenic scene.
+  - **It shares the scenic scene's landmark ring and distant ground**: `Landmarks(scene, reuse: true)` takes the
+    existing `Ring_*` copies as they stand, and builds them only if they are missing. So **rebuild it after rebuilding
+    ScenicPatchCityWorld**, as PracticeBlockWorld after BlockShapedPatchCityWorld.
+  - Measured on the same replay (whose sticks were flown in the trial city, so only the frame rate means anything):
+    71.94 fps, 99.7% of rows at 72, main thread 3.0 ms a frame, 0.62 ms per FPV render. First flown in the headset by
+    SIMI on 2026-11-16 (unrecorded practice, as every practice scene is; the swarm lost a pair there, in the editor log).
+- Not done: the pedestrians (unchanged, at the user's word).
+
 ## Testing swarm changes offline (headless bench + replica)
 
 Two tools in `Assets/Scripts/swarm/Bench/`, described in full in its `README.md`. The **headless Unity
@@ -1721,16 +2337,16 @@ status, dates), each study's page links, the code names, how to rebuild each pag
 work through it before designing a new one, and add an entry (and any new lesson) for every new study. Code, specs and
 output folders keep the code names, and so do the sections below.
 
-| | S1 Goal Visibility | S2 Hidden Goal Search | S3 City Roaming | S4 Split and Surround | S5 Block-Shaped Surround | S6 Patch City Tuning | S7 Building Flow | S8 Footprint Avoidance | S9 Street Spread | S10 Ellipse Avoidance | S11 Wrap Hold |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| code name | the density study | the search study | the clutter study | the split study | the block-shaped study | the patch-city tuning | the flow study | the shape study | the spread study | the ellipse study | the wrap study |
-| summary: findings, limits, open decisions | [S1_goal_visibility.md](docs/studies/S1_goal_visibility.md) | [S2_hidden_goal_search.md](docs/studies/S2_hidden_goal_search.md) | [S3_city_roaming.md](docs/studies/S3_city_roaming.md) | [S4_split_and_surround.md](docs/studies/S4_split_and_surround.md) | [S5_block_shaped_surround.md](docs/studies/S5_block_shaped_surround.md) | [S6_patch_city_tuning.md](docs/studies/S6_patch_city_tuning.md) | [S7_building_flow.md](docs/studies/S7_building_flow.md) | [S8_footprint_avoidance.md](docs/studies/S8_footprint_avoidance.md) | [S9_street_spread.md](docs/studies/S9_street_spread.md) | [S10_ellipse_avoidance.md](docs/studies/S10_ellipse_avoidance.md) | [S11_wrap_hold.md](docs/studies/S11_wrap_hold.md) |
-| manual: method, every result, how to run | [docs/density_study/](docs/density_study/README.md) | [docs/search_study/](docs/search_study/README.md) | [docs/clutter_study/](docs/clutter_study/README.md) | [docs/split_study/](docs/split_study/README.md) | [docs/shaped_study/](docs/shaped_study/README.md) | [docs/swarm_tune/](docs/swarm_tune/README.md) | [docs/swarm_flow/](docs/swarm_flow/README.md) | [docs/swarm_shape/](docs/swarm_shape/README.md) | [docs/swarm_spread/](docs/swarm_spread/README.md) | [docs/swarm_ellipse/](docs/swarm_ellipse/README.md) | [docs/swarm_wrap/](docs/swarm_wrap/README.md) |
-| code (`Assets/Scripts/Experiment/citysim/`) | `vissim.py` tiers, `capability.py`, `transit.py`, `explorer.py` | `search.py`, `pilots.py`, `pilotfit.py`, `search_dashboard.py` | `clutter.py`, `clutter_stats.py`, `clutter_report.py` | `blockcity.py`, `split_probe.py`, `split.py`, `split_report.py` | `shaped.py`, `shaped_replays.py`, `shaped_report.py` | `swarmtune.py`, `swarmtune_replays.py`, `swarmtune_report.py` | `swarmflow.py`, `swarmflow_replays.py`, `swarmflow_report.py` | `swarmshape.py`, `swarmshape_replays.py`, `swarmshape_report.py` | `swarmspread.py`, `swarmspread_replays.py`, `swarmspread_report.py` | `swarmellipse.py`, `swarmellipse_bench.py`, `swarmellipse_replays.py`, `swarmellipse_report.py` | `swarmwrap.py`, `swarmwrap_bench.py`, `swarmwrap_replays.py`, `swarmwrap_report.py` |
-| outputs (`experiment_results/`) | `density_study/` | `search_study/` | `clutter_study/clutter/` | `split_study/` | `shaped_study/` | `swarm_tune/` | `swarm_flow/` | `swarm_shape/` | `swarm_spread/` | `swarm_ellipse/` | `swarm_wrap/` |
-| page | [explorer](https://claude.ai/artifact/NLNeGtKvo5vYW11Rj563qc) | [dashboard](https://claude.ai/artifact/9KcgYMcAH4RRWWSKdFbU59) (a light rebuild) | [results](https://claude.ai/artifact/3e13hWAnvaHGyvJoADAN5J), [report](https://claude.ai/artifact/RTdZRe192eeGPoJaQ26A3s) | [results](https://claude.ai/artifact/C1PtAjZybB7JdAkoJy2xXD) | [results](https://claude.ai/artifact/PrHZmczN5CnhAvZLQTCkb9) | [results](https://claude.ai/artifact/EXW3359CjhLNfHg6SpaBvF) | [results](https://claude.ai/artifact/UkwGfhkWqnBAqF4iuBiz9a) | [results](https://claude.ai/artifact/BSzcnGUAjtXe7w23jBBqVc) | [results](https://claude.ai/artifact/3tbJxGdDjKzmRVxqEyXmNx) | [results](https://claude.ai/artifact/QZHj23gYuV4xhfS7uwb6At) | [results](https://claude.ai/artifact/658t8HQXHxpyqU6T7VX7CD) |
+| | S1 Goal Visibility | S2 Hidden Goal Search | S3 City Roaming | S4 Split and Surround | S5 Block-Shaped Surround | S6 Patch City Tuning | S7 Building Flow | S8 Footprint Avoidance | S9 Street Spread | S10 Ellipse Avoidance | S11 Wrap Hold | S12 Distributed Views | S13 Density Scaling | S14 Hat Search Strategies | S15 Screen Width | S16 City Size |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| code name | the density study | the search study | the clutter study | the split study | the block-shaped study | the patch-city tuning | the flow study | the shape study | the spread study | the ellipse study | the wrap study | the views study | the scaling study | the hat-search study | the screen-width study | the city-size study |
+| summary: findings, limits, open decisions | [S1_goal_visibility.md](docs/studies/S1_goal_visibility.md) | [S2_hidden_goal_search.md](docs/studies/S2_hidden_goal_search.md) | [S3_city_roaming.md](docs/studies/S3_city_roaming.md) | [S4_split_and_surround.md](docs/studies/S4_split_and_surround.md) | [S5_block_shaped_surround.md](docs/studies/S5_block_shaped_surround.md) | [S6_patch_city_tuning.md](docs/studies/S6_patch_city_tuning.md) | [S7_building_flow.md](docs/studies/S7_building_flow.md) | [S8_footprint_avoidance.md](docs/studies/S8_footprint_avoidance.md) | [S9_street_spread.md](docs/studies/S9_street_spread.md) | [S10_ellipse_avoidance.md](docs/studies/S10_ellipse_avoidance.md) | [S11_wrap_hold.md](docs/studies/S11_wrap_hold.md) | [S12_distributed_views.md](docs/studies/S12_distributed_views.md) | [S13_density_scaling.md](docs/studies/S13_density_scaling.md) | [S14_hat_search.md](docs/studies/S14_hat_search.md) | [S15_screen_width.md](docs/studies/S15_screen_width.md) | [S16_city_size.md](docs/studies/S16_city_size.md) |
+| manual: method, every result, how to run | [docs/density_study/](docs/density_study/README.md) | [docs/search_study/](docs/search_study/README.md) | [docs/clutter_study/](docs/clutter_study/README.md) | [docs/split_study/](docs/split_study/README.md) | [docs/shaped_study/](docs/shaped_study/README.md) | [docs/swarm_tune/](docs/swarm_tune/README.md) | [docs/swarm_flow/](docs/swarm_flow/README.md) | [docs/swarm_shape/](docs/swarm_shape/README.md) | [docs/swarm_spread/](docs/swarm_spread/README.md) | [docs/swarm_ellipse/](docs/swarm_ellipse/README.md) | [docs/swarm_wrap/](docs/swarm_wrap/README.md) | [docs/views_study/](docs/views_study/README.md) | [docs/scaling_study/](docs/scaling_study/README.md) | [docs/hat_search/](docs/hat_search/README.md) | the registry entry | [docs/city_size/](docs/city_size/README.md) |
+| code (`Assets/Scripts/Experiment/citysim/`) | `vissim.py` tiers, `capability.py`, `transit.py`, `explorer.py` | `search.py`, `pilots.py`, `pilotfit.py`, `search_dashboard.py` | `clutter.py`, `clutter_stats.py`, `clutter_report.py` | `blockcity.py`, `split_probe.py`, `split.py`, `split_report.py` | `shaped.py`, `shaped_replays.py`, `shaped_report.py` | `swarmtune.py`, `swarmtune_replays.py`, `swarmtune_report.py` | `swarmflow.py`, `swarmflow_replays.py`, `swarmflow_report.py` | `swarmshape.py`, `swarmshape_replays.py`, `swarmshape_report.py` | `swarmspread.py`, `swarmspread_replays.py`, `swarmspread_report.py` | `swarmellipse.py`, `swarmellipse_bench.py`, `swarmellipse_replays.py`, `swarmellipse_report.py` | `swarmwrap.py`, `swarmwrap_bench.py`, `swarmwrap_replays.py`, `swarmwrap_report.py` | `views_human.py`, `views.py`, `views_bench.py`, `views_replays.py`, `views_results.py`, `views_reading.py` | `scaling.py`, `scaling_stats.py`, `scaling_replays.py`, `scaling_results.py`, `scaling_reading.py` | `hatsearch.py`, `hatsearch_post.py`, `hatsearch_stats.py`, `hatsearch_replays.py`, `hatsearch_results.py` | `Assets/Scripts/Experiment/screen_width/`: `screen_gaps.py`, `screen_walkers.py`, `screen_page_data.py`, `build.py` | `citysize.py`, `citysize_replays.py`, `citysize_results.py` |
+| outputs (`experiment_results/`) | `density_study/` | `search_study/` | `clutter_study/clutter/` | `split_study/` | `shaped_study/` | `swarm_tune/` | `swarm_flow/` | `swarm_shape/` | `swarm_spread/` | `swarm_ellipse/` | `swarm_wrap/` | `views_study/` | `scaling_study/` | `hat_search/` | `screen_width/` | `city_size/` |
+| page | [explorer](https://claude.ai/artifact/NLNeGtKvo5vYW11Rj563qc) | [dashboard](https://claude.ai/artifact/9KcgYMcAH4RRWWSKdFbU59) (a light rebuild) | [results](https://claude.ai/artifact/3e13hWAnvaHGyvJoADAN5J), [report](https://claude.ai/artifact/RTdZRe192eeGPoJaQ26A3s) | [results](https://claude.ai/artifact/C1PtAjZybB7JdAkoJy2xXD) | [results](https://claude.ai/artifact/PrHZmczN5CnhAvZLQTCkb9) | [results](https://claude.ai/artifact/EXW3359CjhLNfHg6SpaBvF) | [results](https://claude.ai/artifact/UkwGfhkWqnBAqF4iuBiz9a) | [results](https://claude.ai/artifact/BSzcnGUAjtXe7w23jBBqVc) | [results](https://claude.ai/artifact/3tbJxGdDjKzmRVxqEyXmNx) | [results](https://claude.ai/artifact/QZHj23gYuV4xhfS7uwb6At) | [results](https://claude.ai/artifact/658t8HQXHxpyqU6T7VX7CD) | [results](https://claude.ai/artifact/CpfcK1bowUzPQk8bEkwzEC) | [results](https://claude.ai/artifact/CfjqgmbfF1z5vPRXkCjTAo) | [results](https://claude.ai/artifact/WBqRhvfnzRxRWYKwCRDqwt) | [results](https://claude.ai/artifact/24QJCtvhXG34QjzrGf7aeU) | [results](https://claude.ai/artifact/Cs2f6cbVThTQew6KWuZg4f) |
 
-All of them are on one hub page, the **[Swarm Study Index](https://claude.ai/artifact/8FbWjQ3bF7C65khZYJ3aN5)**
+All of them are on one hub page, the **[Swarm Study Index](https://claude.ai/artifact/R9BnwiqixJBNjbXkeqzJLg)**
 (source `docs/studies/hub.html`), and every study page links back to it from the top of its masthead
 (`← Swarm Study Index`, the user's requirement since 2026-10-28; a new page needs it too). The pages are private claude.ai artifacts: read one with the Artifact tool, never by
 web fetch, and update it by its URL, which keeps the link the user has. Every page is built from the repo, so a lost
@@ -2570,6 +3186,138 @@ Invariants:
   beside the building 0.4–1.2 of its radius off its centre and a hold on it, calibrated against ERKS's wrapped moments
   (`swarmwrap_calib`). Route indices: screen 19000, confirmation 20000, bench 21000.
 
+## Neighbour shield: holding back a drone closing on a braked one
+
+`SwarmManager.neighbourShield` (2026-11-19, built at the user's request after internal_4's losses). **On in the two
+scenic scenes, ScenicPatchCityWorld and ScenicPracticeBlockWorld, since 2026-11-20 (the user's call), off in every
+other scene**, BlockShapedPatchCityWorld included, so the bench and the harnesses, which fly that scene, fly it off
+unless a row turns it on. `ScenicPatchCityWorldBuilder.Finish` turns it on in both scenic builds, so rebuilding them
+from BlockShapedPatchCityWorld keeps it. internal_4 goes on across the change, so its runs from 20 November fly it and
+the earlier ones did not: tell them apart by `neighbourShield` in the run's `_swarm.json` (absent = off). Every drone lost in internal_4 was a pair: the building shield took the stick from a drone
+at a facade while the drone behind it on the stick line kept full stick and hit it at up to 9 m/s from 16–22 m back,
+too fast for the damper's 3 m reach and with the lattice outvoted by the velocity loop. On, the part of a drone's
+(already building-shielded) command pointing at a neighbour may not exceed that neighbour's own velocity along the line
+plus `sqrt(2 neighbourShieldDecel (d - neighbourShieldGap))`, the closing speed that braking sheds before the gap
+(defaults 2.5 m/s² and 4 m). Outputs: `experiment_results/neighbour_shield/`. Points worth keeping:
+- **Off is the law exactly as before**: the neighbour list is only filled while the switch is on, and an empty list
+  returns the building shield's command untouched (`OlfatiSaber.ShieldFromNeighbours`, `swarm_replica.neighbour_shield`).
+  Horizontal swarming only; a lone drone has no neighbours, so the single-drone condition is unaffected.
+- **Its change is projected out of the buildings within d_shield, as the damper is, and that is load-bearing.** Taking
+  off the part towards a neighbour that stands farther from a wall takes off an outward part too, which hands back the
+  inward stick the building shield removed: without the projection the replica's building entries on internal_4's
+  sticks rose 91 → 145; with it, 91 → 93. It only removes (never reverses) and the result is held to the stick's length.
+- **It is not Olfati-Saber's**: in the paper neighbours meet only through the α terms and the command never depends on
+  them. It is the same kind of addition as the building shield, and leaves the lattice's potential untouched.
+- **Cruise is untouched beyond about gap + 0.6 m**: a cruising drone commands ~1.7 m/s more than it flies (drag, the
+  velocity loop's steady state at 9.31 m/s commanded is 7.6), which the envelope covers only past that. So **the gap
+  must stay well under the formation's neighbour spacing**: at d_ref 0.4 (~2 m apart, other scenes' dial minimum) it
+  perturbs cruise (replica: a pair under 1 m for 3.7% of the cruise against 0). The patch cities fly 1.7–2.0.
+- **Measured** (replica): internal_4's 11 swarm runs re-flown from their recorded sticks, 6 seeds, drone-drone kills
+  18 → 2 (a softer 3.0/3 m and a firmer 2.0/5 m setting gave 0 and 1); 600 fresh street routes a row (S9's harness,
+  route indices from 23000, ContactSim) loss events 35 → 4, ×0.11 (0.03–0.32), contacts ×1.07 (0.81–1.43), progress
+  −1.1% route by route, split episodes ×1.19 (1.03–1.39); the spread step response identical (it does nothing with the
+  stick centred). **Unity** (`nshield_bench1`, BlockShapedPatchCityWorld, 300 street routes from 22000 + 40 head-on
+  flights a row, the same flights in both): colliding pairs 15 → 2, ×0.13 (0.01–0.57, p 0.002), building contacts
+  44 → 42 (×0.96, 0.61–1.49), hard contacts 29 → 20, speed −1.0% flight by flight, hull fraction 0.697 → 0.679
+  (−2.6%, ~0.2 fewer drones on the hull in the streets), time in pieces 3.0% → 3.7% (p 0.04), the streets' cohesive
+  speed 6.15 → 6.04 m/s (−1.9%). The head-on flights lost nothing in either row and split round the building
+  0.07 s later. The replica's twins of those flights agree (drones lost per km 0.273 → 0.051, Unity 0.264 → 0.034).
+- **Its costs are the tail held back**: a drone behind a braked one now waits instead of ramming, so the formation is
+  a little slower, splits round a building a little more often and has slightly fewer drones on the hull. Raising
+  the gap or lowering the braking should hold it back more; only the defaults were flown in Unity.
+- The harness is `citysim/nshield.py` (`plan`, `gate`, `unity`, `replica`, `stats`); rows are
+  `experiment_results/neighbour_shield/bench_cands.json`, the scene's law named field by field, off and on.
+
+## S13 Density Scaling: task time against how built-up the city is
+
+How the trials' whole task (S12's model: three goals, their crowds, the hat; noticing and recognition fitted to
+internal_4) scales with the city's coverage, 3.5% to 25.6% with today's trial city at 17.2%, for one drone, the 360
+drone at the feeds' sharpness, the swarm kept to the streets and the swarm flown through the blocks (splitting round
+buildings and wrapping each goal building), plus `wrap`, `single_i4` and `sphere2k` (2026-11-20/21, the user's request),
+**extended 2026-11-23/24 to 0.4%-49.8%** (s0.15, s0.30 below; w0.75, w0.00 and `grow` levels g1.50, g3.00 above, each
+facade grown past its kerb until 12 m separate them; manual section 7.8, `rule_ext.json`).
+**[docs/scaling_study/README.md](docs/scaling_study/README.md) is the manual**; the code is `citysim/scaling.py`,
+`scaling_stats.py`, `scaling_replays.py`, `scaling_results.py` (+ `.html`) and `scaling_reading.py`, the outputs
+`experiment_results/scaling_study/`. Invariants:
+- **Density moves no building**: every building of the trial city's design stays where it stands and is resized,
+  shrunk about its centroid (`s0.45`–`s0.90`) or grown towards the kerb (`w2.80`–`w1.50`), so the streets, the goals,
+  the hats and every route are the same at every level (above w1.50 the walkers walk in the road). The goals are drawn
+  on the base city and kept
+  (`draw_goals(C0, C, seed)`); a session is one goal draw flown at every level, which is what the paired ratios and
+  the slopes resample. The level layouts live in `layouts/sweep~/` (`level_path`).
+- **Between goals every system flies a coverage search** (`CoverMap`/`CoverPilot`), not S12's walk, which is kept as
+  the `walk` sensitivity. Its "done" test has a way out (`MAX_TRIES`), or one condition spends its time on a target it
+  cannot finish (lesson 63).
+- **Each goal's time is split into searching, the approach and at the goal, and the parts add up**
+  (`scaling_stats.phases`: the noticing time clamped between the previous press and the zone). The first split
+  double-counted and told the wrong story (lesson 61).
+- **The page's prose is generated from the numbers** (`scaling_reading.py`), so a rebuild cannot leave a stale figure;
+  a claim the numbers stop supporting has to be rewritten there by hand. Held-out cities (seeds 2 and 3) are read one
+  by one, never pooled.
+- Do not edit `scaling.py` or anything it imports while a run goes: each retry round's pool re-imports it.
+- **Findings**: the swarm's lead over one drone shrinks as the city fills in (through the blocks 0.50× → 0.81×, in the
+  streets 0.53× → 1.02×; today 0.70× and 0.89×), lost between goals, where its cameras look at walls; wrapping and
+  flying through the blocks keep it ahead. One drone's flat curve (×1.02 per 0.1) is partly its street circle passing
+  nearer the walkers as the buildings grow. Both held-out cities and both sensitivities agree for both swarms; the
+  360 drone's shrinking lead does not reproduce. **The extension**: below 3.5% the lead stops growing (0.50× down to
+  0.4%: an open city's crowds are all noticed ~230 m off); above 25.6% it shrinks more slowly until it is gone (through
+  the blocks level with one drone at 41-50%, in the streets 1.12-1.23× slower and losing drones), because a crowd is
+  seen only from its own street and spotting is nearly all of the time between goals. The swarm's time at a goal also
+  rises there; a tilted-gimbal check (`scaling_tilt.py`) rules out the camera's pitch, so its cause is open. The trial
+  city's slope above 25.6% (×1.11) is flat within the held-out cities' wider intervals. A trial series in a city of
+  another density is a different comparison, not a replicate.
+
+## S14 Hat Search Strategies: the hat-search study
+
+Once a goal is found, which way of searching it finds the hat soonest, for one drone, the 360 drone (MatchedToFeeds)
+and the swarm (2026-11-24/25, the user's request, run unattended for ~8 h). Only the goal is flown: all 175 goals
+BlockGoals can draw in the trial city (`practicecity.candidates`), the hat on a random walker of a random ring building,
+the pilot arriving from a random street; 53 strategies, S12's recognition hazard, the 2-D replica with the scenic
+scene's law. **[docs/hat_search/README.md](docs/hat_search/README.md) is the manual**; the code is
+`citysim/hatsearch.py`, `hatsearch_post.py`, `hatsearch_stats.py`, `hatsearch_replays.py`, `hatsearch_results.py`
+(+ `.html`), the outputs `experiment_results/hat_search/`. Invariants:
+- **Each trial is scored by the exact expectation over the recognition threshold** (`E[T] = 1 s + ∫ exp(-Λ) dt`, the
+  flight flown on past the likely press), valid because nothing a strategy does depends on the press. Every hazard
+  variant is a second integral over the same flight. Do not reuse it where a pilot reacts to the press (S12/S13 draw it).
+- **Every strategy and system of a draw meets the same hat and arrival** (`hatsearch.draw`), and goal sites are the
+  units (site-cluster bootstrap); ratios are paired on shared trials.
+- **The rule (`rule.json`) fixed the stages before the screen**: screen (all strategies, draw 0), main (top 3 + S13's
+  way + internal_4's way, draws 2-5; altitude variants a sensitivity, never eligible), refine (the winner's one-factor
+  variants, draws 6-7; a variant replaces it only with its interval wholly below 1). `extra` and `post` are exploratory
+  and choose nothing; `post` was added after the screen was read and says so.
+- **Findings**: one drone and the 360 drone circle the goal building on its streets at full stick with the camera (or
+  head) on the ring buildings across the street (0.79x and 0.74x S13's way, 0.60x and 0.61x internal_4's; full stick a
+  further 5% and 10%); the swarm wraps the goal building and turns the screens round the pilot at 20 deg/s (0.74x S13's
+  wrap, 0.62x internal_4's). A close pass beats an early sighting (half rate by 26 m, facades ~25 m apart across a
+  street); no hover watches enough of the ring except round five-building rings; the swarm's limit is the pilot's
+  attention (the hat on a screen in 12-16 s, found in 21 s with perfect attention, 40-54 s through the head traces).
+  Each its best way: one drone ÷ swarm 1.93, 360 drone ÷ swarm 1.66, one drone ÷ 360 drone 1.17.
+- `hatsearch_replays` writes by deleting first (`_write`): overwriting a file in place under `experiment_results/`
+  failed now and then with Errno 22 on this machine.
+
+## S16 City Size: how large the trial city should be
+
+For the next trial series (2026-11-30/12-01, the user's question): what a smaller city does to each system's task time
+and to the swarm's lead, and which size a paper can defend on its own terms. S13's model flown on square cuts of the
+trial city's design (730, 640, 550 and 460 m on a side). **[docs/city_size/README.md](docs/city_size/README.md) is the
+manual**; the code is `citysim/citysize.py`, `citysize_replays.py`, `citysize_results.py` (+ `.html`), the outputs
+`experiment_results/city_size/`. Invariants:
+- **A cut moves nothing**: every block whose centre lies in the square stays, with its streets (`practicecity.cut`'s
+  rule); the spawn stays 91 m west of the cut, and BlockGoals' rule draws the goals on the cut itself (`cut_goals`).
+  370 m cannot hold three goals. The cut layouts are git-ignored (`layouts/sweep~/citysize/`); `citysize cuts` rebuilds
+  them.
+- **The 360 drone flies its measured sharpness** (`sphere115m`: `f_hat` 8.6 / 8.8, the one-line override in
+  `scaling.fly` that no S13 condition uses); the stream's arithmetic (`sphere115`, x1.85 less sharp) is a check only:
+  with it the drone finishes 77-80% of sessions, which the headset measurement contradicts.
+- **The size is chosen by criteria that use no ratio between the systems** (sites met in six trials at most 20%, the
+  next goal noticed early in under half of legs for every system, a median trial under 10 min, the farthest goal beyond
+  visual line of sight), so a paper can say it does not favour the swarm. They were stated after the runs (lesson 71).
+- **Findings**: 640 m (0.41 km², 99 goal sites) is the smallest flown size that meets them; only the time between
+  goals shrinks, and the swarm's lead stays (the wrapping swarm x0.66-0.76 of one drone at 640 m over three cities).
+  The model matches internal_4 at the goals and for one drone but has no pilot who loses the way (swarm / one drone
+  between goals x0.96 against x1.30). The page's For the paper tab is a standalone size argument with sources. The
+  size of the next series is the user's call; no scene at 640 m is built.
+
 ## Drone prefab hierarchy (relied on by many scripts)
 
 `Drone N` → child `DroneParent` (has `SwarmAlgorithm`, `AttitudeAlgorithm`, `VelocityControl`, `Rigidbody`)
@@ -2607,9 +3355,33 @@ analysed in *tests*, one folder per test series** (`internal_1`, `internal_2`, �
 with another's. A single script, `Assets/Scripts/Experiment/analyse.py`, does everything — one run loader,
 one phase definition (transit/search split at a configurable metre zone around each goal, default 15 m),
 one set of plot helpers — replacing what used to be nine separate scripts with duplicated, disagreeing
-logic. Run it with the `stitching` miniconda env (see above): the default `python` has no pandas built
+logic. **Since 2026-11-18 a goal's search ends at the press that answered it** (`goal_legs` rule `answer`, the
+user's request): everything after an answer is transit to the next goal, so flying out of the patch, or passing
+back through it while looking for the next goal (YEGO's second swarm run), no longer counts as searching a goal
+already found. Runs whose answers carry no time (internal_1, internal_2) keep the old cut, at the last zone exit
+before the next goal's zone (rule `zone`), and so do the citysim studies whose stored results were measured with
+it (S2's pilot fit and search, S12's `views_human`/`views_figs`, `operator_band`, `checks`), which pass
+`rule="zone"`. internal_3's `results/` tables predate the change and are left so, because S2's `pilotfit` reads
+its `legs.csv`. Run it with the `stitching` miniconda env (see above): the default `python` has no pandas built
 against a compatible ABI here, and this project's convention is to keep every analysis interpreter the one
 used for the stitcher.
+
+**The values that change for each run are on one object, `experimentManager`** (2026-11-30, the user's request;
+`ExperimentManager`, in ScenicPatchCityWorld and ScenicPracticeBlockWorld): participant, trial number and condition.
+The condition also sets `InterfaceManager.displayMode` (SPHERE for `360 Drone`, i.e. `SingleSphere`) and
+`swarmSpawn.circleDroneCount` (`swarmDroneCount`, 10, for the swarm; 1 otherwise), so the label, the display and the
+count cannot disagree. Points worth keeping:
+- **The three components keep their fields**, for anyone flying the project without it: no object, or the component
+  disabled, and they work exactly as before. With it, its inspector writes them on every change (Undo-recorded) and
+  its `Awake` writes them again at Play, logging any it changes, so a value edited directly on `gameManager` loses.
+- **Its `Awake` (order -1000) is what keeps every harness working.** The probes, the bench and `VideoShotRunner`
+  write their overrides in `AfterSceneLoad`, after every Awake and before any Start, so they still win; applied in
+  `Start` it would undo them, or race `swarmSpawn.Start`, which spawns the drones.
+- **A repeated trial number is allowed** (the user's call): the stem carries the date and time, so nothing is
+  overwritten, and the number is corrected afterwards. The inspector only notes runs the experiment folder already has.
+- `ScenicPatchCityWorldBuilder.Finish` adds it (`ExperimentManagerEditor.AddToScene`, which copies the values the
+  scene flies), so a rebuild of either scenic scene keeps it. `[InspectorName("360 Drone")]` on
+  `ExperimentRecorder.Condition.SingleSphere` changes only the dropdown: the stem and the JSON keep `SingleSphere`.
 
 **The task clock starts at a start line, not at Play** (since 2026-10-26; `StartLine`, added automatically to
 every scene with a recorder, and by `PracticeWorldBuilder` to the practice world). It stands 30 m ahead of the spawn
@@ -2690,12 +3462,33 @@ time a new series is ready to analyse:
 This only fires on request — never invent a new test folder or re-group an existing one without being
 told which runs belong in it.
 
+**Every series also has a results page, and the series an index, the User Trial Index** (2026-11-10, the user's
+request; [docs/trials/README.md](docs/trials/README.md) is the registry). `Assets/Scripts/Experiment/trials_report.py
+page <series>` runs analyse.py in memory on each series and writes its data (and a local page in the older style) to
+`experiment_results/trials/<series>/`. **Since 2026-11-26 the published pages are `trials_concise.py`'s** (the user's
+request): every run of a condition pooled with no pairing by pilot (Welch t on log times, a pilot bootstrap from 4
+pilots), a Pilots tab with each pilot's runs and the learning rate, and all text in ASD-STE100. Its prose is
+`docs/trials/concise/<series>.md` (+ `_terms.md`, `index.md`) with `{{placeholders}}`, and every claim the prose makes
+is a test in `trials_concise_claims.py`; the build stops on a claim that no longer holds. Points worth keeping:
+- **The pages time every run from the start line** (analyse's `--start line`: the recorded crossing, or the one derived
+  from the drone logs before 26 October 2026), so internal_2's and internal_3's times there are ~25 s shorter than in
+  their own `results/` tables, which run from Play. That is the one definition across the series, the user's choice.
+- **The older-style prose is `docs/trials/<series>.md`**: the changes since the series before (with commits), the
+  setup side by side, the captions and the reading, read by fixed headings. Run results are never typed into it; the
+  page computes them. The page addresses are `docs/trials/pages.json`.
+- **SIMI's four internal_4 runs are in `archive/`** (2026-11-26, the user's call: SIMI's second swarm run lost six drones
+  in collisions, and SIMI's 360 sphere display will not be used). test.json's description says so.
+- **A new series needs its `.md` before its page**, and the series before it a `render` so its page links forward.
+- internal_1 has no task times (the July recorder wrote no answers; they were timed by hand and are not on this
+  machine): its page shows recording lengths under a banner, and a `manual_times.csv` in its folder (run;timeSec;source)
+  would replace them.
+
 **The pilot identifies with the RC's C2 button, and since 2026-10-12 the press is scored on the spot**
 (`ExperimentRecorder.identifyMode`, `AutoScore` by default). Under `rcjoy bridge --profile sim` (what
 `launch_sim_scripts.ps1` runs) C2 no longer resets the knobs: it counts into a cumulative `marks` field that
-`UDPReceiverManager.MarkPresses` turns into presses. A press is `correct` for an open goal whose hat is inside
-the central `identifyCentralFraction` (80%) of a shown feed's image, within `identifyMaxRangeM` (80 m) of its
-camera, with no building in the way, at the press or on any frame of the `identifyLookbackSec` (3 s) before it,
+`UDPReceiverManager.MarkPresses` turns into presses. A press is `correct` for an open goal whose hat is anywhere in
+a shown feed's image, within `identifyMaxRangeM` (80 m) of its
+camera, with no building in the way, at the press or on any frame of the `identifyMaxLookbackSec` (5 s) before it,
 wherever the centroid is (the goal at the centroid first, else the most recent pass). With no such hat it is a
 `false_alarm` at the goal whose zone (`identifyZoneM`, analyse.py's 15 m) holds the **live** drones' centroid,
 logged, with the goal left open, or `out_of_zone` when no zone holds it. Each press logs the scoring camera's
@@ -2703,9 +3496,15 @@ distance, how long before the press the hat passed (`passAgo`), its feed and the
 the look-back and the zone-free attribution date from 2026-11-06**, before which it was 40 m, the press's frame
 and the centroid's zone: ERKS's five refused presses were all the right hat -- four slid out of the central 80% as
 the drone closed on the walker in the second before the press (one from 15 m past the zone's edge), one was named at
-43 m. One of the four had last passed 2.25 s before its press, which is why the look-back is 3 s, not 2. The range
-field was renamed from `identifyRangeM` so every scene takes 80 (their YAML still holds 40 under the old key, which
-is ignored); the session JSON keeps the key `identifyRangeM`. The experimenter's 1/2/3 keys override the latest
+43 m. One of the four had last passed 2.25 s before its press, which is why the look-back was 3 s, not 2. **It has
+been 5 s since 2026-11-10** (the user's call, "for now"): ALEX's bucket hat (internal_4, swarm t2) left the central
+80% 3.5 s before the press, which the user judged correct. **The hat has had to be only in the image, not in its
+central 80%, since 2026-11-18** (the user's call): every press that rule refused in internal_4 (ALEX's, SIMI's, YEGO's
+three) was the right hat near the frame's edge, and the user takes a run as complete unless they say otherwise. The
+field `identifyCentralFraction` is gone, so no scene keeps the 0.8 its YAML holds; the session JSON logs 1 under that
+key (0.8 before). The range field was renamed from `identifyRangeM`, and the
+look-back from `identifyLookbackSec`, so every scene takes the new values (their YAML still holds 40 / 3 under the old
+keys, which are ignored); the session JSON keeps the keys `identifyRangeM` and `identifyLookbackSec`. The experimenter's 1/2/3 keys override the latest
 press's score (`outcome_override`) and never create an identify, and the session ends once every goal is
 resolved, or on the end key. **`Legacy`** is the flow before that, kept for comparing older runs: a press
 answers the nearest unanswered goal with the outcome pending (`identify` event, `source=rc`), the next key

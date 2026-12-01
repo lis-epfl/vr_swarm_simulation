@@ -1,0 +1,461 @@
+<title>S16 City Size</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* The study pages' family: S4's page's styles, inlined at build (citysize_results via split_report.html), then S16's
+   additions (S13's chart styles). Data colour: the systems in the palette's validated adjacent order (one drone, swarm
+   through the blocks, swarm in the streets, 360 drone, swarm wrapping from the streets); the 360 drone's stream
+   arithmetic dashed in its hue. */
+/*__S4_STYLE__*/
+:root {
+  --k-single: #e87ba4; --k-split: #2a78d6; --k-street: #eb6834; --k-sphere115m: #1baf7a; --k-wrap: #6250d6;
+  --k-sphere115: var(--k-sphere115m); --today: var(--ink-2);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --k-single: #d55181; --k-split: #3987e5; --k-street: #d95926; --k-sphere115m: #199e70; --k-wrap: #9085e9; }
+}
+:root[data-theme="dark"] { --k-single: #d55181; --k-split: #3987e5; --k-street: #d95926; --k-sphere115m: #199e70; --k-wrap: #9085e9; }
+table.dt td.l, table.dt th.l { text-align: left; white-space: normal; min-width: 130px; font-family: var(--font-body); }
+table.dt tr.pick td { background: var(--good-bg); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.pair > div { min-width: 0; }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.trio > div { min-width: 0; }
+.band { fill: var(--good-bg); }
+.keyline { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.88rem; color: var(--ink-2); margin-top: 10px; }
+.keyline .sw { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: 4px; margin-right: 6px; border-radius: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 2px 0 10px; }
+.legend button { font: inherit; font-size: 0.86rem; display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+.legend button[aria-pressed="false"] { color: var(--muted); }
+.legend button[aria-pressed="false"] .sw { opacity: 0.3; }
+.legend button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.legend .sw { display: inline-block; width: 18px; height: 0; border-top: 3px solid; border-radius: 2px; }
+.legend .sw.dash { border-top-style: dashed; }
+.lc .gridl { stroke: var(--grid); }
+.lc text { fill: var(--ink-2); font: 500 11px var(--font-mono); font-variant-numeric: tabular-nums; }
+.lc text.lab { font: 600 12px var(--font-body); fill: var(--ink); }
+.lc text.axl { font: 500 12px var(--font-body); fill: var(--ink-2); }
+.lc .cross { stroke: var(--ink-2); stroke-dasharray: 3 3; }
+.lc .hitl { fill: transparent; cursor: crosshair; }
+.lc .hitl:focus { outline: none; }
+.lc .hitl:focus-visible { fill: color-mix(in srgb, var(--ink) 6%, transparent); }
+.size-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 10px; }
+.size-gallery button { font: inherit; text-align: left; padding: 6px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; gap: 4px; }
+.size-gallery button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.size-gallery button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.size-gallery canvas { width: 100%; display: block; border-radius: 4px; }
+.size-gallery .nm { font-weight: 600; font-size: 0.92rem; }
+.size-gallery .sub { font-size: 0.78rem; color: var(--ink-2); font-family: var(--font-mono); }
+.mapframe canvas { width: 100%; display: block; border-radius: var(--r); }
+.gl { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.84rem; color: var(--ink-2); margin-top: 8px; }
+.gl i { display: inline-block; width: 16px; height: 10px; vertical-align: -1px; margin-right: 6px; border-radius: 2px; }
+.ok { color: var(--good); font-weight: 600; }
+.no { color: var(--bad); font-weight: 600; }
+.paper { max-width: 80ch; display: grid; gap: 12px; padding: 16px 20px; border-left: 4px solid var(--line); background: var(--panel); border-radius: 0 var(--r) var(--r) 0; }
+.paper p { margin: 0; line-height: 1.55; }
+.paper p b { color: var(--ink); }
+ol.src, ul.chk { margin: 6px 0 0; padding-left: 1.3rem; display: grid; gap: 6px; max-width: 86ch; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <a class="back" href="https://claude.ai/artifact/R9BnwiqixJBNjbXkeqzJLg" target="_blank" rel="noopener">← Swarm Study Index</a>
+      <p class="eyebrow">Study S16 · City Size · for the human trials</p>
+      <h1>How large should the trial city be for the next series?</h1>
+      <p class="lead">In the trials a pilot finds three hats in a city, with one drone, a 360 drone or the swarm. In internal_4 some swarm pilots lost the way between the goals, and the swarm was fastest at the goals.
+        S16 asks what a smaller city does to the task time and to the swarm's lead, and which size a paper can defend without reference to the earlier city.</p>
+      <p class="lead">The model is S13's: the trials' whole task, flown by a simulated pilot on the 2D replica of the swarm law, with noticing and recognition rates fitted to internal_4's pilots (S12).
+        The cities are square cuts of the trial city's design. Nothing in a cut moves or changes shape; only the extent changes.</p>
+      <div class="keyline" id="keyline"></div>
+    </div>
+    <div class="answer-box" id="answer-box"></div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Sections" id="tabs"></nav>
+  <main id="main"></main>
+</div>
+
+<!--__RV_INLINE__-->
+<script>/*__REPLAY_VIEW__*/</script>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+try { const el = document.getElementById("rv-inline"); if (el) window.RV_INLINE = JSON.parse(el.textContent); } catch (e) { /* none */ }
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const ok = x => x !== null && x !== undefined && !Number.isNaN(x);
+const fmt = (x, nd = 2) => ok(x) ? Number(x).toFixed(nd) : "–";
+const pc = (x, nd = 0) => ok(x) ? `${(100 * x).toFixed(nd)}%` : "–";
+const COND = Object.fromEntries(D.conds.map(c => [c.key, c]));
+const COL = c => `var(--k-${c})`;
+const G1 = D.geo["1"];
+const SIDE = z => G1[z].side10;
+const MAINC = D.main.conds.filter(c => c !== "sphere115");
+const by = arr => Object.fromEntries((arr || []).map(p => [p.size, p]));
+
+// ---------------------------------------------------------------- tooltip
+const TIP = document.createElement("div");
+TIP.className = "tip"; TIP.hidden = true; TIP.setAttribute("role", "status");
+document.body.appendChild(TIP);
+function tipShow(x, y, title, rows) {
+  TIP.replaceChildren();
+  const t = document.createElement("div"); t.className = "t"; t.textContent = title; TIP.appendChild(t);
+  for (const [col, val, lab] of rows) {
+    const r = document.createElement("div"); r.className = "tr";
+    const k = document.createElement("span"); k.className = "k"; k.style.borderColor = col;
+    const b = document.createElement("b"); b.textContent = val;
+    const l = document.createElement("span"); l.textContent = lab;
+    r.append(k, b, l); TIP.appendChild(r);
+  }
+  TIP.hidden = false;
+  const pad = 14, w = TIP.offsetWidth, h = TIP.offsetHeight;
+  let px = x + pad, py = y + pad;
+  if (px + w > innerWidth - 8) px = x - w - pad;
+  if (py + h > innerHeight - 8) py = y - h - pad;
+  TIP.style.left = Math.max(8, px) + "px"; TIP.style.top = Math.max(8, py) + "px";
+}
+function tipHide() { TIP.hidden = true; }
+const cw = (el, lo = 300, hi = 1040) => Math.max(lo, Math.min(hi, Math.round(el.clientWidth || 720)));
+function observe(el, draw) {
+  let w = 0;
+  new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && Math.abs(n - w) > 24) { w = n; requestAnimationFrame(draw); } }).observe(el);
+}
+
+/* A line chart against the district's side: series [{key, name, short, dash, pts: [{side, size, est, lo, hi}]}].
+   o: {y0, y1, log, yl, unit, nd, band, ref, labels, h, legend, hidden, pct} */
+function lineChart(el, series, o = {}) {
+  const hidden = o.hidden || new Set();
+  const draw = () => {
+    const vis = series.filter(s => !hidden.has(s.key) && s.pts.length);
+    const Wd = cw(el, 300, 1040), H = o.h || Math.round(Math.min(400, Math.max(250, Wd * 0.44)));
+    const lab = o.labels !== false && Wd >= 560;
+    const m = {l: 56, r: lab ? 150 : 18, t: 22, b: 46};
+    const x0 = 420, x1 = 760;
+    const all = vis.flatMap(s => s.pts.flatMap(p => [p.est, p.lo, p.hi].filter(ok)));
+    if (!all.length) { el.innerHTML = `<p class="notrun">No data.</p>`; return; }
+    let y0 = o.y0 ?? (o.log ? Math.min(...all) * 0.94 : 0), y1 = o.y1 ?? Math.max(...all) * 1.06;
+    if (o.log && o.band) { y0 = Math.min(y0, o.band[0] * 0.97); y1 = Math.max(y1, o.band[1] * 1.03); }
+    const X = v => m.l + (v - x0) / (x1 - x0) * (Wd - m.l - m.r);
+    const Y = v => o.log ? H - m.b - (Math.log(v) - Math.log(y0)) / (Math.log(y1) - Math.log(y0)) * (H - m.t - m.b)
+                         : H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+    const sfx = o.pct ? "%" : "";
+    let g = "";
+    if (o.band) g += `<rect class="band" x="${m.l}" y="${Y(o.band[1])}" width="${Wd - m.l - m.r}" height="${Y(o.band[0]) - Y(o.band[1])}"/>`;
+    for (const t of niceTicks(y0, y1, o.log)) {
+      if (t < y0 - 1e-9 || t > y1 + 1e-9) continue;
+      g += `<line class="gridl" x1="${m.l}" x2="${Wd - m.r}" y1="${Y(t)}" y2="${Y(t)}" ${o.ref === t ? 'stroke="var(--ink-2)" stroke-dasharray="4 3"' : ""}/>`;
+      g += `<text x="${m.l - 6}" y="${Y(t) + 4}" text-anchor="end">${o.log ? t + "×" : t + sfx}</text>`;
+    }
+    for (const z of D.sizes) {
+      const s = SIDE(z);
+      g += `<line class="gridl" x1="${X(s)}" x2="${X(s)}" y1="${H - m.b}" y2="${H - m.b + 4}"/>`;
+      g += `<text x="${X(s)}" y="${H - m.b + 16}" text-anchor="middle">${s} m</text>`;
+    }
+    g += `<text class="axl" x="${(m.l + Wd - m.r) / 2}" y="${H - 8}" text-anchor="middle">${esc(o.xl || "the district's side (square root of its area)")}</text>`;
+    g += `<text class="axl" x="14" y="${(m.t + H - m.b) / 2}" transform="rotate(-90 14 ${(m.t + H - m.b) / 2})" text-anchor="middle">${esc(o.yl || "")}</text>`;
+    for (const [z, txt, a] of [[D.today, "today", "end"], [D.proposed, "proposed", "end"]]) {
+      g += `<line x1="${X(SIDE(z))}" x2="${X(SIDE(z))}" y1="${m.t}" y2="${H - m.b}" stroke="var(--today)" stroke-dasharray="2 4"/>`;
+      g += `<text x="${X(SIDE(z)) - 4}" y="${m.t - 6}" text-anchor="${a}">${txt}</text>`;
+    }
+    for (const s of vis) {
+      const p = s.pts.filter(q => ok(q.lo) && ok(q.hi));
+      if (p.length > 1 && !s.dash) {
+        let d = p.map((q, i) => `${i ? "L" : "M"}${X(q.side).toFixed(1)},${Y(q.hi).toFixed(1)}`).join("");
+        d += p.slice().reverse().map(q => `L${X(q.side).toFixed(1)},${Y(q.lo).toFixed(1)}`).join("") + "Z";
+        g += `<path d="${d}" fill="${COL(s.key)}" opacity="0.13"/>`;
+      }
+    }
+    for (const s of vis) {
+      const d = s.pts.map((q, i) => `${i ? "L" : "M"}${X(q.side).toFixed(1)},${Y(q.est).toFixed(1)}`).join("");
+      g += `<path d="${d}" fill="none" stroke="${COL(s.key)}" stroke-width="2.2" stroke-linejoin="round" ${s.dash ? 'stroke-dasharray="6 4"' : ""}/>`;
+      for (const q of s.pts) g += `<circle cx="${X(q.side)}" cy="${Y(q.est)}" r="4" fill="${s.dash ? "var(--panel)" : COL(s.key)}" stroke="${s.dash ? COL(s.key) : "var(--panel)"}" stroke-width="2"/>`;
+    }
+    if (lab) {
+      const ends = vis.map(s => { const last = s.pts.reduce((a, b) => b.side > a.side ? b : a); return {s, last, y: Y(last.est)}; }).sort((a, b) => a.y - b.y);
+      for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+      for (const e of ends) {
+        g += `<line x1="${X(e.last.side) + 6}" x2="${Wd - m.r + 8}" y1="${Y(e.last.est)}" y2="${e.y}" stroke="${COL(e.s.key)}" stroke-width="1"/>`;
+        g += `<text class="lab" x="${Wd - m.r + 12}" y="${e.y + 4}">${esc(e.s.short || e.s.name)}</text>`;
+      }
+    }
+    const zs = D.sizes.slice().sort((a, b) => SIDE(a) - SIDE(b));
+    zs.forEach((z, i) => {
+      const s = SIDE(z), prev = i ? SIDE(zs[i - 1]) : x0, next = i < zs.length - 1 ? SIDE(zs[i + 1]) : x1;
+      const xa = i ? X((s + prev) / 2) : m.l, xb = i < zs.length - 1 ? X((s + next) / 2) : Wd - m.r;
+      g += `<rect class="hitl" data-z="${z}" tabindex="0" x="${xa}" y="${m.t}" width="${xb - xa}" height="${H - m.t - m.b}" aria-label="${s} m district"/>`;
+    });
+    g += `<line class="cross" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/>`;
+    el.innerHTML = `<div class="chart lc"><svg viewBox="0 0 ${Wd} ${H}" style="max-width:${Wd}px;width:100%" role="img" aria-label="${esc(o.label || o.yl || "chart")}">${g}</svg></div>`;
+    const cross = el.querySelector(".cross");
+    const rowsAt = z => vis.map(s => [s, s.pts.find(p => p.size === z)]).filter(([, q]) => q).sort((a, b) => b[1].est - a[1].est).map(([s, q]) => {
+      const v = o.log ? `${fmt(q.est)}×` : `${fmt(q.est, o.nd ?? 0)}${o.unit ? " " + o.unit : ""}`;
+      const ci = ok(q.lo) ? (o.log ? ` (${fmt(q.lo)}–${fmt(q.hi)})` : ` (${fmt(q.lo, o.nd ?? 0)}–${fmt(q.hi, o.nd ?? 0)})`) : "";
+      return [COL(s.key), v + ci, s.name];
+    });
+    const showAt = (z, cx, cy) => {
+      cross.setAttribute("x1", X(SIDE(z))); cross.setAttribute("x2", X(SIDE(z))); cross.setAttribute("visibility", "visible");
+      const g_ = G1[z];
+      tipShow(cx, cy, `${SIDE(z)} m district · ${fmt(g_.area_km2)} km² · ${g_.sites} goal sites`, rowsAt(z));
+    };
+    el.querySelectorAll(".hitl").forEach(r => {
+      r.addEventListener("pointermove", ev => showAt(r.dataset.z, ev.clientX, ev.clientY));
+      r.addEventListener("pointerleave", () => { tipHide(); cross.setAttribute("visibility", "hidden"); });
+      r.addEventListener("focus", () => { const b = r.getBoundingClientRect(); showAt(r.dataset.z, b.right, b.top); });
+      r.addEventListener("blur", () => { tipHide(); cross.setAttribute("visibility", "hidden"); });
+    });
+  };
+  if (o.legend) legend(o.legend, series, hidden, draw);
+  draw(); observe(el, draw);
+  return draw;
+}
+function niceTicks(a, b, log) {
+  if (log) return [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 2].filter(t => t >= a && t <= b);
+  const span = b - a, raw = span / 5, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const st = [1, 2, 2.5, 5, 10].map(s => s * p).find(s => span / s <= 6) || p * 10;
+  const out = []; for (let t = Math.ceil(a / st) * st; t <= b + 1e-9; t += st) out.push(+t.toFixed(6));
+  return out;
+}
+function legend(el, series, hidden, redraw) {
+  el.innerHTML = series.map(s => `<button type="button" data-k="${s.key}" aria-pressed="${!hidden.has(s.key)}"><span class="sw${s.dash ? " dash" : ""}" style="border-color:${COL(s.key)}"></span>${esc(s.name)}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.k;
+    if (hidden.has(k)) hidden.delete(k); else hidden.add(k);
+    b.setAttribute("aria-pressed", String(!hidden.has(k)));
+    redraw();
+  }));
+}
+const ser = (conds, get, fn) => conds.filter(c => get(c)).map(c => ({key: c, name: COND[c].name, short: COND[c].short, dash: c === "sphere115", pts: get(c).map(fn).filter(p => ok(p.est))}));
+const cellsOf = M => c => M.cells[c];
+const field = (f, fci, k = 1) => p => ({side: p.side, size: p.size, est: ok(p[f]) ? k * p[f] : null, lo: fci && p[fci] && ok(p[fci][0]) ? k * p[fci][0] : null, hi: fci && p[fci] && ok(p[fci][1]) ? k * p[fci][1] : null});
+const ratioPts = p => ({side: p.side, size: p.size, est: p.ratio, lo: p.lo, hi: p.hi});
+
+function table(head, rows, o = {}) {
+  const l = o.left || [0];
+  return `<div class="tablewrap"><table class="dt"><thead><tr>${head.map((h, i) => `<th class="${l.includes(i) ? "l" : ""}">${h}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ""}>${(r.cells || r).map((c, i) => `<td class="${l.includes(i) ? "l" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+
+// ---------------------------------------------------------------- the masthead
+$("#keyline").innerHTML = MAINC.map(c => `<span><span class="sw" style="border-color:${COL(c)}"></span><b>${esc(COND[c].name)}</b>: ${esc(COND[c].about)}</span>`).join("");
+$("#answer-box").innerHTML = `<p class="eyebrow">The short answer</p><ol>${D.answer.map(a => `<li>${a}</li>`).join("")}</ol><p class="bottom">${D.reading_short}</p>`;
+
+// ---------------------------------------------------------------- tabs
+const TABS = [["answer", "The answer"], ["i4", "Against internal_4"], ["paper", "For the paper"], ["flights", "Cities and flights"], ["details", "All results"], ["terms", "Terms"]];
+const RENDER = {}, KEEP = {};
+let CURRENT = null, PLAYER = null;
+function show(id) {
+  for (const b of document.querySelectorAll(".tab-btn")) b.setAttribute("aria-selected", b.dataset.id === id);
+  if (CURRENT === "flights" && PLAYER && id !== "flights" && PLAYER.hide) PLAYER.hide();
+  const mm = $("#main");
+  mm.replaceChildren();
+  let sec = KEEP[id];
+  if (sec) { mm.appendChild(sec); if (id === "flights" && PLAYER && PLAYER.show) PLAYER.show(); }
+  else {
+    sec = document.createElement("section");
+    sec.className = "tab"; sec.id = `tab-${id}`; sec.setAttribute("role", "tabpanel");
+    mm.appendChild(sec);
+    RENDER[id](sec);
+    if (id === "flights") KEEP[id] = sec;
+  }
+  CURRENT = id;
+  try { localStorage.setItem("s16tab", id); } catch (e) { /* private window */ }
+}
+$("#tabs").innerHTML = TABS.map(([id, label]) => `<button class="tab-btn" role="tab" data-id="${id}" aria-selected="false">${label}</button>`).join("");
+for (const b of document.querySelectorAll(".tab-btn")) b.addEventListener("click", () => show(b.dataset.id));
+
+// ---------------------------------------------------------------- the answer
+RENDER.answer = el => {
+  const M = D.main, N = D.notes, n = M.cells.single[0].n;
+  const C = D.criteria;
+  const yes = b => b ? `<span class="ok">yes</span>` : `<span class="no">no</span>`;
+  const crow = D.sizes.map(z => {
+    const r = C.rows[z], g = G1[z];
+    return {cls: z === C.pick ? "pick" : "", cells: [`${r.side} m${z === D.today ? " (today)" : ""}${z === C.pick ? " <b>(the pick)</b>" : ""}`, `${fmt(g.area_km2)} km²`, g.sites,
+      `${pc(r.learn)} ${yes(r.ok_sites)}`, `${pc(r.early_max)} ${yes(r.ok_early)}`, `${fmt(r.med_max / 60, 1)} min ${yes(r.ok_time)}`, `${fmt(r.far, 0)} m`, `${fmt(g.view_median, 0)} m`]};
+  });
+  el.innerHTML = `<div class="intro"><h2>The answer</h2><p>${N.answer_intro}</p></div>
+    <div class="box"><h3>Time to find all three hats, against the district's size</h3>
+      <div class="legend" id="lg-main" aria-label="Show or hide a system"></div><div id="c-main"></div>
+      <p class="small muted">Geometric mean task time of the finished sessions in the trial city, ${n} sessions a point, with its 95% interval over sessions (the shading). Nearly every session finished (the table under All results).</p></div>
+    <div class="box"><h3>Each system against one drone</h3><p>${N.ratio_text}</p>
+      <div class="legend" id="lg-ratio"></div><div id="c-ratio"></div>
+      <p class="small muted">The geometric mean of each session's task time over one drone's in the same goal draw, with a bootstrap 95% interval. The shaded band is ±10%.</p></div>
+    <div class="box"><h3>Where the time goes</h3><p>${N.phase_text}</p>
+      <div class="legend" id="lg-ph"></div>
+      <div class="trio"><div><h4>Between goals (s per goal)</h4><div id="c-pb"></div></div><div><h4>At a goal (s per goal)</h4><div id="c-pg"></div></div>
+      <div><h4>Next goal noticed before the previous hat is found</h4><div id="c-pe"></div></div></div>
+      <p class="small muted">Means per goal with a 95% interval over sessions. The third chart is the share of the second and third legs whose goal's crowd was noticed before the previous press.</p></div>
+    <div class="box"><h3>The criteria that choose the size</h3><p>${N.criteria_text}</p>
+      ${table(["district", "area", "goal sites", "sites met (≤ 20%)", "goal seen early (< 50%)", "median trial (≤ 10 min)", "farthest goal", "street view"], crow, {left: [0]})}
+      <p class="small muted"><b>Sites met:</b> the share of the goal sites that a pilot meets in six trials (18 goals). <b>Goal seen early:</b> the share of legs whose goal is noticed before the previous hat is found, the highest of the five systems. <b>Median trial:</b> the median task time of the slowest system.
+        <b>Farthest goal:</b> the median distance from the take-off point to the farthest of the three goals. <b>Street view:</b> the median longest clear view along a street.
+        The pick is the smallest flown district that meets the three marked criteria. The farthest goal and the street view are the other two requirements of the paper's argument (For the paper); every district meets them.</p></div>
+    <div class="reading box"><h3>My reading</h3><ul>${D.reading.map(x => `<li>${x}</li>`).join("")}</ul></div>`;
+  const hid = new Set();
+  lineChart($("#c-main", el), ser(MAINC, cellsOf(M), field("task_gm", "task_ci")), {yl: "task time (s)", unit: "s", legend: $("#lg-main", el), hidden: hid, label: "task time against district size"});
+  lineChart($("#c-ratio", el), ser(MAINC.filter(c => c !== "single"), c => M.ratios[c] && M.ratios[c].task, ratioPts), {log: true, band: [0.9, 1 / 0.9], ref: 1, yl: "task time ÷ one drone's", legend: $("#lg-ratio", el), label: "ratio to one drone against district size"});
+  const phH = new Set(), dr = [];
+  const ymax = Math.max(...MAINC.flatMap(c => M.cells[c].flatMap(p => [p.between_ci ? p.between_ci[1] : 0, p.at_ci ? p.at_ci[1] : 0])));
+  dr.push(lineChart($("#c-pb", el), ser(MAINC, cellsOf(M), field("between_mean", "between_ci")), {yl: "s per goal", unit: "s", labels: false, h: 250, y0: 0, y1: ymax * 1.03, hidden: phH}));
+  dr.push(lineChart($("#c-pg", el), ser(MAINC, cellsOf(M), field("at_mean", "at_ci")), {yl: "s per goal", unit: "s", labels: false, h: 250, y0: 0, y1: ymax * 1.03, hidden: phH}));
+  dr.push(lineChart($("#c-pe", el), ser(MAINC, cellsOf(M), field("early", null, 100)), {yl: "% of legs", unit: "%", labels: false, h: 250, y0: 0, y1: 100, hidden: phH, pct: true}));
+  legend($("#lg-ph", el), ser(MAINC, cellsOf(M), field("between_mean")), phH, () => dr.forEach(d => d()));
+};
+
+// ---------------------------------------------------------------- against internal_4
+RENDER.i4 = el => {
+  const I = D.i4, P = I.people, Mo = I.model, N = D.notes;
+  const ppl = k => P[k] || {};
+  const rows = [
+    ["One drone, task time", `${fmt(ppl("SingleDrone").task, 0)} s <span class="muted">(${ppl("SingleDrone").n} runs)</span>`, `${fmt(Mo.single.task, 0)} s`],
+    ["Swarm, task time", `${fmt(ppl("Swarm").task, 0)} s <span class="muted">(${ppl("Swarm").n} runs)</span>`, `${fmt(Mo.wrap.task, 0)} s (wraps) to ${fmt(Mo.street.task, 0)} s (streets)`],
+    ["360 drone, task time", ppl("SingleSphere").n ? `${fmt(ppl("SingleSphere").task, 0)} s <span class="muted">(${ppl("SingleSphere").n} runs)</span>` : "–", `${fmt(Mo.sphere115m.task, 0)} s`],
+    ["Swarm ÷ one drone, at the goals", `×${fmt(ppl("Swarm").at / ppl("SingleDrone").at)}`, `×${fmt(Mo.wrap.at / Mo.single.at)} (wraps), ×${fmt(Mo.street.at / Mo.single.at)} (streets)`],
+    ["Swarm ÷ one drone, between goals", `×${fmt(ppl("Swarm").between / ppl("SingleDrone").between)}`, `×${fmt(Mo.wrap.between / Mo.single.between)} (wraps), ×${fmt(Mo.street.between / Mo.single.between)} (streets)`],
+    ["One drone, runs over 10 min", pc(ppl("SingleDrone").over10), pc(Mo.single.over10)],
+    ["Swarm, runs over 10 min", pc(ppl("Swarm").over10), `${pc(Mo.wrap.over10)} (wraps), ${pc(Mo.street.over10)} (streets)`],
+  ];
+  const lost = (I.lost || []).map(x => [esc(x.run), esc(x.pid), esc(D.i4_name[x.condition] || x.condition), x.leg, `${fmt(x.dur, 0)} s`, `${fmt(x.straight, 0)} m`, `×${fmt(x.path_ratio, 1)}`]);
+  const pj = D.sizes.map(z => {
+    const r = I.proj[z];
+    return {cls: z === D.proposed ? "pick" : "", cells: [`${SIDE(z)} m${z === D.today ? " (today: as flown)" : ""}`, `${fmt(r.SingleDrone.task, 0)} s`, `${fmt(r.Swarm.task, 0)} s`,
+      r.SingleSphere ? `${fmt(r.SingleSphere.task, 0)} s` : "–", `×${fmt(r.swarm_single)}`, r.SingleSphere ? `×${fmt(r.swarm_sphere)}` : "–",
+      `${fmt(r.SingleDrone.factor)} / ${fmt(r.Swarm.factor)}${r.SingleSphere ? ` / ${fmt(r.SingleSphere.factor)}` : ""}`]};
+  });
+  el.innerHTML = `<div class="intro"><h2>Against internal_4</h2><p>${N.i4_intro}</p></div>
+    <div class="box"><h3>The model and internal_4 at today's size (730 m)</h3>
+      ${table(["", "internal_4", "the model"], rows, {left: [0]})}
+      <p class="small muted">internal_4: geometric means over the runs that are not practice (experiment_results/trials/internal_4/tables), timed from the start line. Pilots: one drone ${esc((ppl("SingleDrone").pilots || []).join(", "))}; swarm ${esc((ppl("Swarm").pilots || []).join(", "))}; 360 drone ${esc((ppl("SingleSphere").pilots || []).join(", "))}.
+        The model: geometric means of ${D.main.cells.single[0].n} sessions in the trial city; between goals and at the goals are the sums over a session's three goals, as in a trial.</p></div>
+    <div class="box"><h3>Where the model and the pilots differ: legs where the pilot lost the way</h3><p>${N.i4_lost}</p>
+      ${lost.length ? table(["run", "pilot", "system", "leg", "duration", "straight line", "flown path ÷ straight line"], lost, {left: [0, 1, 2]}) : ""}
+      <p class="small muted">Transit legs over 300 s, from internal_4's legs table (practice runs left out).</p></div>
+    <div class="box"><h3>internal_4's runs moved to the smaller districts</h3><p>${N.i4_proj}</p>
+      ${table(["district", "one drone", "swarm", "360 drone", "swarm ÷ one drone", "swarm ÷ 360 drone", "model's factor on the time between goals (one drone / swarm / 360)"], pj, {left: [0]})}
+      <p class="small muted">Geometric means over the runs. The factor is the model's per-session time between goals at that size over its time at 730 m, for the system that matches the run (one drone, the wrapping swarm, the 360 drone).</p></div>
+    ${N.i4_sphere ? `<div class="box"><h3>The 360 drone</h3><p>${N.i4_sphere}</p></div>` : ""}`;
+};
+
+// ---------------------------------------------------------------- for the paper
+RENDER.paper = el => {
+  const P = D.paper;
+  el.innerHTML = `<div class="intro"><h2>For the paper</h2><p>A draft of the size argument for a paper's methods section. It does not mention the earlier city, so a reviewer can read it alone. The numbers come from the proposed district (${SIDE(D.proposed)} m) and from the runs on this page.</p></div>
+    <div class="box"><div class="paper">${P.paras.map(([h, t]) => `<p><b>${esc(h)}</b> ${esc(t)}</p>`).join("")}</div></div>
+    <div class="box"><h3>Check these before the paper uses the text</h3><ul class="chk">${P.checks.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    <div class="box"><h3>Sources</h3><ol class="src">${P.sources.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ol></div>`;
+};
+
+// ---------------------------------------------------------------- cities and flights
+const RP = D.replay;
+const RPATH = {city: n => `replay/cities/${n}.json`, flight: n => `replay/flights/${n}.json`};
+const cityId = z => `citysize_city1_${z}`;
+const MK = (RP && RP.marks) || {};
+function drawMarks(c, v, mk, goals) {
+  const T = RV.tokens(), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const ring = (pts, close) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(v.sx(p[0]), v.sy(p[1])) : c.moveTo(v.sx(p[0]), v.sy(p[1]))); if (close) c.closePath(); };
+  if (goals) for (const g of mk.goals) {
+    c.setLineDash([]); c.fillStyle = RV.rgba(T.ink, 0.85); ring(g.centre, true); c.fill();
+    c.fillStyle = RV.rgba(T.warn || "#b77a00", 0.55); for (const p of g.ring) { ring(p, true); c.fill(); }
+    c.strokeStyle = T.good || "#0c8a0c"; c.lineWidth = 1; c.setLineDash([2, 2]); for (const p of g.loops) { ring(p, true); c.stroke(); }
+    c.setLineDash([6, 4]); c.lineWidth = 2; c.strokeStyle = css("--k-single"); ring(g.circle, true); c.stroke();
+    c.setLineDash([3, 5]); c.lineWidth = 1.2; c.strokeStyle = T["ink-2"];
+    c.beginPath(); c.arc(v.sx(g.zone[0]), v.sy(g.zone[1]), g.zone[2] * v.k, 0, 2 * Math.PI); c.stroke(); c.setLineDash([]);
+  }
+  c.setLineDash([]);
+  c.fillStyle = T.ink; c.beginPath(); c.arc(v.sx(mk.spawn[0]), v.sy(mk.spawn[1]), 4, 0, 2 * Math.PI); c.fill();
+  c.strokeStyle = T.ink; c.lineWidth = 2; c.beginPath(); c.moveTo(v.sx(mk.line[0]), v.sy(mk.line[1] - 40)); c.lineTo(v.sx(mk.line[0]), v.sy(mk.line[1] + 40)); c.stroke();
+}
+RENDER.flights = el => {
+  el.innerHTML = `<div class="intro"><h2>Cities and flights</h2><p>${D.notes.cities_intro}</p></div>
+    <div class="box"><h3>The four districts, at one scale</h3><p>Pick one to see it below with the three goals of its typical session.</p>
+      <div class="size-gallery" id="gal"></div></div>
+    <div class="box"><h3 id="cm-title">The district</h3>
+      <div class="mapframe"><canvas id="c-map" aria-label="The district from above, with three goals drawn"></canvas></div>
+      <div class="gl" id="c-key"></div>
+      <p class="small muted">${D.notes.goal_text}</p></div>
+    <div class="box"><h3>The flights</h3><p>${D.notes.flights_intro}</p><div id="c-player"></div></div>`;
+  const W0 = [-475, 375, -380, 380];
+  const gal = $("#gal", el);
+  gal.innerHTML = D.sizes.map(z => `<button type="button" data-z="${z}" aria-pressed="${z === D.proposed}"><canvas></canvas><span class="nm">${SIDE(z)} m × ${SIDE(z)} m${z === D.today ? " (today)" : ""}</span><span class="sub">${fmt(G1[z].area_km2)} km² · ${G1[z].buildings} buildings · ${G1[z].sites} goal sites</span></button>`).join("");
+  gal.querySelectorAll("button").forEach(b => {
+    const v = new RV.MapView(b.querySelector("canvas"), {aspect: (W0[3] - W0[2]) / (W0[1] - W0[0]), minH: 40, maxH: 400, minW: 40, interactive: false});
+    v.draw = (c, vv) => { if (vv.city) { RV.drawCity(c, vv, vv.city, {}); if (MK[b.dataset.z]) drawMarks(c, vv, MK[b.dataset.z], false); } else { c.fillStyle = RV.tokens().panel; c.fillRect(0, 0, vv.W, vv.H); } };
+    RV.load(RPATH.city(cityId(b.dataset.z))).then(RV.city).then(C => { v.city = C; v.fit(W0, 2); }).catch(() => {});
+    b.addEventListener("click", () => { gal.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); pick(b.dataset.z); });
+  });
+  const CM = new RV.MapView($("#c-map", el), {aspect: 0.85, minH: 320, maxH: 760});
+  let city = null, cur = D.proposed;
+  CM.draw = (c, v) => { if (!city) return; RV.drawCity(c, v, city, {}); if (MK[cur]) drawMarks(c, v, MK[cur], true); RV.drawScale(c, v); };
+  $("#c-key", el).innerHTML = `<span><i style="background:var(--ink)"></i>a goal building</span><span><i style="background:color-mix(in srgb, var(--warn) 60%, transparent)"></i>its ring: the buildings across a street from it</span>
+    <span><i style="border:1px dashed var(--good);height:8px"></i>where the pedestrians walk</span><span><i style="border-top:2px dashed var(--k-single);height:0"></i>the circle one drone, the 360 drone and the swarm in the streets fly round the goal</span>
+    <span><i style="border:1px dashed var(--ink-2);border-radius:50%;height:10px;width:10px"></i>the goal's zone: entering it ends "between goals"</span>
+    <span><i style="background:var(--ink);border-radius:50%;width:8px;height:8px"></i>the take-off point</span><span><i style="border-left:2px solid var(--ink);width:0;height:12px"></i>the start line</span>`;
+  function pick(z) {
+    cur = z;
+    $("#cm-title", el).textContent = `The ${SIDE(z)} m district${z === D.today ? " (today's trial city)" : ""}, with the goals of its typical session`;
+    RV.load(RPATH.city(cityId(z))).then(RV.city).then(C => { city = C; const a = C.arena; CM.fit([Math.min(a[0], MK[z] ? MK[z].spawn[0] : a[0]) - 15, a[1] + 10, a[2] - 10, a[3] + 10], 6); CM.request(); });
+  }
+  pick(D.proposed);
+  if (!RP || !RP.groups || !RP.groups.length) { $("#c-player", el).innerHTML = `<p class="notrun">The flights have not been replayed yet.</p>`; return; }
+  const labels = Object.fromEntries(D.conds.map(c => [c.key, c.name])), colors = Object.fromEntries(D.conds.map(c => [c.key, COL(c.key)]));
+  const order = D.sizes.slice().reverse();
+  const groups = RP.groups.slice().sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level));
+  PLAYER = RV.Player($("#c-player", el), groups.map(g => Object.assign({short: g.short || g.title}, g)), {labels, colors, path: RPATH, summaryRows});
+  PLAYER.start(Math.max(0, groups.findIndex(g => g.level === D.proposed)));
+};
+function summaryRows(F, s) {
+  const r = [];
+  r.push(["task time", ok(s.time_s) ? `${fmt(s.time_s, 0)} s` : (s.reason === "lost" ? "stopped: under four drones" : `not done in ${D.cap.toFixed(0)} s`)]);
+  (s.at || []).forEach((a, i) => r.push([`${["first", "second", "third"][i] || i + 1} goal: between / at`, `${fmt((s.between || [])[i], 0)} / ${fmt(a, 0)} s`]));
+  r.push(["drones lost", String(s.lost ?? "–")], ["building contacts", String(s.contacts ?? "–")]);
+  return r;
+}
+
+// ---------------------------------------------------------------- all results
+RENDER.details = el => {
+  const N = D.notes;
+  const cities = [["1", D.main, "trial city"]].concat(Object.entries(D.held).map(([s, H]) => [s, H, `city ${s}`]));
+  const cellRows = cities.flatMap(([s, M, nm]) => M.conds.flatMap(c => M.cells[c].map(p => [esc(nm), `${D.geo[s][p.size].side10} m`, esc(COND[c].name), p.n, pc(p.done),
+    `${fmt(p.task_gm, 0)} <span class="muted">(${fmt(p.task_ci[0], 0)}–${fmt(p.task_ci[1], 0)})</span>`, fmt(p.task_med, 0), fmt(p.between_mean, 0), fmt(p.at_mean, 0), pc(p.early), pc(p.over10), fmt(p.lost, 2), p.pairs_lost])));
+  const ratRows = cities.flatMap(([s, M, nm]) => Object.entries(M.ratios).filter(([c]) => c !== "sphere115").flatMap(([c, R]) => R.task.map((p, i) => {
+    const b = R.between[i], a = R.atgoal[i];
+    return [esc(nm), `${D.geo[s][p.size].side10} m`, esc(COND[c].name), `×${fmt(p.ratio)} <span class="muted">(${fmt(p.lo)}–${fmt(p.hi)})</span>`,
+      b ? `×${fmt(b.ratio)} <span class="muted">(${fmt(b.lo)}–${fmt(b.hi)})</span>` : "–", a ? `×${fmt(a.ratio)} <span class="muted">(${fmt(a.lo)}–${fmt(a.hi)})</span>` : "–", p.n];
+  })));
+  const vsRows = cities.flatMap(([s, M, nm]) => Object.entries(M.vs_sphere).flatMap(([c, R]) => R.map(p => [esc(nm), `${D.geo[s][p.size].side10} m`, esc(COND[c].name), `×${fmt(p.ratio)} <span class="muted">(${fmt(p.lo)}–${fmt(p.hi)})</span>`, p.n])));
+  const sph = c => by(D.main.cells[c]);
+  const sphRows = D.sizes.map(z => { const a = sph("sphere115")[z], m = sph("sphere115m")[z]; return [`${SIDE(z)} m`, pc(a.done), `${fmt(a.task_gm, 0)} s`, `${fmt(a.at_mean, 0)} s`, pc(m.done), `${fmt(m.task_gm, 0)} s`, `${fmt(m.at_mean, 0)} s`]; });
+  const geoRows = Object.entries(D.geo).flatMap(([s, Gs]) => D.sizes.map(z => { const g = Gs[z]; return [s === "1" ? "trial city" : `city ${s}`, `${g.side10} m`, `${fmt(g.side_x, 0)} × ${fmt(g.side_z, 0)} m`, fmt(g.area_km2), g.buildings, g.interior, g.sites, pc(g.alpha, 1), `${fmt(g.far_med, 0)} m`, `${fmt(g.pair_med, 0)} m`, `${fmt(g.next_med, 0)} m`, `${fmt(g.view_median, 0)} / ${fmt(g.view_p90, 0)} m`]; }));
+  const heldBoxes = Object.keys(D.held).map(s => `<div><h4>City ${s}</h4><div id="c-held-${s}"></div></div>`).join("");
+  el.innerHTML = `<div class="intro"><h2>All results</h2><p>${N.details_intro}</p></div>
+    <div class="box"><h3>Two other cities of the same design</h3><p>${N.held_text}</p><div class="legend" id="lg-held"></div><div class="pair">${heldBoxes}</div>
+      <p class="small muted">Geometric mean task time of the finished sessions, with its 95% interval.</p></div>
+    <div class="box"><h3>The 360 drone's sharpness: the measurement against the arithmetic</h3><p>${N.sphere_text}</p>
+      ${table(["district", "arithmetic: finished", "task time", "at a goal", "measured: finished", "task time", "at a goal"], sphRows)}
+      <p class="small muted">The trial city. Task time: geometric mean of the finished sessions. At a goal: mean seconds per goal.</p></div>
+    <div class="box"><h3>Ratios to one drone</h3>${table(["city", "district", "system", "task time", "between goals", "at the goals", "sessions"], ratRows, {left: [0, 1, 2]})}
+      <p class="small muted">The geometric mean of the per-session ratio over the sessions that both finished, with a bootstrap 95% interval. Between goals and at the goals are the sums over a session's three goals.</p></div>
+    <div class="box"><h3>The swarm against the 360 drone</h3>${table(["city", "district", "system", "task time ÷ 360 drone's", "sessions"], vsRows, {left: [0, 1, 2]})}</div>
+    <div class="box"><h3>Every cell</h3>${table(["city", "district", "system", "sessions", "finished", "task time, geometric mean (s)", "median (s)", "between (s per goal)", "at (s per goal)", "next goal noticed early", "over 10 min", "drones lost per session", "colliding pairs"], cellRows, {left: [0, 1, 2]})}</div>
+    <div class="box"><h3>The districts</h3>${table(["city", "district", "extent", "area (km²)", "buildings", "interior blocks", "goal sites", "built", "farthest goal", "goal pair", "nearest other goal", "street view median / 90th percentile"], geoRows, {left: [0, 1]})}
+      <p class="small muted">Goal distances are medians over 400 draws of the goal rule. The street view is capped at the district's edge.</p></div>`;
+  const hidden = new Set(), draws = [];
+  for (const [s, H] of Object.entries(D.held)) draws.push(lineChart($(`#c-held-${s}`, el), ser(H.conds.filter(c => c !== "sphere115"), cellsOf(H), field("task_gm", "task_ci")), {yl: "task time (s)", unit: "s", labels: false, h: 280, hidden}));
+  legend($("#lg-held", el), ser(D.held["2"].conds.filter(c => c !== "sphere115"), cellsOf(D.held["2"]), field("task_gm")), hidden, () => draws.forEach(d => d()));
+};
+
+// ---------------------------------------------------------------- terms
+RENDER.terms = el => {
+  el.innerHTML = `<div class="intro"><h2>Terms</h2></div>` + D.terms.map(([h, items]) => `<div class="box"><h3>${esc(h)}</h3><dl class="terms">${items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("")}</dl></div>`).join("")
+    + `<p class="small muted">${esc(D.foot)}</p>`;
+};
+
+let first = "answer";
+try { const t = localStorage.getItem("s16tab"); if (t && TABS.some(x => x[0] === t)) first = t; } catch (e) { /* private window */ }
+show(first);
+</script>

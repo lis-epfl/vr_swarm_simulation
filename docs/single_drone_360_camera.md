@@ -66,7 +66,7 @@ makers' pages (listed under Sources); a figure from a single source says so.
 | Recording | 8K at up to 60 fps | 8K at 30 fps, 5.2K at 60 |
 | Live view | head-tracked, with Goggles 3 or N3 and the RC Motion 3; 1080p at up to 60 fps in 360 mode (DJI) | head-tracked, in the Vision goggles; "2K at 30 fps" (one review) |
 | Delay | about 130 ms at 1080p/60 to the RC 2 or a phone (DJI); no figure for the goggles | "over 100 ms" (one review) |
-| Goggles | not stated in the pages read | 2560 × 2560 per eye, 90°, 72 Hz |
+| Goggles | Goggles 3: 44° field of view (DJI spec sheet, dji.com/goggles-3/specs); N3 not checked | 2560 × 2560 per eye, 90°, 72 Hz |
 | Flying and looking | the drone keeps its course while the view follows the head | the drone flies where the Grip controller points, whatever the head does |
 | Controls | wrist tilt (RC Motion 3); sticks (FPV Remote Controller 3, or the RC 2 with its own screen and no goggles) | the Grip only: point-to-fly (forward only) or wrist tilt; no sticks |
 | Flight-direction cue | one review mentions a window showing where you are flying, without saying on which screen | a small floating window or marker while the pilot looks away from the direction of travel |
@@ -241,6 +241,84 @@ The larger size cannot be avoided on a sphere, and it matters: for walkers 100�
 the share barely clearing the clutter round them at 15% at scale 1.3 and 10% at true size (scale 1.71). Equal size as
 well would mean every arm's screens at 1.71, which was turned down on 2026-11-05 to keep the `CockpitRoom` anchors in
 view. So 2048 is the fairer cube on detail, and the remaining difference in size should be reported with the results.
+
+**Three sphere qualities to compare (2026-11-20, temporary).** On 2026-11-18 the sphere was made to show the A1's "2K"
+live stream (2048 × 1024 of the whole sphere, 5.7 px per world degree, a hat at 40 m ~2 px), a third of the detail the
+feeds deliver to the eye. That risks a straw man: the feeds' 1920 px are themselves shown at 0.76×, so the eye gets
+about 16.7 px per world degree from them at a screen's centre (~20 at its edges) and ~5.7 px on that hat. A stream
+matched to that is 360 × 16.7 ≈ 6016 px wide, from a 4096 cube so the resample has detail to filter down.
+`sphere360.preset` holds the three for the user to fly back to back before choosing; P toggles `CubeAsRendered` and
+`MatchedToFeeds` in Play, and `A1Stream2K` is set from the dropdown:
+
+| preset | cube → shown | per world degree at the eye | hat at 40 m |
+|---|---|---|---|
+| `CubeAsRendered` (SIMI, 2026-11-16) | 2048, directly | 18–22 (cube 18–36, headset-capped) | 6.1–7.5 px |
+| `A1Stream2K` (2026-11-18) | 2048 → 2048 × 1024 | 5.7 | ~2 px |
+| `MatchedToFeeds` | 4096 → 6016 × 3008 | 16.7 | ~5.7 px |
+| feed screens, scale 1.3 | 1920 feed at 0.76× | 16.7 centre, ~20 edges | 5.7 px |
+
+`CubeAsRendered` and `MatchedToFeeds` should look much alike (the first is slightly sharper away from the cube's face
+centres); `A1Stream2K` should look clearly softer. The sphere shows everything 1.3× larger than the screens in all three.
+
+**Measured, 2026-11-26: the table above overstates the screens.** It assumed the eye resolves 22 px/deg. Unity's eye
+buffer is 2160 × 2224 per eye across the Quest Pro's ~96° × 98° view, which is ~16.6 px/deg straight ahead (from
+estimated tangents; `_session.json` now records the real ones as `eyeFovTanLeft/Right` and `eyeCentrePxPerDeg`). The
+screen's detail is that × its 0.76 (0.59 at scale 1.0); the sphere's is min(stream, eye). Also, until 2026-11-26 a
+fresh Play showed the screens at scale 1.0, not 1.3 (CLAUDE.md, the `OUTER_CIRCLE` scale bullet; now fixed).
+`DisplayResolutionProbe` renders both displays through a stand-in eye at 8 street poses in ScenicPatchCityWorld, and
+`Assets/Scripts/Experiment/display_resolution.py` maps each eye pixel back to the world direction it shows and reads its
+MTF50 off direct renders at known densities. The result is the density of a direct render that is equally sharp, in px
+per world degree (median of 8 poses, calibration pooled over three runs; `experiment_results/display_resolution/`):
+
+| display | eye buffer as now (16.6 px/deg) | eye buffer × 1.3 (21.5) | hat at 40 m, as now |
+|---|---|---|---|
+| feed screen, scale 1.0 (runs before the fix) | **7.3** | 9.7 | 2.5 px |
+| feed screen, scale 1.3 (from the fix on) | **9.5** | 12.3 | 3.2 px |
+| `A1Stream2K` (2048 stream) | 5.1 | 5.1 | 1.7 px |
+| `MatchedToScreens10` (3000 stream) | **7.3** | 7.3 | 2.5 px |
+| stream 3400 | 8.3 | 8.4 | 2.8 px |
+| `MatchedToScreens13` (4000 stream) | **9.4** | 9.7 | 3.2 px |
+| stream 4800 | 10.7 | 12.0 | 3.6 px |
+| `MatchedToFeeds` (6016 stream) | 13.0 | 13.5 | 4.4 px |
+| `CubeAsRendered` (2048 cube) | 16.1 | 17.9 | 5.5 px |
+
+So `MatchedToFeeds` carries 1.8× the detail per world degree of the screens as flown, and 1.4× that of screens at 1.3;
+the measured matches are a 3000-wide stream for scale 1.0 and a 4000-wide one for 1.3, now presets. Both pipelines
+deliver ~0.75 of their arithmetic (mip filtering of a minified feed; the box and bilinear resamples of the stream). The
+matches hold at this eye buffer only: a larger one sharpens the screens and not a stream-limited sphere (× 1.3 column),
+so re-measure with the headset's recorded eye (`display_resolution_run.ps1 -Session <run>_session.json`). Not modelled:
+the Link encode, lens and panel after the eye buffer; gaze away from the centre of a screen, where it magnifies more.
+
+**Measured again, 2026-11-27, for the screens at scale 1.15** (S15 Screen Width; the scenic scenes' standard since that
+day). One screens run and one sphere run, the same 8 poses and stand-in eye as above, analysed with one pooled
+calibration (`experiment_results/display_resolution/result_final.json`). `MatchedToScreens115` (a 4096 cube sent as a
+3456 × 1728 stream) is the new preset: it gives 8.8 against the 1.15 screen's 8.6, inside the spread over the poses
+(streams 3300 and 3600 give 8.3 and 9.0). The scenic scenes fly it, and P toggles it with `MatchedToFeeds`, which
+internal_4's sphere runs flew on 2026-11-25. The hat is the cowboy crown at its resized width, 0.34° at 40 m and 0.17°
+at 80 m.
+
+| display | source pixels per degree | detail at the eye (px per world degree, median [range]) | hat detail, 40 m / 80 m | hat drawn at the eye, 40 m / 80 m |
+|---|---|---|---|---|
+| feed screen, scale 1.0 (48°; runs before 2026-11-26) | feed 22.1 | 7.3 [6.6–8.3] | 2.5 / 1.2 px | 3.3 / 1.7 px |
+| **feed screen, scale 1.15 (54°; standard)** | feed 22.1 | **8.6** [8.2–9.7] | **2.9 / 1.5 px** | 3.8 / 1.9 px |
+| feed screen, scale 1.3 (60°; 2026-11-26/27) | feed 22.1 | 9.7 [8.7–10.2] | 3.3 / 1.6 px | 4.3 / 2.1 px |
+| `A1Stream2K` (2048 stream) | stream 5.7 | 5.2 [4.9–6.1] | 1.8 / 0.9 px | 5.6 / 2.8 px |
+| `MatchedToScreens10` (3000 stream) | stream 8.3 | 7.4 [6.5–9.2] | 2.5 / 1.3 px | 5.6 / 2.8 px |
+| **`MatchedToScreens115` (3456 stream; standard)** | stream 9.6 | **8.8** [8.4–9.5] | **3.0 / 1.5 px** | 5.6 / 2.8 px |
+| `MatchedToScreens13` (4000 stream) | stream 11.1 | 9.7 [9.2–10.3] | 3.3 / 1.6 px | 5.6 / 2.8 px |
+| `MatchedToFeeds` (6016 stream; internal_4) | stream 16.7 | 12.3 [11.2–12.5] | 4.2 / 2.1 px | 5.6 / 2.8 px |
+| `CubeAsRendered` (2048 cube; SIMI) | cube 17.9–35.7 | 15.9 [12.8–16.9] | 5.4 / 2.7 px | 5.6 / 2.8 px |
+
+- **Detail at the eye** is the density of a direct render that is as sharp (MTF50), so **hat detail** (0.34° × that
+  density) is how many pixels of real detail cross the hat. **Hat drawn at the eye** is how many eye-buffer pixels the
+  hat covers, at the centre of the view: a screen draws the feed smaller than life (0.59 / 0.67 / 0.76 at scale 1.0 /
+  1.15 / 1.3), the sphere at life size, so every sphere draws the hat 1.49× larger than the 1.15 screen and differs
+  from the others only in how sharp it is.
+- The screens are limited by the eye buffer, not the feed: the 1920 feed has 7.5 px across the hat at 40 m, and the
+  1.15 screen delivers 2.9. A stream-limited sphere is limited by its stream: 3456 / 360 = 9.6 px per degree in,
+  8.8 out.
+- This run's screens read 0.1–0.2 higher than the 26 November pool (7.3 / 9.5 there), and the 10 / 13 matches still
+  hold (7.4 against 7.3, 9.7 against 9.7). The eye's tangents are still the estimate; a headset run logs the real ones.
 
 ### 6.3 What does not depend on the choice
 

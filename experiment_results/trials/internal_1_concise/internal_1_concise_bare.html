@@ -1,0 +1,1701 @@
+<title>internal_1 Trial Results</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* The study pages' family: S4's page's styles, inlined at build (trials_concise via swarmtune_report.s4_style), then the
+   trial pages' additions. The text of this page follows ASD-STE100 (Simplified Technical English). */
+
+/* Layout: the study pages' family (S3's report) -- a masthead (the question, the findings) over a sticky tab bar, each
+   tab a short intro over its tables and figures. Data colour: the two building variants (R teal, B violet), the
+   surround modes on one blue ramp with aim-and-turn in orange, envelopment on one green ramp; pass / fail pills. */
+:root {
+  --bg: #f2f4f5; --panel: #fbfcfc; --ink: #111c25; --ink-2: #44525e; --muted: #7c8893; --line: #d6dde2;
+  --grid: #e4e8eb; --chip: #e6ebee;
+  --var-r: #1a8f84; --var-b: #8a4fb8;
+  --m-soft: #7aaeea; --m-firm: #1f5fb6; --m-aim: #eb6834; --m-perim: #1a8f84; --m-other: #a9b3bb;
+  --seq-0: #e3f1ea; --seq-1: #0b5e41;
+  --good: #0c8a0c; --good-bg: #e2f3e2; --warn: #b77a00; --warn-bg: #fbf0d6; --bad: #c43535; --bad-bg: #f8e1e1;
+  /* Phase 2's six conditions: the validated categorical order (dataviz palette slots 1-6), assigned in the order the
+     page lists them, so neighbours in a legend or a bar list are the validated adjacent pairs */
+  --c-street: #2a78d6; --c-hop: #eb6834; --c-pass: #1baf7a; --c-hold: #eda100; --c-single: #e87ba4; --c-look: #008300;
+  --c-hop2: #6250d6;
+  /* the maps (the Cities tab): asphalt streets, pale blocks, slate buildings, plazas as lawn, R's cylinders in R's teal */
+  --map-street: #d9dfe3; --map-block: #f8f9f6; --map-edge: #eceeeb; --map-plaza: #e0ead6; --map-bldg: #6b7883;
+  --map-cyl: #1a8f84;
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --r: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1216; --panel: #141b20; --ink: #ecf1f4; --ink-2: #b3bec7; --muted: #7a8792; --line: #26313a;
+    --grid: #1d262d; --chip: #1f2830;
+    --var-r: #33b3a6; --var-b: #b07ddb;
+    --m-soft: #649ff0; --m-firm: #bcd9fb; --m-aim: #f08a5d; --m-perim: #33b3a6; --m-other: #5d6b75;
+    --seq-0: #18241f; --seq-1: #6fd3a7;
+    --good: #5fd35f; --good-bg: #16301a; --warn: #f2c14e; --warn-bg: #33290f; --bad: #f07878; --bad-bg: #3a1a1a;
+    --c-street: #3987e5; --c-hop: #d95926; --c-pass: #199e70; --c-hold: #c98500; --c-single: #d55181; --c-look: #008300;
+    --c-hop2: #9085e9;
+    --map-street: #0e1418; --map-block: #25303a; --map-edge: #1b242b; --map-plaza: #1f3829; --map-bldg: #66737e;
+    --map-cyl: #33b3a6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1216; --panel: #141b20; --ink: #ecf1f4; --ink-2: #b3bec7; --muted: #7a8792; --line: #26313a;
+  --grid: #1d262d; --chip: #1f2830;
+  --var-r: #33b3a6; --var-b: #b07ddb;
+  --m-soft: #649ff0; --m-firm: #bcd9fb; --m-aim: #f08a5d; --m-perim: #33b3a6; --m-other: #5d6b75;
+  --seq-0: #18241f; --seq-1: #6fd3a7;
+  --good: #5fd35f; --good-bg: #16301a; --warn: #f2c14e; --warn-bg: #33290f; --bad: #f07878; --bad-bg: #3a1a1a;
+  --c-street: #3987e5; --c-hop: #d95926; --c-pass: #199e70; --c-hold: #c98500; --c-single: #d55181; --c-look: #008300;
+  --c-hop2: #9085e9;
+  --map-street: #0e1418; --map-block: #25303a; --map-edge: #1b242b; --map-plaza: #1f3829; --map-bldg: #66737e;
+  --map-cyl: #33b3a6;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--font-body); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 56px; }
+h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 3.6vw, 2.7rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; font-weight: 600; line-height: 1.15; margin-bottom: 0.4rem; }
+h3 { font-size: 1.1rem; font-weight: 600; line-height: 1.25; margin-bottom: 0.35rem; }
+p { margin: 0 0 0.65rem; max-width: 74ch; }
+p:last-child { margin-bottom: 0; }
+.eyebrow { font: 600 0.72rem/1.2 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 0.45rem; }
+.muted { color: var(--muted); }
+.small { font-size: 0.86rem; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.code { font-family: var(--font-mono); font-weight: 500; background: var(--chip); border-radius: 4px; padding: 0.05em 0.35em; white-space: nowrap; font-size: 0.88em; }
+
+.masthead { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr); gap: 28px; padding-block: 28px 22px; align-items: start; }
+.lead { font-size: 1.03rem; color: var(--ink-2); margin-top: 0.7rem; }
+.back { display: inline-block; margin: 0 0 12px; font: 500 0.88rem/1.2 var(--font-body); color: var(--ink-2); text-decoration: none; }
+.back:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.back:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; font-size: 0.84rem; color: var(--ink-2); }
+.chip b { font: 600 0.92rem var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.findings { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; min-width: 0; }
+.findings ul { margin: 0.3rem 0 0; padding-left: 1.1rem; display: grid; gap: 7px; }
+.findings li { font-size: 0.93rem; color: var(--ink-2); }
+.findings li b { color: var(--ink); font-weight: 600; }
+@media (max-width: 900px) { .masthead { grid-template-columns: minmax(0, 1fr); } }
+
+.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab-btn { appearance: none; border: 0; background: none; color: var(--ink-2); font: 600 0.98rem/1 var(--font-display); padding: 13px 12px 11px; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+.tab-btn:hover { color: var(--ink); }
+.tab-btn[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.tab-btn:focus-visible { outline: 2px solid var(--m-firm); outline-offset: -3px; }
+.tab { padding-top: 24px; display: grid; gap: 22px; }
+.intro { display: grid; gap: 4px; max-width: 82ch; }
+
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 16px; }
+.grid2 > * { min-width: 0; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
+th { font: 600 0.72rem/1.2 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: bottom; }
+th:first-child, td:first-child { text-align: left; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.l { text-align: left; font-family: var(--font-body); }
+tr.sep td { border-top: 1px solid var(--line); }
+.pill { display: inline-block; font: 600 0.72rem/1 var(--font-body); letter-spacing: 0.04em; border-radius: 999px; padding: 3px 8px; }
+.pill.ok { color: var(--good); background: var(--good-bg); }
+.pill.no { color: var(--bad); background: var(--bad-bg); }
+.pill.na { color: var(--muted); background: var(--chip); }
+.v-r { color: var(--var-r); font-weight: 600; }
+.v-b { color: var(--var-b); font-weight: 600; }
+.bad { color: var(--bad); }
+.good { color: var(--good); }
+
+.heat td.c { font-size: 0.8rem; min-width: 46px; position: relative; }
+.heat td.c.star { outline: 2px solid var(--ink); outline-offset: -2px; font-weight: 600; }
+.heat td.c .pred { position: absolute; left: 3px; top: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--m-aim); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.84rem; color: var(--ink-2); align-items: center; }
+.legend .sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.legend .ln { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid; margin-right: 5px; vertical-align: 3px; }
+td .ln { display: inline-block; width: 14px; height: 0; border-top: 2.5px solid; margin-right: 7px; vertical-align: 3px; }
+
+.picker { display: grid; gap: 10px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button { font: 500 0.88rem/1 var(--font-body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; cursor: pointer; }
+.seg button:hover { border-color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+button:focus-visible { outline: 2px solid var(--m-firm); outline-offset: 1px; }
+.dgrid { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 4px; align-items: center; max-width: 420px; }
+.dgrid .h { font: 600 0.7rem/1 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.dgrid button { font: 500 0.85rem/1 var(--font-mono); padding: 7px 4px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); cursor: pointer; }
+.dgrid button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font: 500 11px var(--font-body); }
+.chart .axis line, .chart .axis path { stroke: var(--line); }
+.chart .gridl { stroke: var(--grid); }
+.notrun { color: var(--muted); font-style: italic; }
+.big { font: 600 1.9rem/1.05 var(--font-display); color: var(--ink); margin: 2px 0 6px; }
+.verdict { font-weight: 600; color: var(--ink); }
+.chart .val { fill: var(--ink); font: 500 11px var(--font-mono); }
+.chart .lbl { fill: var(--ink-2); font: 500 12px var(--font-body); }
+.chart .hit { fill: transparent; cursor: default; }
+.chart .hit:focus-visible { outline: none; stroke: var(--ink); stroke-width: 1; }
+.chart .xh { stroke: var(--muted); stroke-width: 1; }
+.tip { position: fixed; z-index: 30; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; font-size: 0.82rem; box-shadow: 0 3px 10px color-mix(in srgb, var(--ink) 14%, transparent); min-width: 170px; max-width: 320px; }
+.tip .t { color: var(--ink-2); font-weight: 600; margin-bottom: 4px; }
+.tip .tr { display: flex; align-items: center; gap: 8px; line-height: 1.5; }
+.tip .tr b { font: 600 0.86rem var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); min-width: 3.4em; text-align: right; }
+.tip .tr span:last-child { color: var(--ink-2); }
+.tip .k { display: inline-block; width: 14px; height: 0; border-top: 2px solid; flex: none; }
+@media (prefers-reduced-motion: no-preference) { .tab { animation: fade 160ms ease-out; } }
+@keyframes fade { from { opacity: 0.4; } to { opacity: 1; } }
+
+/* the key under the masthead: what the design codes and the two variants mean */
+.key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; padding-block: 0 20px; }
+.key > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.key svg { width: 92px; height: auto; display: block; }
+.key p { font-size: 0.88rem; color: var(--ink-2); margin: 0; }
+.key p b { color: var(--ink); }
+.key .eyebrow { margin-bottom: 3px; color: var(--ink); }
+.dcode { font-variant-numeric: tabular-nums; white-space: nowrap; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; cursor: help; }
+a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+
+/* the Look down tab: one small chart per design */
+.ldgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 16px 24px; margin-top: 12px; }
+.ldgrid > * { min-width: 0; }
+
+/* the Cities tab */
+.figframe { position: relative; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--panel); }
+.figframe canvas { display: block; width: 100%; touch-action: none; }
+.thumbs { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; max-width: 960px; }
+.thumbs .h { font: 600 0.72rem/1.2 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); text-align: center; }
+.thumbs .h.row { text-align: right; writing-mode: horizontal-tb; }
+.thumb { appearance: none; padding: 0; border: 2px solid transparent; border-radius: 7px; background: none; cursor: pointer; display: grid; gap: 3px; text-align: left; color: var(--ink-2); font: 500 0.78rem/1.25 var(--font-body); min-width: 0; }
+.thumb[aria-pressed="true"] { border-color: var(--ink); }
+.thumb .figframe { border-radius: 5px; }
+.thumb span { padding: 0 3px 3px; }
+.cmap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 290px); gap: 14px; align-items: start; }
+@media (max-width: 860px) { .cmap { grid-template-columns: minmax(0, 1fr); } }
+.kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 0; font-size: 0.86rem; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.kv .sub { grid-column: 1 / -1; font: 600 0.72rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+.mapbar { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.mapbar button, .rv-mapbar button { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font: 600 16px/1 var(--font-body); cursor: pointer; }
+.headrow { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.headrow h3 { margin: 0; }
+
+/* the flight player (citysim/replay_view.js) */
+.rv { display: grid; gap: 12px; }
+.rv-head { display: grid; gap: 6px; }
+.rv-picks .seg button .ln { margin-right: 6px; }
+.rv-about p { color: var(--ink-2); max-width: 90ch; }
+.rv-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 290px); gap: 14px; align-items: start; }
+@media (max-width: 900px) { .rv-work { grid-template-columns: minmax(0, 1fr); } }
+.rv-fig { min-width: 0; display: grid; gap: 8px; }
+.rv-frame { position: relative; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--panel); }
+.rv-frame canvas { display: block; width: 100%; touch-action: none; cursor: grab; }
+.rv-frame canvas:focus-visible { outline: 2px solid var(--m-firm); outline-offset: -2px; }
+.rv-mapbar { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.rv-loading { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 10px; background: var(--panel); border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--ink-2); }
+.rv-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.rv-ctl input[type="range"] { flex: 1 1 220px; min-width: 140px; accent-color: var(--ink); }
+.rv-ctl label { font-size: 0.86rem; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+.rv-ctl select { font: 500 0.86rem var(--font-body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; }
+.rv-play { font: 600 0.9rem/1 var(--font-body); color: var(--panel); background: var(--ink); border: 1px solid var(--ink); border-radius: 5px; padding: 8px 14px; cursor: pointer; min-width: 76px; }
+.rv-clock { font-size: 0.86rem; color: var(--ink-2); min-width: 92px; }
+.rv-layers { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--ink-2); }
+.rv-layers label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.rv-side { display: grid; gap: 12px; min-width: 0; }
+.rv-phase { font-weight: 600; color: var(--ink); margin: 2px 0 6px; font-size: 0.92rem; }
+.rv-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; margin: 0; font-size: 0.85rem; }
+.rv-kv dt { color: var(--ink-2); }
+.rv-kv dd { margin: 0; text-align: right; max-width: 12em; }
+.rv-tip { position: fixed; z-index: 30; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; font-size: 0.82rem; color: var(--ink-2); box-shadow: 0 3px 10px color-mix(in srgb, var(--ink) 14%, transparent); max-width: 320px; }
+.rv-tip .t { color: var(--ink); font-weight: 600; margin-bottom: 3px; }
+
+/* the masthead's answer box */
+.answer-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; min-width: 0; }
+.answer-box .eyebrow { color: var(--ink); }
+.answer-box ol { margin: 0.3rem 0 0; padding-left: 1.2rem; display: grid; gap: 8px; }
+.answer-box li { font-size: 0.95rem; color: var(--ink-2); }
+.answer-box li b { color: var(--ink); font-weight: 600; }
+.answer-box .bottom { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.95rem; }
+
+/* the Answer tab: the idea, five questions, the reading */
+.ans { display: grid; gap: 22px; max-width: 1080px; }
+.q { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; display: grid; gap: 14px; min-width: 0; }
+.qhead { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; }
+.qn { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--panel); display: grid; place-items: center; font: 600 1rem/1 var(--font-display); margin-top: 1px; }
+.qhead h2 { margin-bottom: 4px; }
+.qa { margin: 0; font-size: 1.02rem; color: var(--ink); max-width: 80ch; }
+.vp { display: inline-block; font: 600 0.74rem/1 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; border-radius: 999px; padding: 4px 9px; margin-right: 6px; vertical-align: 1px; }
+.vp.yes { color: var(--good); background: var(--good-bg); }
+.vp.part { color: var(--warn); background: var(--warn-bg); }
+.vp.no { color: var(--bad); background: var(--bad-bg); }
+.qbody { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .qbody { grid-template-columns: minmax(0, 1fr); } }
+.qtext p, .qtext li { font-size: 0.93rem; color: var(--ink-2); }
+.qtext ul { margin: 0 0 0.6rem; padding-left: 1.1rem; display: grid; gap: 5px; }
+.qtext b { color: var(--ink); }
+.watch { display: inline-flex; align-items: center; gap: 6px; font: 600 0.88rem/1.2 var(--font-body); color: var(--ink); text-decoration: none; border: 1px solid var(--line); border-radius: 5px; padding: 6px 10px; background: var(--bg); }
+.watch:hover { border-color: var(--muted); }
+.watch::before { content: "▶"; font-size: 0.7rem; color: var(--ink-2); }
+.watches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.idea { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .idea { grid-template-columns: minmax(0, 1fr); } }
+.idea figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+.idea svg { width: 100%; height: auto; display: block; border-radius: 5px; }
+.idea figcaption { font-size: 0.88rem; color: var(--ink-2); }
+.idea figcaption b { color: var(--ink); font-family: var(--font-mono); font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.tile { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--bg); min-width: 0; }
+.tile .k { font-size: 0.84rem; color: var(--ink-2); }
+.tile .v { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 4px; font: 600 1.5rem/1.1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.tile .v span { font: 500 0.82rem var(--font-body); color: var(--ink-2); }
+.tile .v .arrow { color: var(--muted); font-size: 1.1rem; }
+.reading { border: 2px solid var(--ink); }
+.reading h3 { margin-top: 6px; }
+.reading ol, .reading ul { margin: 0.2rem 0 0.4rem; padding-left: 1.2rem; display: grid; gap: 7px; }
+.reading li { color: var(--ink-2); font-size: 0.95rem; max-width: 92ch; }
+.reading li b { color: var(--ink); }
+.sizes td, .sizes th { white-space: normal; }
+.sizes td.l b { font-weight: 600; }
+
+/* the All results tab: the detail tabs behind one sub-navigation, grouped by what each phase asked */
+.subnav { display: grid; gap: 10px; }
+.subnav .grp { display: grid; grid-template-columns: minmax(160px, 230px) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; }
+@media (max-width: 700px) { .subnav .grp { grid-template-columns: minmax(0, 1fr); } }
+.subnav .gl { font: 600 0.8rem/1.3 var(--font-body); color: var(--ink); }
+.subnav .gl span { display: block; font-weight: 400; color: var(--muted); }
+.subpane { display: grid; gap: 22px; }
+
+/* the Terms tab */
+.terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; }
+.terms dl { margin: 0; display: grid; gap: 9px; }
+.terms dt { font-weight: 600; color: var(--ink); }
+.terms dd { margin: 1px 0 0; color: var(--ink-2); font-size: 0.9rem; }
+
+:root { --k-swarm: var(--c-street); --k-single: var(--c-single); --k-sphere: var(--c-pass); }
+.backs { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+table.dt td.l, table.dt th.l { text-align: left; white-space: normal; min-width: 90px; font-family: var(--font-body); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 16px; }
+.cards > .box { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.cards > .box.wide { grid-column: 1 / -1; }
+.cards .cap p, .cards .cap li { font-size: 0.92rem; color: var(--ink-2); }
+.keyline { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; font-size: 0.88rem; color: var(--ink-2); padding-block: 0 18px; }
+.keyline b { color: var(--ink); }
+.dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.qfig { display: grid; gap: 12px; min-width: 0; }
+.qfig > h4 { font: 600 0.82rem/1.3 var(--font-body); color: var(--ink); margin: 0 0 4px; }
+.notes ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 7px; }
+.notes li { font-size: 0.93rem; color: var(--ink-2); }
+.notes li b { color: var(--ink); }
+.notes li .code { white-space: normal; }
+.ste { font-size: 0.82rem; color: var(--muted); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.pair > div { min-width: 0; }
+.pair h4 { font: 600 0.82rem/1.3 var(--font-body); color: var(--ink); margin: 0 0 4px; }
+.stack { display: grid; gap: 14px; min-width: 0; }
+.banner { border: 1px solid var(--warn); background: var(--warn-bg); border-radius: var(--r); padding: 12px 16px; font-size: 0.94rem; }
+.banner b { color: var(--ink); }
+table.dt tr.prac td { color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <div class="backs"><a class="back" id="back-index" href="#" target="_blank" rel="noopener" hidden>← User Trial Index</a>
+        <a class="back" id="nav-prev" href="#" target="_blank" rel="noopener" hidden></a><a class="back" id="nav-next" href="#" target="_blank" rel="noopener" hidden></a></div>
+      <p class="eyebrow" id="eyebrow"></p>
+      <h1 id="h1"></h1>
+      <div class="lead" id="lead"></div>
+    </div>
+    <div class="answer-box" id="answer-box"></div>
+  </header>
+  <div class="keyline" id="keyline"></div>
+  <nav class="tabs" role="tablist" aria-label="Sections" id="tabs"></nav>
+  <main id="main"></main>
+</div>
+
+
+<script>/* citysim/replay_view.js -- plays back the flights citysim/playback.py records, over the cities they flew in.
+   A study page's report builder inlines this file (split_report.py does); every study page has a Cities tab built
+   on it (docs/studies/lessons.md 30). The page supplies its colours as CSS custom properties (TOKENS) and its data
+   through RV.load(path): window.RV_INLINE[path] when the page carries the data itself (a page opened as a local
+   file, where fetch is refused), otherwise fetch(path) beside the page.
+
+   City: blocks and buildings (polygons), block flags (1 interior, 2 empty), the force law's avoidance cylinders,
+   the street centreline samples a flight's first-seen times index. Flight: frames every dt of every drone's position,
+   heading, shown-feed mask, the pilot's heading and waypoint; losses, contacts, decisions (a block's arrival, commit
+   and candidate streets with the time each was previewed), the drones apart from the formation's main group. */
+"use strict";
+const RV = (() => {
+  // ------------------------------------------------------------------ data
+  const cache = new Map();
+  function load(path) {
+    if (cache.has(path)) return cache.get(path);
+    const inl = window.RV_INLINE;
+    const p = inl && inl[path] ? Promise.resolve(inl[path])
+      : fetch(path).then(r => { if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`); return r.json(); });
+    cache.set(path, p);
+    p.catch(() => cache.delete(path));
+    return p;
+  }
+  function bytes(b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  const i16 = b => new Int16Array(bytes(b).buffer), u16 = b => new Uint16Array(bytes(b).buffer);
+  function polys(P) {
+    const n = u16(P.n), xz = i16(P.xz), out = [];
+    let k = 0;
+    for (let i = 0; i < n.length; i++) {
+      const a = new Float32Array(n[i] * 2);
+      for (let j = 0; j < a.length; j++) a[j] = xz[k + j] / 10;
+      k += a.length; out.push(a);
+    }
+    return out;
+  }
+  function bbox(a) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let j = 0; j < a.length; j += 2) { x0 = Math.min(x0, a[j]); x1 = Math.max(x1, a[j]); z0 = Math.min(z0, a[j + 1]); z1 = Math.max(z1, a[j + 1]); } return [x0, z0, x1, z1]; }
+  function centroid(a) { let x = 0, z = 0; const n = a.length / 2; for (let j = 0; j < a.length; j += 2) { x += a[j]; z += a[j + 1]; } return [x / n, z / n]; }
+  function area(a) { let s = 0; const n = a.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; s += a[2 * i] * a[2 * j + 1] - a[2 * j] * a[2 * i + 1]; } return Math.abs(s) / 2; }
+  function inside(a, x, z) { let c = false; const n = a.length / 2; for (let i = 0, j = n - 1; i < n; j = i++) { const xi = a[2 * i], zi = a[2 * i + 1], xj = a[2 * j], zj = a[2 * j + 1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
+  function city(c) {
+    if (c._d) return c._d;
+    const d = { id: c.id, arena: c.arena, v: c.variant, p: c.p, s: c.s, seed: c.seed, stats: c.stats || {}, anatomy: c.anatomy || null };
+    d.blocks = polys(c.blocks); d.bld = polys(c.buildings);
+    d.flags = c.block_flags ? bytes(c.block_flags) : new Uint8Array(d.blocks.length);
+    d.blockBld = c.block_building ? new Int16Array(bytes(c.block_building).buffer) : null;
+    d.cyl = c.cylinders ? Float32Array.from(i16(c.cylinders), v => v / 10) : null;
+    d.ell = c.ellipses ? Float32Array.from(i16(c.ellipses), v => v / 10) : null;   // S10: cx, cz, a, b, axis angle (deg)
+    d.samples = c.samples ? Float32Array.from(i16(c.samples), v => v / 10) : null;
+    d.blockBox = d.blocks.map(a => a.length ? bbox(a) : null);
+    d.bldBox = d.bld.map(bbox);
+    d.blockC = d.blocks.map(a => a.length ? centroid(a) : null);
+    c._d = d; return d;
+  }
+  function flight(f) {
+    if (f._d) return f._d;
+    const d = Object.assign({}, f);
+    d.xz = i16(f.xz); d.yaw = bytes(f.yaw); d.shown = u16(f.shown); d.body = bytes(f.body); d.wpi = u16(f.wp);
+    d.seen = f.seen ? u16(f.seen) : null;
+    d.apartMask = f.apart ? u16(f.apart.mask) : null;
+    d.tEnd = f.t0 + (f.frames - 1) * f.dt;
+    d.decisions = f.decisions || []; d.losses = f.losses || []; d.contacts = f.contacts || [];
+    // S11: optional per-frame series ({label, t0, dt, q: u8 base64, lo, hi, digits}) and timeline bands
+    // ({label, tone: a colour token, spans: [[a, b], ...]}); a flight without them draws exactly as before
+    d.series = (f.series || []).map(s => Object.assign({}, s, { v: Float32Array.from(bytes(s.q), q => s.lo + (s.hi - s.lo) * q / 255) }));
+    d.bands = f.bands || [];
+    // a recorded trial's marks (trials_report): {goals: [{x, z, shape: "square" | "disc", half, zone, label, found}],
+    // presses: [{t, x, z, outcome, label}], start: {t, x, z, heading}}; a flight without them draws exactly as before
+    d.marks = f.marks || null;
+    // the formation's centre per frame (live drones), for its path
+    const n = f.n, C = new Float32Array(f.frames * 2);
+    for (let k = 0; k < f.frames; k++) {
+      let x = 0, z = 0, m = 0;
+      for (let i = 0; i < n; i++) if (k < f.alive_to[i]) { x += d.xz[(k * n + i) * 2]; z += d.xz[(k * n + i) * 2 + 1]; m++; }
+      C[2 * k] = m ? x / m / 10 : NaN; C[2 * k + 1] = m ? z / m / 10 : NaN;
+    }
+    d.centre = C;
+    // a flight may carry its own seen points (its pilot's map, e.g. the footpath round buildings); otherwise its first
+    // sights index the city's street samples
+    d.seenXZ = f.seen_xz ? Float32Array.from(i16(f.seen_xz), v => v / 10) : null;
+    if (d.seen) {                                   // the samples in order of first sight, for drawing a prefix
+      const idx = []; for (let i = 0; i < d.seen.length; i++) if (d.seen[i] !== 65535) idx.push(i);
+      idx.sort((a, b) => d.seen[a] - d.seen[b]); d.seenOrder = Uint32Array.from(idx);
+    }
+    f._d = d; return d;
+  }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function frameAt(F, t) { const x = Math.max(0, Math.min(F.frames - 1, (t - F.t0) / F.dt)), i0 = Math.floor(x); return { i0, i1: Math.min(i0 + 1, F.frames - 1), a: x - i0 }; }
+  function droneAt(F, fr, i) {
+    if (fr.i0 >= F.alive_to[i]) return null;
+    const a = fr.i1 < F.alive_to[i] ? fr.a : 0, n = F.n, k0 = (fr.i0 * n + i) * 2, k1 = (fr.i1 * n + i) * 2;
+    const y0 = F.yaw[fr.i0 * n + i] * 360 / 256, y1 = F.yaw[fr.i1 * n + i] * 360 / 256;
+    let dy = ((y1 - y0 + 540) % 360) - 180;
+    return { i, x: lerp(F.xz[k0], F.xz[k1], a) / 10, z: lerp(F.xz[k0 + 1], F.xz[k1 + 1], a) / 10, yaw: y0 + dy * a,
+             shown: (F.shown[fr.i0] >> i) & 1 };
+  }
+  function drones(F, t) { const fr = frameAt(F, t), out = []; for (let i = 0; i < F.n; i++) { const d = droneAt(F, fr, i); if (d) out.push(d); } return out; }
+  function seriesAt(s, t) { const k = Math.max(0, Math.min(s.v.length - 1, Math.round((t - s.t0) / s.dt))); return s.v[k]; }
+  function apartAt(F, t) { if (!F.apartMask) return 0; const A = F.apart, k = Math.max(0, Math.min(F.apartMask.length - 1, Math.floor((t - A.t0) / A.dt + 1e-6))); return F.apartMask[k]; }
+  function aliveCount(F, t) { const fr = frameAt(F, t); let m = 0; for (let i = 0; i < F.n; i++) if (fr.i0 < F.alive_to[i]) m++; return m; }
+  const popcount = n => { let c = 0; while (n) { n &= n - 1; c++; } return c; };
+  // a flight's find range (a run's sight setting; flights recorded before it existed are 80 m) and its find time
+  const findM = F => F.find_m || 80;
+  const foundAt = F => { const v = F.found && F.found[`r${findM(F)}`]; return v === null || v === undefined ? null : v; };
+  const fmtT = s => { s = Math.max(0, s); return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`; };
+
+  // ------------------------------------------------------------------ colours (CSS custom properties)
+  const TOKENS = ["bg", "panel", "ink", "ink-2", "muted", "line", "grid", "chip", "map-street", "map-block", "map-edge",
+    "map-plaza", "map-bldg", "map-cyl", "good", "warn", "bad"];
+  let T = {};
+  const themeFns = [];
+  function readTokens() { const cs = getComputedStyle(document.documentElement); T = {}; for (const k of TOKENS) T[k] = cs.getPropertyValue("--" + k).trim(); }
+  function colour(v) {          // a CSS colour or var(--x) to its value
+    const m = /^var\((--[\w-]+)\)$/.exec(String(v).trim());
+    return m ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() : v;
+  }
+  function rgba(c, a) {
+    c = colour(c);
+    let m = /^#([0-9a-f]{6})$/i.exec(c);
+    if (m) { const v = parseInt(m[1], 16); return `rgba(${v >> 16},${(v >> 8) & 255},${v & 255},${a})`; }
+    m = /^#([0-9a-f]{3})$/i.exec(c);
+    if (m) { const h = m[1]; return `rgba(${parseInt(h[0] + h[0], 16)},${parseInt(h[1] + h[1], 16)},${parseInt(h[2] + h[2], 16)},${a})`; }
+    m = /^rgba?\(([^)]+)\)$/.exec(c);
+    if (m) { const p = m[1].split(",").map(x => x.trim()); return `rgba(${p[0]},${p[1]},${p[2]},${a})`; }
+    return c;
+  }
+  readTokens();
+  let themeTimer = 0;
+  const themeChanged = () => { clearTimeout(themeTimer); themeTimer = setTimeout(() => { readTokens(); themeFns.forEach(f => f()); }, 30); };
+  try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeChanged); } catch (e) { /* old browser */ }
+  new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+  const onTheme = f => themeFns.push(f);
+
+  // ------------------------------------------------------------------ a canvas map with pan and zoom
+  class MapView {
+    constructor(canvas, o = {}) {
+      this.canvas = canvas; this.ctx = canvas.getContext("2d");
+      this.aspect = o.aspect || 0.7; this.minH = o.minH || 240; this.maxH = o.maxH || 720; this.minW = o.minW || 200;
+      this.onHover = o.onHover || null; this.onMove = o.onMove || null;
+      this.k = 1; this.cx = 0; this.cz = 0; this.W = 0; this.H = 0; this.dpr = 1;
+      this.bounds = null; this.pad = 12; this.userMoved = false; this.draw = null; this.raf = 0;
+      new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
+      if (o.interactive !== false) this.bind();
+      this.resize();
+    }
+    resize() {
+      const w = Math.max(this.minW, Math.floor(this.canvas.parentElement.clientWidth));
+      const h = Math.round(Math.min(this.maxH, Math.max(this.minH, w * this.aspect)));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (w === this.W && h === this.H && dpr === this.dpr) return;
+      this.W = w; this.H = h; this.dpr = dpr;
+      this.canvas.width = Math.round(w * dpr); this.canvas.height = Math.round(h * dpr);
+      this.canvas.style.height = h + "px";
+      if (this.bounds && !this.userMoved) this.fit(this.bounds, this.pad);
+      this.request();
+    }
+    fit(b, pad = 12) {
+      this.bounds = b; this.pad = pad; this.userMoved = false;
+      this.k = Math.min((this.W - 2 * pad) / Math.max(1, b[1] - b[0]), (this.H - 2 * pad) / Math.max(1, b[3] - b[2]));
+      this.cx = (b[0] + b[1]) / 2; this.cz = (b[2] + b[3]) / 2; this.request();
+    }
+    look(x, z, k) { this.cx = x; this.cz = z; if (k) this.k = k; this.request(); }
+    sx(x) { return this.W / 2 + (x - this.cx) * this.k; }
+    sy(z) { return this.H / 2 - (z - this.cz) * this.k; }
+    wx(px) { return this.cx + (px - this.W / 2) / this.k; }
+    wz(py) { return this.cz - (py - this.H / 2) / this.k; }
+    visible(b, m = 0) { return b && !(this.sx(b[2] + m) < -2 || this.sx(b[0] - m) > this.W + 2 || this.sy(b[1] - m) < -2 || this.sy(b[3] + m) > this.H + 2); }
+    request() { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); }); }
+    render() { const c = this.ctx; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, this.W, this.H); if (this.draw) this.draw(c, this); }
+    zoomBy(f, px = this.W / 2, py = this.H / 2) {
+      const x = this.wx(px), z = this.wz(py);
+      this.k = Math.max(0.05, Math.min(60, this.k * f));
+      this.cx = x - (px - this.W / 2) / this.k; this.cz = z + (py - this.H / 2) / this.k;
+      this.userMoved = true; this.request(); if (this.onMove) this.onMove();
+    }
+    bind() {
+      const c = this.canvas, pts = new Map();
+      let drag = null, pinch = null;
+      c.addEventListener("pointerdown", e => {
+        pts.set(e.pointerId, [e.clientX, e.clientY]); c.setPointerCapture(e.pointerId);
+        if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: this.k }; drag = null; }
+        else drag = { x: e.clientX, y: e.clientY, cx: this.cx, cz: this.cz, moved: false };
+      });
+      c.addEventListener("pointermove", e => {
+        const r = c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+        if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pinch && pts.size === 2) {
+          const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+          const mx = (a[0] + b[0]) / 2 - r.left, my = (a[1] + b[1]) / 2 - r.top;
+          this.zoomBy(pinch.k * d / Math.max(1, pinch.d) / this.k, mx, my); return;
+        }
+        if (drag) {
+          const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+          if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+          if (drag.moved) { this.cx = drag.cx - dx / this.k; this.cz = drag.cz + dy / this.k; this.userMoved = true; this.request(); tipHide(); if (this.onMove) this.onMove(); }
+          return;
+        }
+        if (this.onHover) this.onHover(this.wx(px), this.wz(py), e);
+      });
+      const end = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; drag = null; };
+      c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+      c.addEventListener("pointerleave", tipHide);
+      c.addEventListener("wheel", e => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const r = c.getBoundingClientRect(); this.zoomBy(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+      c.addEventListener("dblclick", e => { const r = c.getBoundingClientRect(); this.zoomBy(2, e.clientX - r.left, e.clientY - r.top); });
+    }
+  }
+
+  // ------------------------------------------------------------------ the tooltip (built with textContent)
+  let TIP = null;
+  function tipShow(x, y, title, lines) {
+    if (!TIP) { TIP = document.createElement("div"); TIP.className = "rv-tip"; TIP.hidden = true; TIP.setAttribute("role", "status"); document.body.appendChild(TIP); }
+    TIP.replaceChildren();
+    const t = document.createElement("div"); t.className = "t"; t.textContent = title; TIP.appendChild(t);
+    for (const l of lines) { const d = document.createElement("div"); d.textContent = l; TIP.appendChild(d); }
+    TIP.hidden = false;
+    const pad = 14, w = TIP.offsetWidth, h = TIP.offsetHeight;
+    let px = x + pad, py = y + pad;
+    if (px + w > innerWidth - 8) px = x - w - pad;
+    if (py + h > innerHeight - 8) py = y - h - pad;
+    TIP.style.left = Math.max(8, px) + "px"; TIP.style.top = Math.max(8, py) + "px";
+  }
+  function tipHide() { if (TIP) TIP.hidden = true; }
+
+  // ------------------------------------------------------------------ drawing
+  function poly(c, v, a) { c.moveTo(v.sx(a[0]), v.sy(a[1])); for (let j = 2; j < a.length; j += 2) c.lineTo(v.sx(a[j]), v.sy(a[j + 1])); c.closePath(); }
+  function drawCity(c, v, C, o = {}) {
+    const a = C.arena;
+    c.fillStyle = T.panel; c.fillRect(0, 0, v.W, v.H);
+    c.fillStyle = T["map-street"]; c.fillRect(v.sx(a[0]), v.sy(a[3]), (a[1] - a[0]) * v.k, (a[3] - a[2]) * v.k);
+    for (const pass of ["map-edge", "map-block", "map-plaza"]) {
+      c.beginPath();
+      for (let b = 0; b < C.blocks.length; b++) {
+        const A = C.blocks[b]; if (!A.length || !v.visible(C.blockBox[b])) continue;
+        const f = C.flags[b], kind = (f & 2) ? "map-plaza" : (f & 1) ? "map-block" : "map-edge";
+        if (kind === pass) poly(c, v, A);
+      }
+      c.fillStyle = T[pass]; c.fill();
+    }
+    if (o.highlight !== undefined && o.highlight !== null && C.blocks[o.highlight] && C.blocks[o.highlight].length) {
+      c.beginPath(); poly(c, v, C.blocks[o.highlight]); c.fillStyle = rgba(T.ink, 0.07); c.fill();
+    }
+    c.beginPath();
+    for (let i = 0; i < C.bld.length; i++) if (v.visible(C.bldBox[i])) poly(c, v, C.bld[i]);
+    c.fillStyle = T["map-bldg"]; c.fill();
+    if (o.cylinders && C.cyl) {
+      c.setLineDash([4, 3]); c.lineWidth = 1; c.strokeStyle = T["map-cyl"]; c.beginPath();
+      for (let i = 0; i < C.cyl.length; i += 3) {
+        const x = C.cyl[i], z = C.cyl[i + 1], r = C.cyl[i + 2];
+        if (!v.visible([x - r, z - r, x + r, z + r])) continue;
+        c.moveTo(v.sx(x) + r * v.k, v.sy(z)); c.arc(v.sx(x), v.sy(z), r * v.k, 0, 2 * Math.PI);
+      }
+      c.stroke(); c.setLineDash([]);
+    }
+    if (o.cylinders && C.ell) {
+      // the map flips z, so an axis at angle th in the world (from +x towards +z) is at -th on the screen
+      c.setLineDash([4, 3]); c.lineWidth = 1; c.strokeStyle = T["map-cyl"]; c.beginPath();
+      for (let i = 0; i < C.ell.length; i += 5) {
+        const x = C.ell[i], z = C.ell[i + 1], a = C.ell[i + 2], b = C.ell[i + 3], th = C.ell[i + 4] * Math.PI / 180;
+        if (!v.visible([x - a, z - a, x + a, z + a])) continue;
+        const sx = v.sx(x), sy = v.sy(z);
+        c.moveTo(sx + a * v.k * Math.cos(-th), sy + a * v.k * Math.sin(-th));
+        c.ellipse(sx, sy, a * v.k, b * v.k, -th, 0, 2 * Math.PI);
+      }
+      c.stroke(); c.setLineDash([]);
+    }
+    c.strokeStyle = T.line; c.lineWidth = 1; c.setLineDash([4, 4]);
+    c.strokeRect(v.sx(a[0]), v.sy(a[3]), (a[1] - a[0]) * v.k, (a[3] - a[2]) * v.k); c.setLineDash([]);
+  }
+  function label(c, x, y, text, o = {}) {
+    c.font = o.font || "600 11px Barlow, system-ui, sans-serif"; c.textAlign = o.align || "left"; c.textBaseline = "middle";
+    if (o.halo !== false) { c.lineWidth = 3; c.strokeStyle = rgba(T.panel, 0.9); c.strokeText(text, x, y); }
+    c.fillStyle = o.color || T["ink-2"]; c.fillText(text, x, y);
+  }
+  function drawScale(c, v) {
+    const raw = Math.min(140, v.W * 0.22) / v.k, steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500];
+    let m = steps[0]; for (const s of steps) if (s <= raw) m = s;
+    const L = m * v.k, x = 14, y = v.H - 16;
+    c.strokeStyle = T.ink; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y - 4); c.lineTo(x, y); c.lineTo(x + L, y); c.lineTo(x + L, y - 4); c.stroke();
+    label(c, x + L + 6, y - 2, `${m} m`, { color: T.ink, font: "500 11px 'IBM Plex Mono', monospace" });
+    label(c, v.W - 12, v.H - 16, "N ↑", { color: T["ink-2"], align: "right" });
+  }
+  function arrowHead(c, x0, y0, x1, y1, s) {
+    const a = Math.atan2(y1 - y0, x1 - x0);
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - s * Math.cos(a - 0.45), y1 - s * Math.sin(a - 0.45)); c.lineTo(x1 - s * Math.cos(a + 0.45), y1 - s * Math.sin(a + 0.45)); c.closePath(); c.fill();
+  }
+  function star(c, x, y, r) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; c.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); }
+    c.closePath();
+  }
+  const HFOV = 74.4, WEDGE_M = 40;
+
+  // ------------------------------------------------------------------ the player
+  /* el: an empty element; library: index.json's groups; o: { labels: {cond: text}, colors: {cond: css}, path: {
+     city(id), flight(id) }, notes(flight) -> extra lines for the live panel } */
+  function Player(el, library, o) {
+    const label_ = c => (o.labels && o.labels[c]) || c, col = c => (o.colors && o.colors[c]) || "var(--ink)";
+    el.classList.add("rv");
+    el.innerHTML = `<div class="rv-groups seg" role="group" aria-label="Flight sets"></div>
+      <div class="rv-head"><div class="rv-picks"></div><div class="rv-about small"></div></div>
+      <div class="rv-work"><div class="rv-fig"><div class="rv-frame"><canvas aria-label="The flight from above"></canvas>
+        <div class="rv-mapbar"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="Show the whole city">⤢</button></div>
+        <div class="rv-loading" hidden>Loading…</div></div>
+        <div class="rv-ctl"><button type="button" class="rv-play">Play</button>
+          <input type="range" class="rv-t" min="0" max="100" step="0.1" value="0" aria-label="Time">
+          <span class="rv-clock mono">0:00</span>
+          <label>Speed <select class="rv-speed"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10" selected>10×</option><option value="25">25×</option><option value="50">50×</option></select></label></div>
+        <div class="rv-tl"></div>
+        <div class="rv-layers small"></div>
+        <div class="legend rv-legend"></div></div>
+        <div class="rv-side"><div class="box rv-now"></div><div class="box rv-sum"></div></div></div>`;
+    const $ = s => el.querySelector(s);
+    const canvas = $("canvas"), slider = $(".rv-t"), clock = $(".rv-clock"), btn = $(".rv-play"), spd = $(".rv-speed");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const layers = { seen: true, route: true, trails: true, wedges: true, cylinders: false, other: true, follow: true, walkers: true };
+    const LAYER_TEXT = [["follow", "follow the formation"], ["seen", "streets seen so far"], ["route", "the pilot's route ahead"],
+      ["trails", "trails"], ["wedges", "feeds' view (zoomed in)"], ["cylinders", "avoidance cylinders"], ["other", "the other source's drones"],
+      ["walkers", "the hat-wearers"]];
+    let G = null, entry = null, F = null, C = null, OTHER = null, t = 0, playing = false, last = 0, raf = 0, cam = null, visible = true;
+    let shownGroup = null;
+    const view = new MapView(canvas, { aspect: 0.66, minH: 300, maxH: 760, onHover: hover, onMove: () => { if (layers.follow) { layers.follow = false; drawLayers(); } } });
+    el.querySelectorAll(".rv-mapbar button").forEach(b => b.addEventListener("click", () => {
+      if (b.dataset.z === "in") view.zoomBy(1.5); else if (b.dataset.z === "out") view.zoomBy(1 / 1.5);
+      else { layers.follow = false; drawLayers(); if (C) view.fit(C.arena, 10); }
+    }));
+
+    // ---- the library
+    const groupsEl = $(".rv-groups");
+    groupsEl.innerHTML = library.map((g, i) => `<button type="button" aria-pressed="false" data-g="${i}">${esc(g.short || g.title)}</button>`).join("");
+    groupsEl.querySelectorAll("button").forEach(b => b.addEventListener("click", () => selectGroup(+b.dataset.g)));
+    function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
+    function selectGroup(i, keep) {
+      G = library[i];
+      groupsEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.g === i)));
+      const listed = G.kind === "manoeuvres" || G.kind === "block" || G.kind === "runs";   // flights picked by title, not by condition
+      spd.value = listed && G.kind !== "runs" ? "2" : "10";       // a manoeuvre lasts under a minute, a walk or a trial run ten
+      const picks = $(".rv-picks");
+      if (listed) {
+        picks.innerHTML = `<div class="seg">${G.flights.map((f, k) => `<button type="button" aria-pressed="false" data-f="${k}"><span class="ln" style="border-color:${col(f.cond)}"></span>${esc(f.title)}</button>`).join("")}</div>`;
+        picks.querySelectorAll("button").forEach(b => b.addEventListener("click", () => selectFlight(G.flights[+b.dataset.f])));
+        selectFlight(keep || G.flights[0]);
+      } else {
+        const conds = [...new Set(G.flights.map(f => f.cond))];
+        const hasUnity = G.flights.some(f => f.source === "unity");
+        picks.innerHTML = `<div class="seg rv-conds">${conds.map(c => `<button type="button" aria-pressed="false" data-c="${c}"><span class="ln" style="border-color:${col(c)}"></span>${esc(label_(c))}</button>`).join("")}</div>
+          ${hasUnity ? `<div class="seg rv-src" style="margin-top:6px"><button type="button" aria-pressed="true" data-s="replica">The replica</button><button type="button" aria-pressed="false" data-s="unity">Unity (headless bench)</button></div>` : ""}`;
+        picks.querySelectorAll(".rv-conds button").forEach(b => b.addEventListener("click", () => pickCond(b.dataset.c, entry ? entry.source : "replica")));
+        picks.querySelectorAll(".rv-src button").forEach(b => b.addEventListener("click", () => pickCond(entry ? entry.cond : conds[0], b.dataset.s)));
+        pickCond(keep ? keep.cond : (G.first && conds.includes(G.first) ? G.first : conds.includes("swarm_hop") ? "swarm_hop" : conds[0]), keep ? keep.source : "replica");
+      }
+    }
+    function pickCond(cond, source) {
+      let f = G.flights.find(x => x.cond === cond && x.source === source) || G.flights.find(x => x.cond === cond);
+      selectFlight(f);
+    }
+    async function selectFlight(e) {
+      entry = e;
+      const picks = $(".rv-picks");
+      if (G.kind === "manoeuvres" || G.kind === "block" || G.kind === "runs") picks.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(G.flights[+b.dataset.f] === e)));
+      else {
+        picks.querySelectorAll(".rv-conds button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c === e.cond)));
+        const both = G.flights.filter(x => x.cond === e.cond).map(x => x.source);
+        picks.querySelectorAll(".rv-src button").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.s === e.source)); b.disabled = !both.includes(b.dataset.s); b.title = b.disabled ? "Not flown in Unity (the bench's lone drone cannot look round at zero stick)" : ""; });
+      }
+      $(".rv-about").innerHTML = G.kind === "block" || G.kind === "runs" ? `<p>${esc(G.about)}</p><p>${esc(e.about || "")}</p>` : `<p>${esc(G.kind === "manoeuvres" ? e.about : G.about)}</p>`;
+      $(".rv-loading").hidden = false;
+      try {
+        const other = G.flights.find(x => x.cond === e.cond && x.source !== e.source);
+        const [fj, cj, oj] = await Promise.all([load(o.path.flight(e.id)), load(o.path.city(e.city)), other ? load(o.path.flight(other.id)) : null]);
+        if (entry !== e) return;                          // a later click won
+        const newCity = !C || C.id !== cj.id;
+        // another condition of the same walk or search keeps the moment; anything else starts from the beginning
+        const same = G.kind !== "manoeuvres" && G.kind !== "runs" && shownGroup === G.id;      // a "block" group is one block: keep the moment
+        F = flight(fj); C = city(cj); OTHER = oj ? flight(oj) : null;
+        shownGroup = G.id;
+        t = same ? Math.min(t, F.tEnd) : 0;
+        slider.max = String(F.tEnd);
+        if (!same) cam = null;
+        if (newCity && !layers.follow) view.fit(C.arena, 10);
+        $(".rv-loading").hidden = true;
+        drawLayers(); legend(); summary(); timeline(); sync();
+      } catch (err) {
+        $(".rv-loading").textContent = `Could not load the flight: ${err.message}`;
+      }
+    }
+
+    // ---- layers and legend
+    function drawLayers() {
+      const show = LAYER_TEXT.filter(([k]) => k !== "cylinders" || (C && (C.cyl || C.ell))).filter(([k]) => k !== "other" || OTHER)
+        .filter(([k]) => !F || !F.marks || (k !== "seen" || F.seenOrder) && (k !== "route" || (F.wps && F.wps.length)))   // a recorded trial has neither
+        .filter(([k]) => k !== "walkers" || (F && F.marks && (F.marks.walkers || []).length));
+      $(".rv-layers").innerHTML = show.map(([k, txt]) => `<label><input type="checkbox" data-l="${k}" ${layers[k] ? "checked" : ""}> ${txt}</label>`).join("");
+      $(".rv-layers").querySelectorAll("input").forEach(i => i.addEventListener("change", () => {
+        layers[i.dataset.l] = i.checked;
+        if (i.dataset.l === "follow") { cam = null; view.userMoved = false; if (!i.checked && C) view.fit(C.arena, 10); }
+        sync();
+      }));
+    }
+    function legend() {
+      const cc = colour(col(F.cond));
+      const items = [
+        `<span><span class="sw" style="background:${cc};border-radius:50%;width:10px"></span>drone with its feed shown</span>`,
+        F.n > 1 ? `<span><span class="sw" style="background:var(--panel);border:1.6px solid ${cc};border-radius:50%;width:10px"></span>inside the formation, not shown</span>` : "",
+        F.apartMask ? `<span><span class="sw" style="background:transparent;border:2px solid var(--warn);border-radius:50%;width:12px;height:12px"></span>apart from the main group</span>` : "",
+        F.marks && !F.seenOrder ? "" : `<span><span class="sw" style="background:${cc};width:6px;height:6px;border-radius:1px"></span>street seen</span>`,
+        F.decisions.length ? `<span><span class="ln" style="border-color:var(--ink-2);border-top-style:dashed"></span>block's street, not yet entered</span><span><span class="ln" style="border-color:${cc}"></span>entered (the old preview)</span>` : "",
+        F.decisions.some(d => d.opts.some(op => op.end)) ? `<span><span class="sw" style="background:var(--panel);border:1.8px solid var(--ink-2);width:9px;height:9px"></span>building at a street's end, filled once looked down</span>` : "",
+        `<span><b style="color:var(--bad);margin-right:5px">×</b>drone lost</span>`,
+        F.contacts.length ? `<span><span class="sw" style="background:var(--warn);width:7px;height:7px;transform:rotate(45deg)"></span>building contact</span>` : "",
+        F.target ? `<span>★ the target (dashed: ${findM(F)} m)</span>` : "",
+        F.marks && (F.marks.goals || []).length ? `<span>☆ a goal, its zone dashed (green once found)</span>` : "",
+        F.marks && (F.marks.walkers || []).length ? `<span><span class="sw" style="background:var(--warn);border:1.5px solid var(--ink);border-radius:50%;width:8px;height:8px"></span>a goal's hat-wearer, with its last 20 s (the other pedestrians are not recorded)</span>` : "",
+        F.marks && (F.marks.presses || []).length ? `<span><b style="color:var(--good)">▲</b><b style="color:var(--bad)">▲</b><b style="color:var(--warn);margin-right:5px">▲</b>a press: correct, false alarm, outside every zone</span>` : "",
+        F.marks && F.marks.start ? `<span><span class="ln" style="border-color:var(--ink-2);border-top-style:dashed"></span>the start line</span>` : "",
+        OTHER ? `<span><span class="sw" style="background:transparent;border:1.5px solid var(--ink-2);width:9px;height:9px"></span>${OTHER.source === "unity" ? "Unity's" : "the replica's"} flight of the same ${F.unit || (F.kind === "search" ? "route" : "walk")}</span>` : ""];
+      $(".rv-legend").innerHTML = items.filter(Boolean).join("");
+    }
+
+    // ---- the decisions
+    function decisionAt(tt) {
+      const D = F.decisions; let k = -1;
+      for (let i = 0; i < D.length; i++) { const s = D[i].t0 !== null ? D[i].t0 : D[i].t; if (s !== null && s <= tt + 1e-6) k = i; }
+      return k;
+    }
+
+    // ---- a recorded trial's marks: the goals and their zones, the start line, the pilot's presses so far
+    const PRESS = { correct: "good", false_alarm: "bad", out_of_zone: "warn" };
+    const pressTone = o => T[PRESS[o]] || T["ink-2"];
+    const PRESS_TEXT = { correct: "correct", false_alarm: "a false alarm", out_of_zone: "outside every goal's zone", "": "not scored" };
+    const goalFound = g => g.found !== null && g.found !== undefined && t >= g.found;
+    function zonePath(c, v, g, grow) {
+      const x = v.sx(g.x), y = v.sy(g.z);
+      if (g.shape === "square") {                     // a tile: the square, grown by the zone with round corners
+        const h = g.half * v.k, r = grow * v.k;
+        c.moveTo(x - h, y - h - r); c.lineTo(x + h, y - h - r); c.arc(x + h, y - h, r, -Math.PI / 2, 0);
+        c.lineTo(x + h + r, y + h); c.arc(x + h, y + h, r, 0, Math.PI / 2); c.lineTo(x - h, y + h + r);
+        c.arc(x - h, y + h, r, Math.PI / 2, Math.PI); c.lineTo(x - h - r, y - h); c.arc(x - h, y - h, r, Math.PI, 1.5 * Math.PI);
+      } else { const r = (g.half + grow) * v.k; c.moveTo(x + r, y); c.arc(x, y, r, 0, 2 * Math.PI); }
+    }
+    function drawMarks(c, v, M) {
+      if (M.start) {
+        const h = M.start.heading * Math.PI / 180, L = 45, ux = Math.cos(h), uz = -Math.sin(h);   // across the heading
+        const crossed = t >= M.start.t;
+        c.strokeStyle = rgba(T["ink-2"], crossed ? 0.45 : 0.9); c.lineWidth = 1.6; c.setLineDash([6, 4]); c.beginPath();
+        c.moveTo(v.sx(M.start.x - ux * L), v.sy(M.start.z - uz * L)); c.lineTo(v.sx(M.start.x + ux * L), v.sy(M.start.z + uz * L));
+        c.stroke(); c.setLineDash([]);
+        label(c, v.sx(M.start.x + ux * L) + 4, v.sy(M.start.z + uz * L), crossed ? "start line (crossed)" : "start line", { color: T["ink-2"] });
+      }
+      for (const g of M.goals || []) {
+        const found = goalFound(g), col = found ? T.good : T.ink;
+        c.setLineDash([5, 4]); c.lineWidth = 1.3; c.strokeStyle = rgba(col, 0.7); c.beginPath(); zonePath(c, v, g, g.zone); c.stroke(); c.setLineDash([]);
+        c.lineWidth = 1; c.strokeStyle = rgba(col, 0.35); c.beginPath(); zonePath(c, v, g, 0); c.stroke();
+        const x = v.sx(g.x), y = v.sy(g.z);
+        star(c, x, y, 7); c.fillStyle = found ? T.good : T.panel; c.fill(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke();
+        label(c, x + 10, y - 10, found ? `${g.label}: found at ${fmtT(g.found)}` : g.label, { color: col });
+      }
+      if (layers.walkers) for (const w of M.walkers || []) {     // the hat-wearer: where it is now, and its last 20 s
+        const n = w.xz.length / 2, u = (t - w.t0) / w.dt;
+        if (u < 0 || n < 1) continue;
+        const i0 = Math.min(n - 1, Math.floor(u)), i1 = Math.min(n - 1, i0 + 1), a = Math.min(1, u - i0);
+        const wx = lerp(w.xz[2 * i0], w.xz[2 * i1], a) / 10, wz = lerp(w.xz[2 * i0 + 1], w.xz[2 * i1 + 1], a) / 10;
+        c.strokeStyle = rgba(T.warn, 0.55); c.lineWidth = 1.4; c.beginPath();
+        for (let j = Math.max(0, i0 - Math.round(20 / w.dt)); j <= i0; j++) {
+          const x = v.sx(w.xz[2 * j] / 10), y = v.sy(w.xz[2 * j + 1] / 10);
+          if (j === Math.max(0, i0 - Math.round(20 / w.dt))) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.lineTo(v.sx(wx), v.sy(wz)); c.stroke();
+        const x = v.sx(wx), y = v.sy(wz), r = Math.max(3, Math.min(6, 0.8 * v.k));
+        c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fillStyle = T.warn; c.fill(); c.strokeStyle = T.ink; c.lineWidth = 1.3; c.stroke();
+        if (v.k >= 1.5) label(c, x + r + 4, y + 8, w.label, { color: T.ink, font: "500 10px Barlow, system-ui, sans-serif" });
+      }
+      for (const p of M.presses || []) if (p.t <= t) {
+        const x = v.sx(p.x), y = v.sy(p.z), col = pressTone(p.outcome), age = t - p.t;
+        c.beginPath(); c.moveTo(x, y - 7); c.lineTo(x + 6, y + 4); c.lineTo(x - 6, y + 4); c.closePath();
+        c.fillStyle = col; c.fill(); c.strokeStyle = T.panel; c.lineWidth = 1.2; c.stroke();
+        if (age < 2.5) { c.strokeStyle = rgba(col, 1 - age / 2.5); c.lineWidth = 2; c.beginPath(); c.arc(x, y, 8 + 12 * age, 0, 2 * Math.PI); c.stroke(); }
+      }
+    }
+
+    // ---- drawing
+    view.draw = (c, v) => {
+      if (!C) return;
+      const k = decisionAt(t), Dk = k >= 0 ? F.decisions[k] : null;
+      drawCity(c, v, C, { cylinders: layers.cylinders, highlight: Dk ? Dk.block : null });
+      const cc = colour(col(F.cond));
+      // streets (or the pilot's own map) seen so far
+      const SXZ = F.seenXZ || C.samples;
+      if (layers.seen && F.seenOrder && SXZ) {
+        const lim = t / 0.5, s = Math.max(1.6, Math.min(3.2, 1.2 * v.k)); c.fillStyle = rgba(cc, 0.72);
+        for (let j = 0; j < F.seenOrder.length; j++) {
+          const i = F.seenOrder[j]; if (F.seen[i] > lim) break;
+          const x = v.sx(SXZ[2 * i]), y = v.sy(SXZ[2 * i + 1]);
+          if (x < -4 || y < -4 || x > v.W + 4 || y > v.H + 4) continue;
+          c.fillRect(x - s / 2, y - s / 2, s, s);
+        }
+      }
+      // visited blocks: their order along the flight
+      F.decisions.forEach((d, i) => {
+        if ((d.t0 !== null ? d.t0 : d.t) > t || !C.blockC[d.block] || i === k) return;
+        const [x, z] = C.blockC[d.block];
+        label(c, v.sx(x), v.sy(z), String(i + 1), { color: T["ink-2"], align: "center", font: "600 10px Barlow, system-ui, sans-serif" });
+      });
+      // the block being taken: its streets, previewed or not
+      if (Dk) {
+        c.lineCap = "round";
+        for (const op of Dk.opts) {
+          const x0 = v.sx(op.xz[0]), y0 = v.sy(op.xz[1]), x1 = v.sx(op.xz[2]), y1 = v.sy(op.xz[3]);
+          const seen = op.t !== null && op.t <= t + 1e-6, chosen = op.chosen && Dk.t !== null && t >= Dk.t;
+          c.lineWidth = Math.max(3, Math.min(7, 0.45 * v.k * 6)); c.setLineDash(seen ? [] : [5, 5]);
+          c.strokeStyle = seen ? rgba(cc, 0.8) : rgba(T["ink-2"], 0.55);
+          c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]);
+          if (chosen) { c.fillStyle = T.ink; c.strokeStyle = T.ink; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); arrowHead(c, x0, y0, x1, y1, 9); }
+          if (op.end) {                                   // what stands at the street's far end: looked down yet?
+            const ex = v.sx(op.end[0]), ey = v.sy(op.end[1]), down = op.te !== null && op.te !== undefined && op.te <= t + 1e-6;
+            c.lineWidth = 1.2; c.strokeStyle = T.ink; c.setLineDash([2, 3]);
+            c.beginPath(); c.moveTo(x1, y1); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]);
+            c.beginPath(); c.rect(ex - 5, ey - 5, 10, 10); c.fillStyle = down ? cc : T.panel; c.fill(); c.lineWidth = 1.8; c.strokeStyle = down ? T.ink : T["ink-2"]; c.stroke();
+          }
+        }
+        c.lineCap = "butt";
+        if (C.blocks[Dk.block] && C.blocks[Dk.block].length) { c.beginPath(); poly(c, v, C.blocks[Dk.block]); c.strokeStyle = T.ink; c.lineWidth = 1.6; c.stroke(); }
+      }
+      // the block it is heading for (on the way to the first, or once this one is decided)
+      const nx = k < 0 ? F.decisions[0] : (Dk && Dk.t !== null && t >= Dk.t ? F.decisions[k + 1] : null);
+      if (nx && C.blocks[nx.block] && C.blocks[nx.block].length) {
+        c.beginPath(); poly(c, v, C.blocks[nx.block]); c.setLineDash([4, 3]); c.strokeStyle = rgba(T.ink, 0.7); c.lineWidth = 1.4; c.stroke(); c.setLineDash([]);
+      }
+      // the route ahead
+      if (layers.route && F.wps && F.wps.length) {
+        const fr = frameAt(F, t), w0 = Math.min(F.wpi[fr.i0], F.wps.length - 1), ctr = [F.centre[2 * fr.i0], F.centre[2 * fr.i0 + 1]];
+        c.strokeStyle = rgba(T["ink-2"], 0.55); c.lineWidth = 1.3; c.setLineDash([3, 4]); c.beginPath();
+        if (Number.isFinite(ctr[0])) c.moveTo(v.sx(ctr[0]), v.sy(ctr[1]));
+        for (let j = w0; j < Math.min(F.wps.length, w0 + 8); j++) c.lineTo(v.sx(F.wps[j][0]), v.sy(F.wps[j][1]));
+        c.stroke(); c.setLineDash([]);
+      }
+      // the target
+      if (F.target) {
+        const x = v.sx(F.target[0]), y = v.sy(F.target[1]), tf = foundAt(F), found = tf !== null && t >= tf;
+        c.setLineDash([4, 4]); c.strokeStyle = rgba(T.ink, 0.45); c.lineWidth = 1; c.beginPath(); c.arc(x, y, findM(F) * v.k, 0, 2 * Math.PI); c.stroke(); c.setLineDash([]);
+        star(c, x, y, 9); c.fillStyle = found ? T.good : T.panel; c.fill(); c.strokeStyle = found ? T.good : T.ink; c.lineWidth = 1.6; c.stroke();
+        label(c, x + 12, y - 10, found ? `found at ${fmtT(tf)}` : "target", { color: found ? T.good : T.ink });
+      }
+      if (F.marks) drawMarks(c, v, F.marks);
+      // the other source's flight of the same walk / route
+      if (layers.other && OTHER) {
+        const ods = drones(OTHER, t);
+        c.strokeStyle = rgba(T["ink-2"], 0.9); c.lineWidth = 1.4;
+        for (const d of ods) { const x = v.sx(d.x), y = v.sy(d.z); c.strokeRect(x - 4, y - 4, 8, 8); }
+      }
+      // the formation's path and the drones' trails
+      const fr = frameAt(F, t);
+      c.strokeStyle = rgba(cc, 0.42); c.lineWidth = 1.6; c.beginPath();
+      let pen = false;
+      for (let j = 0; j <= fr.i0; j++) { const x = F.centre[2 * j], z = F.centre[2 * j + 1]; if (!Number.isFinite(x)) { pen = false; continue; } if (!pen) { c.moveTo(v.sx(x), v.sy(z)); pen = true; } else c.lineTo(v.sx(x), v.sy(z)); }
+      c.stroke();
+      if (layers.trails) {
+        const back = Math.round(8 / F.dt); c.strokeStyle = rgba(cc, 0.35); c.lineWidth = 1;
+        for (let i = 0; i < F.n; i++) {
+          c.beginPath(); let on = false;
+          for (let j = Math.max(0, fr.i0 - back); j <= fr.i0; j++) { if (j >= F.alive_to[i]) break; const x = v.sx(F.xz[(j * F.n + i) * 2] / 10), y = v.sy(F.xz[(j * F.n + i) * 2 + 1] / 10); if (!on) { c.moveTo(x, y); on = true; } else c.lineTo(x, y); }
+          c.stroke();
+        }
+      }
+      const ds = drones(F, t), apart = apartAt(F, t);
+      if (layers.wedges && v.k >= 1.1) {
+        for (const d of ds) if (d.shown || F.n === 1) {
+          const sx = v.sx(d.x), sy = v.sy(d.z), r = WEDGE_M * v.k, h = HFOV / 2 * Math.PI / 180, th = (d.yaw - 90) * Math.PI / 180;
+          c.beginPath(); c.moveTo(sx, sy); c.arc(sx, sy, r, th - h, th + h); c.closePath();
+          c.fillStyle = rgba(cc, 0.045); c.fill(); c.strokeStyle = rgba(cc, 0.2); c.lineWidth = 1; c.stroke();
+        }
+      }
+      // contacts and losses so far
+      for (const e of F.contacts) if (e.t <= t) {
+        const x = v.sx(e.x), y = v.sy(e.z), age = t - e.t;
+        c.fillStyle = T.warn; c.beginPath(); c.moveTo(x, y - 4); c.lineTo(x + 4, y); c.lineTo(x, y + 4); c.lineTo(x - 4, y); c.closePath(); c.fill();
+        if (age < 2) { c.strokeStyle = rgba(T.warn, 1 - age / 2); c.lineWidth = 2; c.beginPath(); c.arc(x, y, 6 + 10 * age, 0, 2 * Math.PI); c.stroke(); }
+      }
+      for (const e of F.losses) if (e.t <= t) {
+        const x = v.sx(e.x), y = v.sy(e.z), s = 5;
+        c.strokeStyle = T.bad; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x + s, y + s); c.moveTo(x - s, y + s); c.lineTo(x + s, y - s); c.stroke();
+      }
+      for (const d of ds) {
+        const x = v.sx(d.x), y = v.sy(d.z), on = d.shown || F.n === 1;
+        if ((apart >> d.i) & 1) { c.strokeStyle = T.warn; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 8, 0, 2 * Math.PI); c.stroke(); }
+        if (on) {                                         // the feed's heading
+          const th = (d.yaw - 90) * Math.PI / 180;
+          c.strokeStyle = cc; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 9 * Math.cos(th), y + 9 * Math.sin(th)); c.stroke();
+        }
+        c.beginPath(); c.arc(x, y, on ? 4.4 : 3.8, 0, 2 * Math.PI); c.fillStyle = on ? cc : T.panel; c.fill(); c.lineWidth = 1.6; c.strokeStyle = cc; c.stroke();
+      }
+      drawScale(c, v);
+    };
+    function placeCamera() {
+      if (!layers.follow || !F) return;
+      const fr = frameAt(F, t), x = F.centre[2 * fr.i0], z = F.centre[2 * fr.i0 + 1];
+      if (!Number.isFinite(x)) return;
+      const span = F.span || (F.kind === "M4" || F.kind === "M3" || F.kind === "M3b" ? 170 : 240), kWant = Math.min(view.W, view.H) / span;
+      if (!cam) cam = { x, z, k: kWant };
+      cam.x = lerp(cam.x, x, 0.15); cam.z = lerp(cam.z, z, 0.15); cam.k = lerp(cam.k, kWant, 0.08);
+      view.cx = cam.x; view.cz = cam.z; view.k = cam.k;
+    }
+
+    // ---- the readouts
+    function phaseText() {
+      const k = decisionAt(t), D = F.decisions;
+      if (t >= F.tEnd - 1e-6) return "the flight has ended";
+      if (k < 0) return D.length ? "on the way to the first block" : "";
+      const d = D[k], n = k + 1, what = d.plaza ? "a plaza, crossed by the streets" : TAKE[F.cond] || "taking the block";
+      if (d.t !== null && t < d.t) return `block ${n}: ${what}`;
+      if (d.plaza) return `block ${n}, a plaza crossed by the streets: on to the next`;
+      if (d.look !== null && d.look !== undefined)
+        return `block ${n} done: ${Math.round(100 * d.look)}% of its exits looked down at the decision${d.prev !== null && d.prev !== undefined ? ` (${Math.round(100 * d.prev)}% entered)` : ""}; on to the next`;
+      return `block ${n} done: ${d.prev !== null && d.prev !== undefined ? `${Math.round(100 * d.prev)}% of its streets previewed at the decision; ` : ""}on to the next`;
+    }
+    const TAKE = { single: "decides on arrival at the corner", single_look: "holds at the corner and looks down each street",
+      swarm_street: "decides on arrival at the corner", swarm_hold: "holds at the corner", swarm_pass: "passes round the block",
+      swarm_hop: "surrounds the block", swarm_hop_p2: "surrounds the block (Phase 2's setting)" };
+    function live() {
+      const n = aliveCount(F, t), fr = frameAt(F, t), sh = popcount(F.shown[fr.i0]);
+      const lost = F.losses.filter(e => e.t <= t).length, cont = F.contacts.filter(e => e.t <= t).length;
+      let seenKm = null;
+      if (F.seen) { let m = 0; const lim = t / 0.5; for (let i = 0; i < F.seen.length; i++) if (F.seen[i] <= lim) m++; seenKm = m * 2 / 1000; }
+      const k = decisionAt(t), d = k >= 0 ? F.decisions[k] : null;
+      const nDown = d ? d.opts.filter(op => op.end && op.te !== null && op.te !== undefined && op.te <= t + 1e-6).length : 0;
+      const nEnds = d ? d.opts.filter(op => op.end).length : 0;
+      const nPrev = d ? d.opts.filter(op => op.t !== null && op.t <= t + 1e-6).length : 0;
+      let near = null;
+      if (F.target) { for (const dd of drones(F, t)) { const r = Math.hypot(dd.x - F.target[0], dd.z - F.target[1]); near = near === null ? r : Math.min(near, r); } }
+      const rows = [["drones flying", `${n} / ${F.n}`], F.n > 1 ? ["feeds shown", String(sh)] : null,
+        ["drones lost so far", String(lost)], F.source === "replica" ? ["building contacts so far", String(cont)] : null,
+        seenKm !== null ? [F.seenXZ ? "footpath seen so far" : "street seen so far", `${seenKm.toFixed(2)} km`] : null,
+        d && !d.plaza ? ["this block's streets entered", `${nPrev} of ${d.opts.length}`] : null,
+        d && !d.plaza && nEnds ? ["... looked down to the building at the end", `${nDown} of ${nEnds}`] : null,
+        near !== null ? ["nearest drone to the target", `${Math.round(near)} m`] : null].filter(Boolean);
+      if (F.marks) {
+        const G_ = F.marks.goals || [], P_ = (F.marks.presses || []).filter(p => p.t <= t);
+        if (F.marks.start) rows.push(["task clock", t >= F.marks.start.t ? fmtT(t - F.marks.start.t) : "not started"]);
+        if (G_.length) rows.push(["goals found", `${G_.filter(goalFound).length} of ${G_.length}`]);
+        if ((F.marks.presses || []).length) rows.push(["presses so far", `${P_.length} (${P_.filter(p => p.outcome === "correct").length} correct)`]);
+      }
+      for (const s of F.series) rows.push([s.label, seriesAt(s, t).toFixed(s.digits === undefined ? 2 : s.digits)]);
+      for (const b of F.bands) if (b.spans.some(([a, z]) => t >= a && t <= z)) rows.push([b.label, "now"]);
+      $(".rv-now").innerHTML = `<p class="eyebrow">Now, ${fmtT(t)}</p><p class="rv-phase">${esc(phaseText())}</p>
+        <dl class="rv-kv">${rows.map(([a, b]) => `<dt>${a}</dt><dd class="mono">${esc(b)}</dd>`).join("")}</dl>`;
+    }
+    function summary() {
+      const s = F.summary || {}, rows = (o.summaryRows ? o.summaryRows(F, s) : []).filter(Boolean);
+      $(".rv-sum").innerHTML = `<p class="eyebrow">The whole flight · ${esc(F.source_label || (F.source === "unity" ? "Unity" : "the replica"))}</p>
+        <dl class="rv-kv">${rows.map(([a, b]) => `<dt>${a}</dt><dd class="mono">${esc(b)}</dd>`).join("")}</dl>
+        ${o.summaryNote ? `<p class="small muted">${o.summaryNote(F)}</p>` : ""}`;
+    }
+
+    // ---- the timeline
+    let tl = null;
+    function timeline() {
+      const host = $(".rv-tl"); host.innerHTML = "";
+      const extra = 14 * F.bands.length + 22 * F.series.length;      // S11's rows, below the usual three
+      const W = Math.max(300, host.clientWidth || 600), H = 84 + extra, m = { l: 18, r: extra ? 165 : 18, t: 6, b: 18 };
+      const x = s => m.l + (W - m.l - m.r) * s / Math.max(1e-6, F.tEnd), cc = colour(col(F.cond));
+      let g = "";
+      const rowY = [m.t, m.t + 18, m.t + 34];
+      let yx = m.t + 52;
+      for (const b of F.bands) {
+        const tone = T[b.tone] || cc;
+        for (const [a, z] of b.spans) g += `<rect x="${x(a).toFixed(1)}" y="${yx}" width="${Math.max(1.5, x(z) - x(a)).toFixed(1)}" height="9" fill="${rgba(tone, 0.55)}"/>`;
+        g += `<text x="${W - m.r + 8}" y="${yx + 8}" fill="${T["ink-2"]}" style="font:500 10px var(--font-body, sans-serif)">${esc(b.label)}</text>`;
+        yx += 14;
+      }
+      for (const s of F.series) {
+        const yv = v => yx + 18 - 18 * (v - s.lo) / Math.max(1e-9, s.hi - s.lo);
+        let pts = "";
+        for (let k = 0; k < s.v.length; k += Math.max(1, Math.floor(s.v.length / 600))) pts += `${x(s.t0 + k * s.dt).toFixed(1)},${yv(s.v[k]).toFixed(1)} `;
+        g += `<polyline points="${pts}" fill="none" stroke="${cc}" stroke-width="1.5"/>`;
+        g += `<text x="${W - m.r + 8}" y="${yx + 12}" fill="${T["ink-2"]}" style="font:500 10px var(--font-body, sans-serif)">${esc(s.label)}</text>`;
+        yx += 22;
+      }
+      for (const d of F.decisions) {
+        const a = d.t0 !== null ? d.t0 : d.t, b = d.t;
+        if (a === null || b === null) continue;
+        g += `<rect x="${x(a).toFixed(1)}" y="${rowY[0]}" width="${Math.max(1.5, x(b) - x(a)).toFixed(1)}" height="14" rx="2" fill="${d.plaza ? rgba(T.muted, 0.35) : rgba(cc, 0.45)}"/>`;
+        g += `<line x1="${x(b).toFixed(1)}" x2="${x(b).toFixed(1)}" y1="${rowY[0] - 2}" y2="${rowY[0] + 16}" stroke="${T.ink}" stroke-width="1.2"/>`;
+      }
+      if (F.apart) {
+        for (const [a, b] of F.apart.apart || []) g += `<rect x="${x(a).toFixed(1)}" y="${rowY[1]}" width="${Math.max(1.5, x(b) - x(a)).toFixed(1)}" height="10" fill="${rgba(T.warn, 0.4)}"/>`;
+        for (const [a, b] of F.apart.split || []) g += `<rect x="${x(a).toFixed(1)}" y="${rowY[1]}" width="${Math.max(1.5, x(b) - x(a)).toFixed(1)}" height="10" fill="${T.warn}"/>`;
+      }
+      for (const e of F.contacts) g += `<rect x="${(x(e.t) - 2.5).toFixed(1)}" y="${rowY[2]}" width="5" height="5" transform="rotate(45 ${x(e.t).toFixed(1)} ${rowY[2] + 2.5})" fill="${T.warn}"/>`;
+      for (const e of F.losses) g += `<text x="${x(e.t).toFixed(1)}" y="${rowY[2] + 16}" text-anchor="middle" fill="${T.bad}" style="font:700 12px var(--font-body, sans-serif)">×</text>`;
+      if (foundAt(F) !== null) g += `<text x="${x(foundAt(F)).toFixed(1)}" y="${rowY[2] + 16}" text-anchor="middle" fill="${T.good}" style="font:700 13px var(--font-body, sans-serif)">★</text>`;
+      if (F.marks) {
+        if (F.marks.start) g += `<line x1="${x(F.marks.start.t).toFixed(1)}" x2="${x(F.marks.start.t).toFixed(1)}" y1="${rowY[0] - 2}" y2="${rowY[2] + 10}" stroke="${T["ink-2"]}" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+        for (const p of F.marks.presses || []) g += `<path d="M${x(p.t).toFixed(1)} ${rowY[2] - 2} l5 9 l-10 0 z" fill="${pressTone(p.outcome)}"/>`;
+      }
+      const step = F.tEnd > 900 ? 120 : F.tEnd > 300 ? 60 : F.tEnd > 90 ? 15 : 5;
+      for (let s = 0; s <= F.tEnd + 1e-6; s += step) g += `<line x1="${x(s)}" x2="${x(s)}" y1="${H - m.b}" y2="${H - m.b + 3}" stroke="${T.line}"/><text x="${x(s)}" y="${H - 4}" text-anchor="middle" fill="${T["ink-2"]}" style="font:500 10px var(--font-mono, monospace)">${fmtT(s)}</text>`;
+      g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="${T.line}"/>`;
+      g += `<line class="rv-ph" x1="0" x2="0" y1="${m.t - 4}" y2="${H - m.b}" stroke="${T.ink}" stroke-width="1.5"/>`;
+      g += `<rect class="rv-hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent" tabindex="0" aria-label="Timeline: arrow keys move through the flight"/>`;
+      host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Timeline of the flight">${g}</svg>`;
+      const svg = host.querySelector("svg"), ph = host.querySelector(".rv-ph"), hit = host.querySelector(".rv-hit");
+      const seek = ev => { const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width; setT((px - m.l) / (W - m.l - m.r) * F.tEnd); };
+      let down = false;
+      hit.addEventListener("pointerdown", ev => { down = true; hit.setPointerCapture(ev.pointerId); seek(ev); });
+      hit.addEventListener("pointermove", ev => {
+        if (down) { seek(ev); return; }
+        const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width, s = (px - m.l) / (W - m.l - m.r) * F.tEnd;
+        const lines = [];
+        const d = F.decisions.findIndex(dd => dd.t !== null && Math.abs(x(dd.t) - px) < 4);
+        if (d >= 0) lines.push(F.decisions[d].plaza ? `block ${d + 1}: a plaza, crossed by the streets` : `block ${d + 1}: decided${F.decisions[d].prev !== null && F.decisions[d].prev !== undefined ? `, ${Math.round(100 * F.decisions[d].prev)}% of its streets previewed` : ""}`);
+        for (const e of F.losses) if (Math.abs(x(e.t) - px) < 5) lines.push(`drone ${e.i + 1} lost${e.why && e.why !== "lost" ? ` (${WHY[e.why] || e.why})` : ""}`);
+        for (const e of F.contacts) if (Math.abs(x(e.t) - px) < 4) lines.push(`drone ${e.i + 1} touches a building`);
+        if (F.marks) {
+          if (F.marks.start && Math.abs(x(F.marks.start.t) - px) < 4) lines.push("the first drone crosses the start line: the task clock starts");
+          for (const p of F.marks.presses || []) if (Math.abs(x(p.t) - px) < 5) lines.push(`a press${p.label ? ` for the ${p.label}` : ""}: ${PRESS_TEXT[p.outcome] || p.outcome}`);
+        }
+        if (F.apart) for (const [a, b] of F.apart.split || []) if (s >= a && s <= b) { lines.push("the formation is split in two groups"); break; }
+        for (const b of F.bands) if (b.spans.some(([a, z]) => s >= a && s <= z)) lines.push(b.label);
+        for (const sr of F.series) lines.push(`${sr.label}: ${seriesAt(sr, s).toFixed(sr.digits === undefined ? 2 : sr.digits)}`);
+        tipShow(ev.clientX, ev.clientY, fmtT(s), lines.length ? lines : ["click to go here"]);
+      });
+      hit.addEventListener("pointerup", () => { down = false; });
+      hit.addEventListener("pointerleave", () => { down = false; tipHide(); });
+      hit.addEventListener("keydown", keys);
+      tl = { ph, x };
+    }
+    const WHY = { drone: "collided with another drone", isolated: "too far from the others", building: "inside a building" };
+
+    // ---- the clock
+    function setT(s) { t = Math.max(0, Math.min(F.tEnd, s)); cam = null; sync(); }
+    function sync() {
+      if (!F) return;
+      slider.value = String(t); clock.textContent = `${fmtT(t)} / ${fmtT(F.tEnd)}`;
+      if (tl) { tl.ph.setAttribute("x1", tl.x(t)); tl.ph.setAttribute("x2", tl.x(t)); }
+      placeCamera(); live(); view.request();
+    }
+    function tick(ts) {
+      raf = 0; if (!playing || !visible) return;
+      const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
+      t = Math.min(F.tEnd, t + dt * +spd.value); if (t >= F.tEnd) play(false);
+      sync(); if (playing) raf = requestAnimationFrame(tick);
+    }
+    function play(on) {
+      if (!F) return;
+      if (on && t >= F.tEnd - 1e-6) t = 0;
+      playing = on; btn.textContent = on ? "Pause" : "Play"; last = 0;
+      if (on && !raf && visible) raf = requestAnimationFrame(tick);
+    }
+    function keys(ev) {
+      if (!F) return;
+      if (ev.key === " ") { ev.preventDefault(); play(!playing); }
+      else if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { ev.preventDefault(); setT(t + (ev.key === "ArrowRight" ? 1 : -1) * (ev.shiftKey ? 30 : 5)); }
+    }
+    btn.addEventListener("click", () => play(!playing));
+    slider.addEventListener("input", () => setT(+slider.value));
+    canvas.tabIndex = 0; canvas.addEventListener("keydown", keys);
+    function hover(xw, zw, ev) {
+      if (!F) return;
+      for (const d of drones(F, t)) if (Math.hypot(d.x - xw, d.z - zw) * view.k < 8) {
+        const ap = (apartAt(F, t) >> d.i) & 1;
+        return tipShow(ev.clientX, ev.clientY, `Drone ${d.i + 1}`, [F.n > 1 ? (d.shown ? "on the formation's edge: its feed is on the pilot's ring" : "inside the formation: its feed is not shown") : "the single drone",
+          ap ? "apart from the formation's main group (more than 30 m of free path)" : "", `heading ${Math.round(((d.yaw % 360) + 360) % 360)}°`].filter(Boolean));
+      }
+      for (const e of F.losses) if (e.t <= t && Math.hypot(e.x - xw, e.z - zw) * view.k < 8) return tipShow(ev.clientX, ev.clientY, `Drone ${e.i + 1} lost at ${fmtT(e.t)}`, [WHY[e.why] || ""].filter(Boolean));
+      if (F.marks) {
+        for (const p of F.marks.presses || []) if (p.t <= t && Math.hypot(p.x - xw, p.z - zw) * view.k < 8)
+          return tipShow(ev.clientX, ev.clientY, `A press at ${fmtT(p.t)}`, [`${p.label ? `the ${p.label}: ` : ""}${PRESS_TEXT[p.outcome] || p.outcome}`, "drawn where the formation's centre was"]);
+        for (const g of F.marks.goals || []) if (Math.hypot(g.x - xw, g.z - zw) * view.k < 10)
+          return tipShow(ev.clientX, ev.clientY, `Goal: ${g.label}`, [goalFound(g) ? `found at ${fmtT(g.found)}` : g.found !== null && g.found !== undefined ? `found later, at ${fmtT(g.found)}` : "never answered in this run",
+            `dashed: its zone, ${g.zone} m round the ${g.shape === "square" ? "tile" : "patch"}`]);
+      }
+      const k = decisionAt(t);
+      if (k >= 0) for (const op of F.decisions[k].opts) if (op.end && Math.hypot(op.end[0] - xw, op.end[1] - zw) * view.k < 8) {
+        return tipShow(ev.clientX, ev.clientY, "What stands at this street's far end", [op.te === null || op.te === undefined ? "never looked down in this flight"
+          : `looked down at ${fmtT(op.te)}${F.decisions[k].t !== null && op.te > F.decisions[k].t ? ", after the decision" : ""}`,
+          // a flight that does not score the far end (a search's) carries no tf at all
+          op.tf === undefined ? "" : op.tf === null ? "the street's far end never seen" : `the street's far end seen at ${fmtT(op.tf)}`].filter(Boolean));
+      }
+      if (k >= 0) for (const op of F.decisions[k].opts) {
+        const ax = op.xz[0], az = op.xz[1], bx = op.xz[2], bz = op.xz[3], L2 = (bx - ax) ** 2 + (bz - az) ** 2;
+        const u = Math.max(0, Math.min(1, ((xw - ax) * (bx - ax) + (zw - az) * (bz - az)) / Math.max(L2, 1e-9)));
+        if (Math.hypot(ax + u * (bx - ax) - xw, az + u * (bz - az) - zw) * view.k < 6) {
+          return tipShow(ev.clientX, ev.clientY, `One of block ${k + 1}'s streets`, [op.t === null ? "never previewed in this flight" : `previewed at ${fmtT(op.t)}${F.decisions[k].t !== null && op.t > F.decisions[k].t ? ", after the decision" : ""}`,
+            op.chosen ? "the exit taken" : "", op.score !== undefined && op.score !== null ? `unseen street nearby: ${op.score.toFixed(2)} m per m of travel` : ""].filter(Boolean));
+        }
+      }
+      tipHide();
+    }
+    new ResizeObserver(() => { if (F) { timeline(); sync(); } }).observe($(".rv-tl"));
+    onTheme(() => { if (F) { legend(); timeline(); sync(); } });
+    return {
+      selectGroup, show() { visible = true; if (F) { timeline(); sync(); } if (playing && !raf) { last = 0; raf = requestAnimationFrame(tick); } },
+      hide() { visible = false; if (raf) cancelAnimationFrame(raf); raf = 0; },
+      start(i = 0) {
+        selectGroup(i);
+        if (reduced) return;
+        // play the first time the player comes into view, not while it is still below the fold
+        if (!("IntersectionObserver" in window)) { setTimeout(() => play(true), 400); return; }
+        const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); if (!playing) play(true); } }, { threshold: 0.3 });
+        io.observe(canvas);
+      },
+      play, get flight() { return F; }
+    };
+  }
+
+  return { load, city, flight, drones, frameAt, MapView, drawCity, drawScale, label, rgba, colour, onTheme, tokens: () => T,
+           Player, tipShow, tipHide, fmtT, area, inside, centroid, poly };
+})();
+</script>
+<script id="data" type="application/json">{"built":"2026-11-26 15:02","source_built":"2026-11-26 14:22","test":"internal_1","notes":{"title":"internal_1 \u00b7 CityWorld, the first trials","meta":{"excluded pilots":"none","city":"CityWorld"},"summary":"<p>In this series, 2 pilots flew 19 recordings in CityWorld on 6 and 7 July. The recorder did not record the answers. For this reason, this page shows the length of each recording, not a task time. Only 4 recordings of ERIC reached all three goal zones, and the statistics use only these.<\/p>","reading":"<p>This series was the first test of the task. It found problems that the next series corrected. The swarm did not see the buildings, the drones turned at half their correct rate, and the recorder did not record the answers. For these reasons, this series cannot compare the swarm and the single drone.<\/p><p>The two swarm recordings of ERIC were shorter than the two single-drone recordings (\u00d70.70). This is one pilot and four recordings, and there is no statistical test.<\/p>","changes_title":"The starting setup","changes":["<b>City:<\/b> CityWorld, the city of the Modular City Pack, with buildings of full width and different heights.","<b>Buildings:<\/b> The buildings were not obstacles for the swarm. They were on the wrong layer, and the avoidance of the swarm did not see them.","<b>Goals:<\/b> The goal zones were about half a tile from their correct positions.","<b>Swarm:<\/b> Ten drones, with the spread on a dial and no hollow core. Because of a drag error, a drone turned at not more than about 35 \u00b0/s.","<b>Display:<\/b> The ring of feeds, and a stitched panorama that the pilot set on or off from the controller.","<b>Walkers:<\/b> One walker with a cowboy hat at each goal.","<b>Recorder:<\/b> The first version. It recorded the drones, the head and the walkers, but not the answers. The experimenter timed the trials by hand. These times are not on this computer."],"pilots":{"ERIC":"<p>ERIC flew three single-drone trials, then three swarm trials. The first trial in each condition was practice. ERIC started some swarm trials again, and each start is a separate recording. Two single-drone recordings and two swarm recordings reached all three goal zones.<\/p>"},"pilot_by_pilot":"<p>Only ERIC has counted recordings in both conditions. The swarm recordings used less time at the goals (\u00d70.72) and between the goals (\u00d70.57).<\/p>","learning_rate":"<p>There are not enough recordings to measure a learning rate. In each condition, the second counted recording of ERIC was longer than the first.<\/p>","setup_notes":["<b>ERIP:<\/b> ERIP flew one single-drone trial and one swarm trial. Both trials were practice, so ERIP has no counted recording. ERIP started the single-drone trial five times.","<b>Answers:<\/b> The pilots said the answers. Nobody recorded them in the data."],"data_notes":["No run file has a task time. If the list of times from the trials is found, put it in the series folder as manual_times.csv (run;timeSec;source). It then replaces the recording lengths.","One practice recording has the label SingleDrone, but it flew ten drones (ERIP_t1_SingleDrone_20260706_222450).","CityWorld has no export of its buildings. For this reason, the replays show only the tiles of the city.","The start line comes from the drone logs. Some recordings do not cross it. The recording lengths start at Play.","The goal zones were not in their correct positions. For this reason, the times at the goals and between the goals are approximate."]},"terms":[{"term":"Run","html":"<p>One flight of one pilot in one condition.<\/p>"},{"term":"Practice run","html":"<p>A run that the series marks as practice. The pages show it, but it is not in the statistics.<\/p>"},{"term":"Swarm","html":"<p>Ten drones that fly as one formation. Each drone on the edge of the formation shows its camera image on a screen around the pilot.<\/p>"},{"term":"Single drone","html":"<p>One drone with one camera. Its image is on one screen in front of the pilot.<\/p>"},{"term":"Goal zone","html":"<p>The area of a goal, plus 15 m on all sides.<\/p>"},{"term":"Start line","html":"<p>A line 30 m in front of the start position. The task time starts when the first drone crosses this line.<\/p>"},{"term":"Recording length","html":"<p>The time from Play to the end of the recording. It is not a task time.<\/p>"},{"term":"Time at the goals","html":"<p>For each goal, the time from the entry into its goal zone to the last exit before the next goal zone. The page shows the sum for the three goals.<\/p>"},{"term":"Time between the goals","html":"<p>For each goal, the time from the exit from the previous goal zone to the entry into its goal zone. The first part starts at the start line. The page shows the sum for the three goals.<\/p>"},{"term":"Pooled","html":"<p>All the runs of one condition, from all the pilots, in one group. The runs of a pilot are not paired.<\/p>"},{"term":"Geometric mean","html":"<p>The exponential of the mean of the logarithms. One very long run changes it less than it changes the mean.<\/p>"},{"term":"Ratio","html":"<p>The geometric mean of the swarm runs, divided by the geometric mean of the runs of the other condition. A ratio below \u00d71 shows less time with the swarm.<\/p>"},{"term":"95% interval and p","html":"<p>The result of a Welch t test on the logarithms of the run times. Each run is one observation. If the interval does not include \u00d71, the difference is clear at the 5% level. Runs of the same pilot are not independent. For this reason, the interval can be too narrow and p can be too small.<\/p>"},{"term":"Pilot bootstrap interval","html":"<p>A second interval that uses the pilots as the units. The calculation takes 20,000 random samples of the pilots, with replacement. Each sample includes all the runs of each pilot in it. The interval contains the middle 95% of the ratios. The page shows this interval only when 4 or more pilots flew the two conditions.<\/p>"},{"term":"Box plot","html":"<p>The box contains the middle half of the runs. The line in the box is the median. The whiskers go to the most extreme run that is not more than 1.5 box heights from the box. Each dot is one run.<\/p>"}],"excluded":[],"pilots":["ERIC"],"all_pilots":["ERIP","ERIC"],"dates":["20260706","20260707"],"n_runs":4,"n_recordings":19,"timed":false,"phase_rule":"zone","total_def":null,"city":["CityWorld"],"zone":15.0,"range":40.0,"runs":[{"run":"ERIC_t2_SingleDrone_20260706_223447","pid":"ERIC","order":2,"trial":2,"condition":"SingleDrone","practice":false,"date":"20260706","durationSec":442.4884,"startSec":20.4669,"startSource":"derived","time_s":422.0215,"time_source":"duration","transit_s":160.3928,"search_s":261.6021,"goalsReached":3,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":36.7029,"adj_per_min":23.1931,"mean_hold_s":2.587,"course_turn_per_min":893.8529,"cmd_straightness":0.7316,"act_path_ratio":1.4108,"cond":"single","counted":true,"rep":1},{"run":"ERIC_t3_SingleDrone_20260706_224257","pid":"ERIC","order":3,"trial":3,"condition":"SingleDrone","practice":false,"date":"20260706","durationSec":632.0534,"startSec":113.8339,"startSource":"derived","time_s":518.2195,"time_source":"duration","transit_s":267.3808,"search_s":250.7865,"goalsReached":3,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":49.6201,"adj_per_min":22.8887,"mean_hold_s":2.6214,"course_turn_per_min":1188.6678,"cmd_straightness":0.7286,"act_path_ratio":1.4105,"cond":"single","counted":true,"rep":2},{"run":"ERIC_t6_Swarm_20260706_231046","pid":"ERIC","order":6,"trial":6,"condition":"Swarm","practice":false,"date":"20260706","durationSec":316.9935,"startSec":73.2924,"startSource":"derived","time_s":243.7011,"time_source":"duration","transit_s":94.7697,"search_s":148.9333,"goalsReached":3,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":24.3728,"adj_per_min":19.6265,"mean_hold_s":3.0571,"course_turn_per_min":220.9301,"cmd_straightness":0.9142,"act_path_ratio":1.2376,"cond":"swarm","counted":true,"rep":1},{"run":"ERIC_t7_Swarm_20260706_232112","pid":"ERIC","order":10,"trial":7,"condition":"Swarm","practice":false,"date":"20260706","durationSec":438.1139,"startSec":59.6968,"startSource":"derived","time_s":378.4171,"time_source":"duration","transit_s":147.2501,"search_s":231.1171,"goalsReached":3,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":21.8679,"adj_per_min":14.2615,"mean_hold_s":4.2071,"course_turn_per_min":336.5782,"cmd_straightness":0.8547,"act_path_ratio":1.1904,"cond":"swarm","counted":true,"rep":2}],"all_runs":[{"run":"ERIC_t1_SingleDrone_20260706_223304","pid":"ERIC","order":1,"trial":1,"condition":"SingleDrone","practice":true,"date":"20260706","durationSec":88.6295,"startSec":36.107,"startSource":"derived","time_s":52.5226,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":1,"crashes":1,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"single","counted":false},{"run":"ERIC_t2_SingleDrone_20260706_223447","pid":"ERIC","order":2,"trial":2,"condition":"SingleDrone","practice":false,"date":"20260706","durationSec":442.4884,"startSec":20.4669,"startSource":"derived","time_s":422.0215,"time_source":"duration","transit_s":160.3928,"search_s":261.6021,"goalsReached":3,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":36.7029,"adj_per_min":23.1931,"mean_hold_s":2.587,"course_turn_per_min":893.8529,"cmd_straightness":0.7316,"act_path_ratio":1.4108,"cond":"single","counted":true,"rep":1},{"run":"ERIC_t3_SingleDrone_20260706_224257","pid":"ERIC","order":3,"trial":3,"condition":"SingleDrone","practice":false,"date":"20260706","durationSec":632.0534,"startSec":113.8339,"startSource":"derived","time_s":518.2195,"time_source":"duration","transit_s":267.3808,"search_s":250.7865,"goalsReached":3,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":49.6201,"adj_per_min":22.8887,"mean_hold_s":2.6214,"course_turn_per_min":1188.6678,"cmd_straightness":0.7286,"act_path_ratio":1.4105,"cond":"single","counted":true,"rep":2},{"run":"ERIC_t4_Swarm_20260706_225940","pid":"ERIC","order":4,"trial":4,"condition":"Swarm","practice":true,"date":"20260706","durationSec":192.2299,"startSec":49.4077,"startSource":"derived","time_s":142.8221,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":9,"crashes":7,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"swarm","counted":false},{"run":"ERIC_t4_Swarm_20260706_230303","pid":"ERIC","order":5,"trial":4,"condition":"Swarm","practice":true,"date":"20260706","durationSec":448.197,"startSec":70.5596,"startSource":"derived","time_s":377.6374,"time_source":"duration","transit_s":28.808,"search_s":307.399,"goalsReached":2,"nGoals":3,"nCorrect":0,"drones_lost":9,"crashes":5,"stick_tv_per_min":28.4406,"adj_per_min":14.5793,"mean_hold_s":4.1154,"course_turn_per_min":487.9026,"cmd_straightness":0.9176,"act_path_ratio":1.0301,"cond":"swarm","counted":false},{"run":"ERIC_t6_Swarm_20260706_231046","pid":"ERIC","order":6,"trial":6,"condition":"Swarm","practice":false,"date":"20260706","durationSec":316.9935,"startSec":73.2924,"startSource":"derived","time_s":243.7011,"time_source":"duration","transit_s":94.7697,"search_s":148.9333,"goalsReached":3,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":24.3728,"adj_per_min":19.6265,"mean_hold_s":3.0571,"course_turn_per_min":220.9301,"cmd_straightness":0.9142,"act_path_ratio":1.2376,"cond":"swarm","counted":true,"rep":1},{"run":"ERIC_t6_Swarm_20260706_231643","pid":"ERIC","order":7,"trial":6,"condition":"Swarm","practice":false,"date":"20260706","durationSec":81.6275,"startSec":45.7102,"startSource":"derived","time_s":35.9174,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":6,"crashes":3,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"swarm","counted":false},{"run":"ERIC_t7_Swarm_20260706_231823","pid":"ERIC","order":8,"trial":7,"condition":"Swarm","practice":false,"date":"20260706","durationSec":82.6067,"startSec":0.0,"startSource":"session","time_s":82.6067,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"swarm","counted":false},{"run":"ERIC_t7_Swarm_20260706_232027","pid":"ERIC","order":9,"trial":7,"condition":"Swarm","practice":false,"date":"20260706","durationSec":32.9473,"startSec":29.9879,"startSource":"derived","time_s":2.9595,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"swarm","counted":false},{"run":"ERIC_t7_Swarm_20260706_232112","pid":"ERIC","order":10,"trial":7,"condition":"Swarm","practice":false,"date":"20260706","durationSec":438.1139,"startSec":59.6968,"startSource":"derived","time_s":378.4171,"time_source":"duration","transit_s":147.2501,"search_s":231.1171,"goalsReached":3,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":21.8679,"adj_per_min":14.2615,"mean_hold_s":4.2071,"course_turn_per_min":336.5782,"cmd_straightness":0.8547,"act_path_ratio":1.1904,"cond":"swarm","counted":true,"rep":2},{"run":"ERIC_t7_Swarm_20260707_015036","pid":"ERIC","order":11,"trial":7,"condition":"Swarm","practice":false,"date":"20260707","durationSec":29.9733,"startSec":0.0,"startSource":"session","time_s":29.9733,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"swarm","counted":false},{"run":"ERIC_t7_Swarm_20260707_015248","pid":"ERIC","order":12,"trial":7,"condition":"Swarm","practice":false,"date":"20260707","durationSec":619.3441,"startSec":0.0,"startSource":"session","time_s":619.3441,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"swarm","counted":false},{"run":"ERIC_t7_Swarm_20260707_020419","pid":"ERIC","order":13,"trial":7,"condition":"Swarm","practice":false,"date":"20260707","durationSec":264.9113,"startSec":0.0,"startSource":"session","time_s":264.9113,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"swarm","counted":false},{"run":"ERIP_t1_SingleDrone_20260706_222100","pid":"ERIP","order":1,"trial":1,"condition":"SingleDrone","practice":true,"date":"20260706","durationSec":102.9008,"startSec":0.0,"startSource":"session","time_s":102.9008,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"single","counted":false},{"run":"ERIP_t1_SingleDrone_20260706_222341","pid":"ERIP","order":2,"trial":1,"condition":"SingleDrone","practice":true,"date":"20260706","durationSec":42.4819,"startSec":0.0,"startSource":"session","time_s":42.4819,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"single","counted":false},{"run":"ERIP_t1_SingleDrone_20260706_222450","pid":"ERIP","order":3,"trial":1,"condition":"SingleDrone","practice":true,"date":"20260706","durationSec":26.2186,"startSec":0.0,"startSource":"session","time_s":26.2186,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"single","counted":false},{"run":"ERIP_t1_SingleDrone_20260706_222640","pid":"ERIP","order":4,"trial":1,"condition":"SingleDrone","practice":true,"date":"20260706","durationSec":34.052,"startSec":0.0,"startSource":"session","time_s":34.052,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"single","counted":false},{"run":"ERIP_t1_SingleDrone_20260706_222735","pid":"ERIP","order":5,"trial":1,"condition":"SingleDrone","practice":true,"date":"20260706","durationSec":286.1958,"startSec":0.0,"startSource":"session","time_s":286.1958,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":0,"crashes":0,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"single","counted":false},{"run":"ERIP_t4_Swarm_20260706_225527","pid":"ERIP","order":6,"trial":4,"condition":"Swarm","practice":true,"date":"20260706","durationSec":236.3585,"startSec":148.5827,"startSource":"derived","time_s":87.7758,"time_source":"duration","transit_s":null,"search_s":null,"goalsReached":0,"nGoals":3,"nCorrect":0,"drones_lost":2,"crashes":1,"stick_tv_per_min":null,"adj_per_min":null,"mean_hold_s":null,"course_turn_per_min":null,"cmd_straightness":null,"act_path_ratio":null,"cond":"swarm","counted":false}],"stats":{"total":{"col":"durationSec","n_complete":4,"per":{"single":{"n":2,"pilots":["ERIC"],"median":537.2709,"gm":528.8443,"mean":537.2709,"min":442.4884,"max":632.0534},"swarm":{"n":2,"pilots":["ERIC"],"median":377.5537,"gm":372.6651,"mean":377.5537,"min":316.9935,"max":438.1139},"sphere":null},"cmp":{"single":{"a":"swarm","b":"single","ratio":0.7047,"gm_a":372.6651,"gm_b":528.8443,"n_a":2,"n_b":2,"pilots_a":["ERIC"],"pilots_b":["ERIC"],"tested":false,"p":null,"lo":null,"hi":null,"df":null,"boot_lo":null,"boot_hi":null,"boot_n":null,"boot_skipped":null,"why":"one pilot in the swarm"},"sphere":null}},"search":{"col":"search_s","n_complete":4,"per":{"single":{"n":2,"pilots":["ERIC"],"median":256.1943,"gm":256.1372,"mean":256.1943,"min":250.7865,"max":261.6021},"swarm":{"n":2,"pilots":["ERIC"],"median":190.0252,"gm":185.5291,"mean":190.0252,"min":148.9333,"max":231.1171},"sphere":null},"cmp":{"single":{"a":"swarm","b":"single","ratio":0.7243,"gm_a":185.5291,"gm_b":256.1372,"n_a":2,"n_b":2,"pilots_a":["ERIC"],"pilots_b":["ERIC"],"tested":false,"p":null,"lo":null,"hi":null,"df":null,"boot_lo":null,"boot_hi":null,"boot_n":null,"boot_skipped":null,"why":"one pilot in the swarm"},"sphere":null}},"transit":{"col":"transit_s","n_complete":4,"per":{"single":{"n":2,"pilots":["ERIC"],"median":213.8868,"gm":207.0892,"mean":213.8868,"min":160.3928,"max":267.3808},"swarm":{"n":2,"pilots":["ERIC"],"median":121.0099,"gm":118.1306,"mean":121.0099,"min":94.7697,"max":147.2501},"sphere":null},"cmp":{"single":{"a":"swarm","b":"single","ratio":0.5704,"gm_a":118.1306,"gm_b":207.0892,"n_a":2,"n_b":2,"pilots_a":["ERIC"],"pilots_b":["ERIC"],"tested":false,"p":null,"lo":null,"hi":null,"df":null,"boot_lo":null,"boot_hi":null,"boot_n":null,"boot_skipped":null,"why":"one pilot in the swarm"},"sphere":null}}},"smooth":{"stick_tv_per_min":{"mean":{"single":43.1615,"swarm":23.1204,"sphere":null},"cmp":{"a":"swarm","b":"single","ratio":0.541,"gm_a":23.0864,"gm_b":42.6755,"n_a":2,"n_b":2,"pilots_a":["ERIC"],"pilots_b":["ERIC"],"tested":false,"p":null,"lo":null,"hi":null,"df":null,"boot_lo":null,"boot_hi":null,"boot_n":null,"boot_skipped":null,"why":"one pilot in the swarm"}},"adj_per_min":{"mean":{"single":23.0409,"swarm":16.944,"sphere":null},"cmp":{"a":"swarm","b":"single","ratio":0.7261,"gm_a":16.7303,"gm_b":23.0404,"n_a":2,"n_b":2,"pilots_a":["ERIC"],"pilots_b":["ERIC"],"tested":false,"p":null,"lo":null,"hi":null,"df":null,"boot_lo":null,"boot_hi":null,"boot_n":null,"boot_skipped":null,"why":"one pilot in the swarm"}},"mean_hold_s":{"mean":{"single":2.6042,"swarm":3.6321,"sphere":null},"cmp":{"a":"swarm","b":"single","ratio":1.3772,"gm_a":3.5863,"gm_b":2.6041,"n_a":2,"n_b":2,"pilots_a":["ERIC"],"pilots_b":["ERIC"],"tested":false,"p":null,"lo":null,"hi":null,"df":null,"boot_lo":null,"boot_hi":null,"boot_n":null,"boot_skipped":null,"why":"one pilot in the swarm"}},"course_turn_per_min":{"mean":{"single":1041.2604,"swarm":278.7541,"sphere":null},"cmp":{"a":"swarm","b":"single","ratio":0.2645,"gm_a":272.6908,"gm_b":1030.7736,"n_a":2,"n_b":2,"pilots_a":["ERIC"],"pilots_b":["ERIC"],"tested":false,"p":null,"lo":null,"hi":null,"df":null,"boot_lo":null,"boot_hi":null,"boot_n":null,"boot_skipped":null,"why":"one pilot in the swarm"}},"cmd_straightness":{"mean":{"single":0.7301,"swarm":0.8844,"sphere":null},"cmp":{"a":"swarm","b":"single","ratio":1.2107,"gm_a":0.8839,"gm_b":0.7301,"n_a":2,"n_b":2,"pilots_a":["ERIC"],"pilots_b":["ERIC"],"tested":false,"p":null,"lo":null,"hi":null,"df":null,"boot_lo":null,"boot_hi":null,"boot_n":null,"boot_skipped":null,"why":"one pilot in the swarm"}},"act_path_ratio":{"mean":{"single":1.4106,"swarm":1.214,"sphere":null},"cmp":{"a":"swarm","b":"single","ratio":0.8604,"gm_a":1.2138,"gm_b":1.4106,"n_a":2,"n_b":2,"pilots_a":["ERIC"],"pilots_b":["ERIC"],"tested":false,"p":null,"lo":null,"hi":null,"df":null,"boot_lo":null,"boot_hi":null,"boot_n":null,"boot_skipped":null,"why":"one pilot in the swarm"}}},"answers":{"single":{"runs":2,"goals":6,"correct":0,"presses":0,"false_alarms":0,"overrides":0,"inferred":0,"out_of_zone":0,"sight_to_press":null,"n_sight":0,"modes":["none recorded"]},"swarm":{"runs":2,"goals":6,"correct":0,"presses":0,"false_alarms":0,"overrides":0,"inferred":0,"out_of_zone":0,"sight_to_press":null,"n_sight":0,"modes":["none recorded"]}},"identify_runs":[{"run":"ERIC_t2_SingleDrone_20260706_223447","pid":"ERIC","order":2,"condition":"SingleDrone","practice":false,"mode":"none recorded","presses":0,"correct":0,"goals":3,"false_alarms":0,"overrides":0,"inferred":0,"out_of_zone":0,"sight_to_press":null},{"run":"ERIC_t3_SingleDrone_20260706_224257","pid":"ERIC","order":3,"condition":"SingleDrone","practice":false,"mode":"none recorded","presses":0,"correct":0,"goals":3,"false_alarms":0,"overrides":0,"inferred":0,"out_of_zone":0,"sight_to_press":null},{"run":"ERIC_t6_Swarm_20260706_231046","pid":"ERIC","order":6,"condition":"Swarm","practice":false,"mode":"none recorded","presses":0,"correct":0,"goals":3,"false_alarms":0,"overrides":0,"inferred":0,"out_of_zone":0,"sight_to_press":null},{"run":"ERIC_t7_Swarm_20260706_232112","pid":"ERIC","order":10,"condition":"Swarm","practice":false,"mode":"none recorded","presses":0,"correct":0,"goals":3,"false_alarms":0,"overrides":0,"inferred":0,"out_of_zone":0,"sight_to_press":null}],"losses":[],"pilot_rows":[{"pid":"ERIP","dates":["20260706"],"n":{"single":0,"swarm":0,"sphere":0},"order":"","recordings":6,"practice":6,"other":0},{"pid":"ERIC","dates":["20260706","20260707"],"n":{"single":2,"swarm":2,"sphere":0},"order":"single drone \u00d72 \u2192 swarm \u00d72","recordings":13,"practice":3,"other":6}],"setups":null,"panorama":null,"restarts":[{"pid":"ERIC","trial":4,"condition":"Swarm","n":2,"order":[4,5],"lengths":[192.2299,448.197],"practice":true},{"pid":"ERIC","trial":6,"condition":"Swarm","n":2,"order":[6,7],"lengths":[316.9935,81.6275],"practice":false},{"pid":"ERIC","trial":7,"condition":"Swarm","n":6,"order":[8,9,10,11,12,13],"lengths":[82.6067,32.9473,438.1139,29.9733,619.3441,264.9113],"practice":false},{"pid":"ERIP","trial":1,"condition":"SingleDrone","n":5,"order":[1,2,3,4,5],"lengths":[102.9008,42.4819,26.2186,34.052,286.1958],"practice":true}],"pages":{"index":"https://claude.ai/artifact/8Vv3kXf2Y8Hdrub1STh2he","internal_1":"https://claude.ai/artifact/2q1ZW9hJMPymWM3iWAoiAZ","internal_2":"https://claude.ai/artifact/NBJoT1pzwAAtvfJ5VsL9HB","internal_3":"https://claude.ai/artifact/RNVGsRbF8zqi6rh4zvwrv9","internal_4":"https://claude.ai/artifact/6WXfV2V13BHz9p3hfVWn1q"},"index":"https://claude.ai/artifact/8Vv3kXf2Y8Hdrub1STh2he","hub":"https://claude.ai/artifact/R9BnwiqixJBNjbXkeqzJLg","nav":{"prev":null,"next":"internal_2"},"replay":{"groups":[{"id":"ERIC","title":"ERIC","short":"ERIC","kind":"runs","flights":[{"id":"ERIC_t1_SingleDrone_20260706_223304","title":"1. Single drone t1 (practice)","cond":"single","city":"ScaledCityWorld__57dfaedd","source":"trial","about":"ERIC_t1_SingleDrone_20260706_223304: 1 drone, recorded for 1:28 (minutes:seconds). A practice run: not in the statistics."},{"id":"ERIC_t2_SingleDrone_20260706_223447","title":"2. Single drone t2","cond":"single","city":"ScaledCityWorld__1443c75a","source":"trial","about":"ERIC_t2_SingleDrone_20260706_223447: 1 drone, recorded for 7:22 (minutes:seconds)."},{"id":"ERIC_t3_SingleDrone_20260706_224257","title":"3. Single drone t3","cond":"single","city":"ScaledCityWorld__4da69e44","source":"trial","about":"ERIC_t3_SingleDrone_20260706_224257: 1 drone, recorded for 10:32 (minutes:seconds)."},{"id":"ERIC_t4_Swarm_20260706_225940","title":"4. Swarm t4 (practice)","cond":"swarm","city":"ScaledCityWorld__9c406450","source":"trial","about":"ERIC_t4_Swarm_20260706_225940: 10 drones, recorded for 3:12 (minutes:seconds). A practice run: not in the statistics."},{"id":"ERIC_t4_Swarm_20260706_230303","title":"5. Swarm t4 (practice)","cond":"swarm","city":"ScaledCityWorld__dd7f3fad","source":"trial","about":"ERIC_t4_Swarm_20260706_230303: 10 drones, recorded for 7:28 (minutes:seconds). A practice run: not in the statistics."},{"id":"ERIC_t6_Swarm_20260706_231046","title":"6. Swarm t6","cond":"swarm","city":"ScaledCityWorld__732f7ddd","source":"trial","about":"ERIC_t6_Swarm_20260706_231046: 10 drones, recorded for 5:16 (minutes:seconds)."},{"id":"ERIC_t6_Swarm_20260706_231643","title":"7. Swarm t6","cond":"swarm","city":"ScaledCityWorld__78b81188","source":"trial","about":"ERIC_t6_Swarm_20260706_231643: 10 drones, recorded for 1:21 (minutes:seconds)."},{"id":"ERIC_t7_Swarm_20260706_231823","title":"8. Swarm t7","cond":"swarm","city":"ScaledCityWorld__97130ca2","source":"trial","about":"ERIC_t7_Swarm_20260706_231823: 10 drones, recorded for 1:22 (minutes:seconds)."},{"id":"ERIC_t7_Swarm_20260706_232027","title":"9. Swarm t7","cond":"swarm","city":"ScaledCityWorld__aaf099b8","source":"trial","about":"ERIC_t7_Swarm_20260706_232027: 10 drones, recorded for 0:32 (minutes:seconds)."},{"id":"ERIC_t7_Swarm_20260706_232112","title":"10. Swarm t7","cond":"swarm","city":"ScaledCityWorld__cdd8ef50","source":"trial","about":"ERIC_t7_Swarm_20260706_232112: 10 drones, recorded for 7:18 (minutes:seconds)."},{"id":"ERIC_t7_Swarm_20260707_015036","title":"11. Swarm t7","cond":"swarm","city":"ScaledCityWorld__cdd8ef50","source":"trial","about":"ERIC_t7_Swarm_20260707_015036: 10 drones, recorded for 0:29 (minutes:seconds)."},{"id":"ERIC_t7_Swarm_20260707_015248","title":"12. Swarm t7","cond":"swarm","city":"ScaledCityWorld__cdd8ef50","source":"trial","about":"ERIC_t7_Swarm_20260707_015248: 10 drones, recorded for 10:19 (minutes:seconds)."},{"id":"ERIC_t7_Swarm_20260707_020419","title":"13. Swarm t7","cond":"swarm","city":"ScaledCityWorld__cdd8ef50","source":"trial","about":"ERIC_t7_Swarm_20260707_020419: 10 drones, recorded for 4:24 (minutes:seconds)."}],"about":"The runs of ERIC, in the order flown. The clock starts at Play. The task starts at the start line."},{"id":"ERIP","title":"ERIP","short":"ERIP","kind":"runs","flights":[{"id":"ERIP_t1_SingleDrone_20260706_222100","title":"1. Single drone t1 (practice)","cond":"single","city":"ScaledCityWorld__80c36c84","source":"trial","about":"ERIP_t1_SingleDrone_20260706_222100: 1 drone, recorded for 1:42 (minutes:seconds). A practice run: not in the statistics."},{"id":"ERIP_t1_SingleDrone_20260706_222341","title":"2. Single drone t1 (practice)","cond":"single","city":"ScaledCityWorld__d7f6d31e","source":"trial","about":"ERIP_t1_SingleDrone_20260706_222341: 1 drone, recorded for 0:42 (minutes:seconds). A practice run: not in the statistics."},{"id":"ERIP_t1_SingleDrone_20260706_222450","title":"3. Single drone t1 (practice)","cond":"single","city":"ScaledCityWorld__d19a4a3c","source":"trial","about":"ERIP_t1_SingleDrone_20260706_222450: 10 drones, recorded for 0:26 (minutes:seconds). A practice run: not in the statistics."},{"id":"ERIP_t1_SingleDrone_20260706_222640","title":"4. Single drone t1 (practice)","cond":"single","city":"ScaledCityWorld__40992e7a","source":"trial","about":"ERIP_t1_SingleDrone_20260706_222640: 1 drone, recorded for 0:34 (minutes:seconds). A practice run: not in the statistics."},{"id":"ERIP_t1_SingleDrone_20260706_222735","title":"5. Single drone t1 (practice)","cond":"single","city":"ScaledCityWorld__667c52fd","source":"trial","about":"ERIP_t1_SingleDrone_20260706_222735: 1 drone, recorded for 4:46 (minutes:seconds). A practice run: not in the statistics."},{"id":"ERIP_t4_Swarm_20260706_225527","title":"6. Swarm t4 (practice)","cond":"swarm","city":"ScaledCityWorld__b4a5f2f7","source":"trial","about":"ERIP_t4_Swarm_20260706_225527: 10 drones, recorded for 3:56 (minutes:seconds). A practice run: not in the statistics."}],"about":"The runs of ERIP, in the order flown. The clock starts at Play. The task starts at the start line."}]},"boot":20000,"per_pilot":{"ERIC":{"conds":["single","swarm"],"ratio":{"single":{"total":0.7047,"search":0.7243,"transit":0.5704},"sphere":{"total":null,"search":null,"transit":null}},"s2p":{"single":null,"swarm":null},"second":{"single":1.4284,"swarm":1.3821},"sum_search":892.439,"sum_transit":669.7934}},"learning":{"total":null,"search":null,"transit":null},"goals":[{"run":"ERIC_t2_SingleDrone_20260706_223447","pid":"ERIC","order":2,"cond":"single","hat":"","leg":2,"search":78.3,"transit":72.1,"sight_to_press":null},{"run":"ERIC_t2_SingleDrone_20260706_223447","pid":"ERIC","order":2,"cond":"single","hat":"","leg":3,"search":87.6,"transit":19.1,"sight_to_press":null},{"run":"ERIC_t2_SingleDrone_20260706_223447","pid":"ERIC","order":2,"cond":"single","hat":"","leg":1,"search":95.7,"transit":69.2,"sight_to_press":null},{"run":"ERIC_t3_SingleDrone_20260706_224257","pid":"ERIC","order":3,"cond":"single","hat":"","leg":1,"search":98.8,"transit":74.9,"sight_to_press":null},{"run":"ERIC_t3_SingleDrone_20260706_224257","pid":"ERIC","order":3,"cond":"single","hat":"","leg":2,"search":111.3,"transit":8.2,"sight_to_press":null},{"run":"ERIC_t3_SingleDrone_20260706_224257","pid":"ERIC","order":3,"cond":"single","hat":"","leg":3,"search":40.6,"transit":184.4,"sight_to_press":null},{"run":"ERIC_t6_Swarm_20260706_231046","pid":"ERIC","order":6,"cond":"swarm","hat":"","leg":1,"search":87.9,"transit":53.0,"sight_to_press":null},{"run":"ERIC_t6_Swarm_20260706_231046","pid":"ERIC","order":6,"cond":"swarm","hat":"","leg":3,"search":38.0,"transit":8.7,"sight_to_press":null},{"run":"ERIC_t6_Swarm_20260706_231046","pid":"ERIC","order":6,"cond":"swarm","hat":"","leg":2,"search":23.0,"transit":33.1,"sight_to_press":null},{"run":"ERIC_t7_Swarm_20260706_232112","pid":"ERIC","order":10,"cond":"swarm","hat":"","leg":1,"search":77.7,"transit":45.9,"sight_to_press":null},{"run":"ERIC_t7_Swarm_20260706_232112","pid":"ERIC","order":10,"cond":"swarm","hat":"","leg":2,"search":99.3,"transit":46.3,"sight_to_press":null},{"run":"ERIC_t7_Swarm_20260706_232112","pid":"ERIC","order":10,"cond":"swarm","hat":"","leg":3,"search":54.1,"transit":55.1,"sight_to_press":null}]}</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+try { const el = document.getElementById("rv-inline"); if (el) window.RV_INLINE = JSON.parse(el.textContent); } catch (e) { /* none */ }
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const ok = x => x !== null && x !== undefined && !Number.isNaN(x);
+const fmt = (x, nd = 2) => ok(x) ? Number(x).toFixed(nd) : "–";
+const secs = x => ok(x) ? `${Math.round(x)} s` : "–";
+const mmss = x => ok(x) ? `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}` : "–";
+const times = r => ok(r) ? `×${r.toFixed(2)}` : "–";
+const pv = p => !ok(p) ? "–" : p < 0.001 ? "< 0.001" : p.toFixed(p < 0.1 ? 3 : 2);
+const N = D.notes, ST = D.stats, RUNS = D.runs, PILOTS = D.pilots;
+const CONDS = {single: "Single drone", swarm: "Swarm", sphere: "360 sphere"};
+const cname = c => CONDS[c].toLowerCase();
+const COND_ORDER = ["single", "swarm", "sphere"];
+const kCol = c => `var(--k-${c || "single"})`;
+const TITLE = r => `${r.pid}, flight ${r.order}: ${CONDS[r.cond]} t${r.trial}`;
+const BY_ANSWER = D.phase_rule === "answer";
+const MEAS = {
+  total: D.timed ? {name: "Total time", def: D.total_def || "The total time is the time from the start line to the last answer."}
+                 : {name: "Recording length", def: "The recording length is the time from Play to the end of the recording. It is not a task time."},
+  search: {name: "Time at the goals", def: BY_ANSWER ? "The time at the goals is the sum, for the three goals, of the time from the entry into the goal zone to the answer."
+                                                      : "The time at the goals is the sum, for the three goals, of the time from the entry into the goal zone to the last exit before the next goal zone."},
+  transit: {name: "Time between the goals", def: BY_ANSWER ? "The time between the goals is the sum, for the three goals, of the time from the previous answer to the entry into the goal zone. The first part starts at the start line."
+                                                            : "The time between the goals is the sum, for the three goals, of the time from the exit from the previous goal zone to the entry into the goal zone. The first part starts at the start line."}};
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const andList = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+const includes1 = (lo, hi) => ok(lo) && ok(hi) && lo < 1 && hi > 1;
+
+// ---------------------------------------------------------------- tooltip and chart helpers (the family's)
+const TIP = document.createElement("div");
+TIP.className = "tip"; TIP.hidden = true; TIP.setAttribute("role", "status");
+document.body.appendChild(TIP);
+function tipShow(x, y, title, rows) {
+  TIP.replaceChildren();
+  const t = document.createElement("div"); t.className = "t"; t.textContent = title; TIP.appendChild(t);
+  for (const [col, val, lab] of rows) {
+    const r = document.createElement("div"); r.className = "tr";
+    const k = document.createElement("span"); k.className = "k"; k.style.borderColor = col;
+    const b = document.createElement("b"); b.textContent = val;
+    const l = document.createElement("span"); l.textContent = lab;
+    r.append(k, b, l); TIP.appendChild(r);
+  }
+  TIP.hidden = false;
+  const pad = 14, w = TIP.offsetWidth, h = TIP.offsetHeight;
+  let px = x + pad, py = y + pad;
+  if (px + w > innerWidth - 8) px = x - w - pad;
+  if (py + h > innerHeight - 8) py = y - h - pad;
+  TIP.style.left = Math.max(8, px) + "px"; TIP.style.top = Math.max(8, py) + "px";
+}
+function tipHide() { TIP.hidden = true; }
+function hoverMarks(root, rowsFor) {
+  root.querySelectorAll("[data-i]").forEach(m => {
+    const i = +m.dataset.i;
+    m.addEventListener("pointermove", ev => { const [t, rows] = rowsFor(i); tipShow(ev.clientX, ev.clientY, t, rows); });
+    m.addEventListener("pointerleave", tipHide);
+    m.addEventListener("focus", () => { const b = m.getBoundingClientRect(), [t, rows] = rowsFor(i); tipShow(b.right, b.top, t, rows); });
+    m.addEventListener("blur", tipHide);
+  });
+}
+const cw = (el, lo = 260, hi = 1080) => Math.max(lo, Math.min(hi, Math.round(el.clientWidth || 640)));
+function observe(el, draw) {
+  let w = 0;
+  new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && Math.abs(n - w) > 24) { w = n; requestAnimationFrame(draw); } }).observe(el);
+}
+const svgOf = (Wd, H, label, g) => `<svg viewBox="0 0 ${Wd} ${H}" style="max-width:${Wd}px" role="img" aria-label="${esc(label)}">${g}</svg>`;
+function niceMax(v) { const s = [10, 20, 25, 50, 100, 120, 150, 200, 250, 300, 400, 500, 600, 750, 900, 1000, 1200]; const step = s.find(x => v / x <= 5) || 300; return {step, top: Math.ceil(v / step) * step}; }
+const quant = (v, q) => { const s = v.slice().sort((a, b) => a - b), h = (s.length - 1) * q, lo = Math.floor(h);
+  return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (h - lo); };
+
+// All the runs of each condition: a box over the runs (two or three runs: the median only), each run a dot, the dots of
+// one pilot in one vertical line, and ◆ the geometric mean, which the ratios use.
+function boxChart(el, m) {
+  const col = ST[m].col, cols = COND_ORDER.filter(c => RUNS.some(r => r.cond === c && ok(r[col])));
+  const Wd = Math.min(620, cw(el, 280)), H = 280, mg = {l: 46, r: 8, t: 14, b: 46};
+  const {step, top} = niceMax(Math.max(1, ...RUNS.map(r => r[col]).filter(ok)) * 1.05);
+  const yy = v => mg.t + (H - mg.t - mg.b) * (1 - v / top);
+  const w = (Wd - mg.l - mg.r) / cols.length, marks = [];
+  let g = "", hits = "";
+  for (let v = 0; v <= top + 1e-9; v += step) g += `<line class="gridl" x1="${mg.l}" x2="${Wd - mg.r}" y1="${yy(v)}" y2="${yy(v)}"/><text x="${mg.l - 6}" y="${yy(v) + 4}" text-anchor="end">${v}</text>`;
+  g += `<text x="${mg.l - 34}" y="${mg.t + 2}" text-anchor="start" style="font-size:10px">s</text>`;
+  cols.forEach((c, i) => {
+    const cx = mg.l + w * (i + 0.5), rs = RUNS.filter(r => r.cond === c && ok(r[col])), v = rs.map(r => r[col]);
+    const pids = PILOTS.filter(p => rs.some(r => r.pid === p)), bw = Math.min(w * 0.62, 140), colr = kCol(c);
+    const lane = pid => cx + ((pids.indexOf(pid) + 0.5) / pids.length - 0.5) * bw * 0.8;
+    g += `<text class="lbl" x="${cx}" y="${H - mg.b + 18}" text-anchor="middle">${esc(CONDS[c])}</text>`;
+    g += `<text x="${cx}" y="${H - mg.b + 33}" text-anchor="middle">${plural(rs.length, "run", "runs")} · ${plural(pids.length, "pilot", "pilots")}</text>`;
+    const med = quant(v, 0.5), bx = cx - bw / 2;
+    if (v.length >= 4) {
+      const q1 = quant(v, 0.25), q3 = quant(v, 0.75), iqr = q3 - q1, cap = bw * 0.22;
+      const wlo = Math.min(...v.filter(x => x >= q1 - 1.5 * iqr)), whi = Math.max(...v.filter(x => x <= q3 + 1.5 * iqr));
+      g += `<rect x="${bx}" y="${yy(q3)}" width="${bw}" height="${Math.max(1, yy(q1) - yy(q3))}" rx="3" fill="${colr}" fill-opacity="0.16" stroke="${colr}" stroke-width="1.5"/>`;
+      for (const [a, b] of [[q3, whi], [q1, wlo]]) g += `<line x1="${cx}" x2="${cx}" y1="${yy(a)}" y2="${yy(b)}" stroke="var(--ink-2)" stroke-width="1.2"/><line x1="${cx - cap}" x2="${cx + cap}" y1="${yy(b)}" y2="${yy(b)}" stroke="var(--ink-2)" stroke-width="1.2"/>`;
+      const k = marks.length; marks.push({kind: "box", c, n: v.length, q1, med, q3, wlo, whi});
+      hits += `<rect class="hit" data-i="${k}" tabindex="0" x="${bx}" y="${yy(whi) - 4}" width="${bw}" height="${yy(wlo) - yy(whi) + 8}"/>`;
+    }
+    g += `<line x1="${bx}" x2="${bx + bw}" y1="${yy(med)}" y2="${yy(med)}" stroke="var(--ink)" stroke-width="2.5"/>`;
+    pids.forEach(pid => {
+      const pr = rs.filter(r => r.pid === pid).sort((a, b) => a.order - b.order);
+      pr.forEach((r, j) => {
+        const x = (lane(pid) + (j - (pr.length - 1) / 2) * 4).toFixed(1), y = yy(r[col]).toFixed(1);
+        g += `<circle cx="${x}" cy="${y}" r="4.3" fill="${colr}" stroke="var(--panel)" stroke-width="1.4"/>`;
+        const k = marks.length; marks.push({kind: "run", r});
+        hits += `<circle class="hit" data-i="${k}" tabindex="0" cx="${x}" cy="${y}" r="7"/>`;
+      });
+    });
+    const p = ST[m].per[c], gx = bx + bw + 10, gy = yy(p.gm);
+    g += `<path d="M${gx} ${gy - 6} L${gx + 6} ${gy} L${gx} ${gy + 6} L${gx - 6} ${gy} Z" fill="var(--ink)"/>`;
+    const k = marks.length; marks.push({kind: "gm", c, p});
+    hits += `<circle class="hit" data-i="${k}" tabindex="0" cx="${gx}" cy="${gy}" r="8"/>`;
+  });
+  el.innerHTML = `<h4>All runs, pooled</h4>` + svgOf(Wd, H, `${MEAS[m].name}: all runs of each condition`, g + hits) +
+    `<p class="small muted">Each dot is one run. In each condition, the dots of one pilot are in one vertical line, and the pilots are in the order of the Setup tab. The box contains the middle half of the runs, and the thick line is the median. ◆ is the geometric mean.${cols.some(c => RUNS.filter(r => r.cond === c && ok(r[col])).length < 4) ? " A condition with less than four runs has no box." : ""}</p>`;
+  hoverMarks(el, i => {
+    const x = marks[i];
+    if (x.kind === "run") return [TITLE(x.r), [[kCol(x.r.cond), secs(x.r[col]), MEAS[m].name.toLowerCase()]]];
+    if (x.kind === "gm") return [`${CONDS[x.c]}: geometric mean`, [[kCol(x.c), secs(x.p.gm), `${plural(x.p.n, "run", "runs")}, mean ${secs(x.p.mean)}`]]];
+    return [`${CONDS[x.c]}: ${plural(x.n, "run", "runs")}`, [[kCol(x.c), secs(x.med), "median"], [kCol(x.c), `${secs(x.q1)} to ${secs(x.q3)}`, "middle half"],
+      [kCol(x.c), `${secs(x.wlo)} to ${secs(x.whi)}`, "whiskers"]]];
+  });
+}
+
+// The ratios on a log scale: swarm ÷ single drone with its two intervals, swarm ÷ 360 sphere as a point only.
+function ratioChart(el, m) {
+  const rows = [["single", "Swarm ÷ single drone"], ["sphere", "Swarm ÷ 360 sphere"]].map(([b, label]) => ({b, label, c: ST[m].cmp[b]})).filter(x => x.c);
+  const vals = rows.flatMap(x => [x.c.ratio, x.c.lo, x.c.hi, x.c.boot_lo, x.c.boot_hi]).filter(ok);
+  let lo = 0.25, hi = 4; while (Math.min(...vals) < lo) lo /= 2; while (Math.max(...vals) > hi) hi *= 2;
+  const Wd = Math.min(620, cw(el, 280)), rh = 46, mg = {l: 14, r: 14, t: 18, b: 22}, H = mg.t + rows.length * rh + mg.b;
+  const xx = r => mg.l + (Wd - mg.l - mg.r) * (Math.log(r) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
+  let g = "", hits = "";
+  for (let r = lo; r <= hi * 1.0001; r *= 2) {
+    const one = Math.abs(r - 1) < 1e-9;
+    g += `<line x1="${xx(r)}" x2="${xx(r)}" y1="${mg.t - 4}" y2="${H - mg.b}" stroke="${one ? "var(--ink)" : "var(--grid)"}" stroke-width="${one ? 1.4 : 1}"/>`;
+    g += `<text x="${xx(r)}" y="${H - 6}" text-anchor="middle">×${r >= 1 ? r : r.toFixed(r < 0.25 ? 3 : 2)}</text>`;
+  }
+  g += `<text x="${mg.l}" y="10" style="font-size:10px">← less time with the swarm</text><text x="${Wd - mg.r}" y="10" text-anchor="end" style="font-size:10px">more time with the swarm →</text>`;
+  rows.forEach((x, i) => {
+    const y = mg.t + i * rh + 24, c = x.c;
+    g += `<text class="lbl" x="${mg.l}" y="${y - 12}">${esc(x.label)}</text>`;
+    if (c.tested) {
+      g += `<line x1="${xx(c.lo)}" x2="${xx(c.hi)}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/>`;
+      if (ok(c.boot_lo)) {
+        g += `<line x1="${xx(c.boot_lo)}" x2="${xx(c.boot_hi)}" y1="${y + 9}" y2="${y + 9}" stroke="var(--ink-2)" stroke-width="1.5"/>`;
+        for (const v of [c.boot_lo, c.boot_hi]) g += `<line x1="${xx(v)}" x2="${xx(v)}" y1="${y + 5}" y2="${y + 13}" stroke="var(--ink-2)" stroke-width="1.5"/>`;
+      }
+      g += `<path d="M${xx(c.ratio)} ${y - 7} L${xx(c.ratio) + 7} ${y} L${xx(c.ratio)} ${y + 7} L${xx(c.ratio) - 7} ${y} Z" fill="var(--ink)"/>`;
+    } else {
+      g += `<path d="M${xx(c.ratio)} ${y - 7} L${xx(c.ratio) + 7} ${y} L${xx(c.ratio)} ${y + 7} L${xx(c.ratio) - 7} ${y} Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6"/>`;
+      g += `<text x="${Wd - mg.r}" y="${y - 12}" text-anchor="end" style="font-size:11px">no test: ${plural(c.pilots_b.length, "pilot", "pilots")}, ${plural(c.n_b, "run", "runs")}</text>`;
+    }
+    hits += `<circle class="hit" data-i="${i}" tabindex="0" cx="${xx(c.ratio)}" cy="${y}" r="10"/>`;
+  });
+  el.innerHTML = svgOf(Wd, H, `${MEAS[m].name}: the swarm ratios`, g + hits) +
+    `<p class="small muted">◆ the ratio of the geometric means. Thick line: the 95% interval (Welch t test, each run one observation). Thin line: the pilot bootstrap interval. ◇ a ratio with no test. The scale is logarithmic.</p>`;
+  hoverMarks(el, i => { const x = rows[i], c = x.c;
+    const r = [["var(--ink)", times(c.ratio), `swarm ${secs(c.gm_a)} against ${secs(c.gm_b)} (geometric means)`]];
+    if (c.tested) r.push(["var(--ink)", `${times(c.lo)} to ${times(c.hi)}`, `95% interval, p ${pv(c.p)}`]);
+    if (c.tested && ok(c.boot_lo)) r.push(["var(--ink-2)", `${times(c.boot_lo)} to ${times(c.boot_hi)}`, "pilot bootstrap interval"]);
+    else r.push(["var(--ink-2)", "no test", `only ${andList(c.pilots_b)} flew the ${cname(x.b)}`]);
+    return [x.label, r]; });
+}
+
+// ---------------------------------------------------------------- the words the numbers give
+function clearText(c) {
+  if (!c.tested) return "";
+  const a = includes1(c.lo, c.hi), b = ok(c.boot_lo) ? includes1(c.boot_lo, c.boot_hi) : a;     // no bootstrap under 4 pilots
+  if (!a && !b) return "The difference is clear.";
+  if (a && b) return "The difference is not clear.";
+  return "The two intervals do not agree: the difference is not clear.";
+}
+function verdict(c) {
+  if (!c || !c.tested) return ["na", "No test"];
+  const t = clearText(c);
+  if (t === "The difference is clear.") return c.ratio < 1 ? ["yes", "Swarm: less time"] : ["no", "Swarm: more time"];
+  return ["part", "No clear difference"];
+}
+function pctText(c, other) {
+  const pct = Math.round(100 * Math.abs(1 - c.ratio));
+  return `The swarm used ${pct}% ${c.ratio < 1 ? "less" : "more"} time than the ${other}`;
+}
+function answerLine(m, n) {
+  const c = ST[m].cmp.single;
+  if (!c) return `<li><b>${MEAS[m].name}:</b> no comparison.</li>`;
+  return `<li><b>${MEAS[m].name}: ${times(c.ratio)}.</b> ${pctText(c, "single drone")} (geometric means ${secs(c.gm_a)} and ${secs(c.gm_b)}).
+    ${c.tested ? `The 95% interval is ${times(c.lo)} to ${times(c.hi)} (p ${pv(c.p)}). ${clearText(c)}` : noTest(c)} <a href="#q${n}">More</a></li>`;
+}
+const noTest = c => `There is no statistical test, because there is only ${esc(c.why || "one pilot")}.`;
+function sphereLine() {
+  const c = ST.total.cmp.sphere;
+  if (!c) return "";
+  return `<li><b>Against the 360 sphere: ${times(c.ratio)}.</b> ${pctText(c, "360 sphere")}. Only ${esc(andList(c.pilots_b))} flew the 360 sphere (${plural(c.n_b, "run", "runs")}).
+    ${c.tested ? `The 95% interval is ${times(c.lo)} to ${times(c.hi)} (p ${pv(c.p)}).` : "There is no statistical test for this."}</li>`;
+}
+
+// ---------------------------------------------------------------- the masthead
+function MASTHEAD() {
+  if (D.index) { const a = $("#back-index"); a.href = D.index; a.hidden = false; }
+  for (const [id, t, label] of [["#nav-prev", D.nav.prev, `← ${D.nav.prev}`], ["#nav-next", D.nav.next, `${D.nav.next} →`]])
+    if (t && D.pages[t]) { const a = $(id); a.href = D.pages[t]; a.textContent = label; a.hidden = false; }
+  const dates = (D.dates || []).map(d => `${+d.slice(6, 8)}/${+d.slice(4, 6)}`).join(", ");
+  $("#eyebrow").textContent = `User trial · ${D.test} · ${dates} ${(D.dates[0] || "").slice(0, 4)} · ${(D.city || []).join(", ")} · ${plural(PILOTS.length, "pilot", "pilots")} · ${plural(D.n_runs, D.timed ? "run" : "recording", D.timed ? "runs" : "recordings")}`;
+  $("#h1").textContent = N.title.includes("·") ? N.title.split("·").slice(1).join("·").trim() : N.title;
+  $("#lead").innerHTML = (N.summary || "").replace(/<p>/g, '<p class="lead">');
+  $("#answer-box").innerHTML = `<p class="eyebrow">The short answer</p><ol>${answerLine("total", 1)}${answerLine("search", 2)}${answerLine("transit", 3)}${sphereLine()}</ol>`;
+  $("#keyline").innerHTML = COND_ORDER.filter(c => RUNS.some(r => r.cond === c)).map(c =>
+    `<span><span class="dot" style="background:${kCol(c)}"></span><b>${CONDS[c]}</b> (${plural(RUNS.filter(r => r.cond === c).length, "run", "runs")})</span>`).join("") +
+    `<span><b>Ratio</b>: swarm ÷ the other condition, from the geometric means</span>`;
+}
+
+// ---------------------------------------------------------------- tabs
+const TABS = [["results", "Results"], ["pilots", "Pilots"], ["setup", "Setup"], ["flights", "Flights"], ["data", "Data"], ["terms", "Terms"]];
+const RENDER = {}, KEEP = {};
+let CURRENT = null, PLAYER = null;
+const TABKEY = `trialconcise_${D.test}`;
+function show(id, anchor) {
+  for (const b of document.querySelectorAll(".tab-btn")) b.setAttribute("aria-selected", b.dataset.id === id);
+  if (CURRENT === "flights" && PLAYER && id !== "flights") PLAYER.hide();
+  const mm = $("#main");
+  mm.replaceChildren();
+  let sec = KEEP[id];
+  if (sec) { mm.appendChild(sec); if (id === "flights" && PLAYER) PLAYER.show(); }
+  else {
+    sec = document.createElement("section");
+    sec.className = "tab"; sec.id = `tab-${id}`; sec.setAttribute("role", "tabpanel");
+    mm.appendChild(sec);
+    RENDER[id](sec);
+    if (id === "flights") KEEP[id] = sec;
+  }
+  CURRENT = id;
+  try { localStorage.setItem(TABKEY, id); } catch (e) { /* private window */ }
+  const target = anchor && document.getElementById(anchor);
+  if (target) requestAnimationFrame(() => target.scrollIntoView({block: "start"}));
+}
+$("#tabs").innerHTML = TABS.map(([id, label]) => `<button class="tab-btn" role="tab" data-id="${id}" aria-selected="false">${label}</button>`).join("");
+for (const b of document.querySelectorAll(".tab-btn")) b.addEventListener("click", () => show(b.dataset.id));
+function route(h) {
+  if (/^q\d$/.test(h) || /^card-/.test(h)) { show("results", h); return true; }
+  if (/^pilot-/.test(h) || h === "learning" || h === "by-pilot") { show("pilots", h); return true; }
+  if (h.startsWith("watch:")) {
+    const stem = h.slice(6);
+    show("flights");
+    const gi = PLAYER ? D.replay.groups.findIndex(g => g.flights.some(f => f.id === stem)) : -1;
+    if (gi >= 0) PLAYER.selectGroup(gi, D.replay.groups[gi].flights.find(f => f.id === stem));
+    return true;
+  }
+  if (TABS.some(t => t[0] === h)) { show(h); return true; }
+  return false;
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const h = a.getAttribute("href").slice(1);
+  if (route(h)) { e.preventDefault(); if (TABS.some(t => t[0] === h)) $("#tabs").scrollIntoView({block: "start"}); }
+});
+const watch = (stem, text) => D.replay.groups.some(g => g.flights.some(f => f.id === stem)) ? `<a class="watch" href="#watch:${stem}">${esc(text)}</a>` : "";
+
+// ---------------------------------------------------------------- results
+function qCard(n, m) {
+  const S = ST[m], c = S.cmp.single, sp = S.cmp.sphere, [cls, txt] = verdict(c);
+  const conds = COND_ORDER.filter(k => S.per[k]);
+  const items = [
+    `<li><b>Runs:</b> ${conds.map(k => `${cname(k)} ${S.per[k].n} (${plural(S.per[k].pilots.length, "pilot", "pilots")})`).join(", ")}.</li>`,
+    `<li><b>Median:</b> ${conds.map(k => `${cname(k)} ${secs(S.per[k].median)}`).join(", ")}.</li>`];
+  if (c) {
+    items.push(`<li><b>Swarm ÷ single drone: ${times(c.ratio)}.</b> The geometric means are ${secs(c.gm_a)} and ${secs(c.gm_b)}.
+      ${c.tested ? `The 95% interval is ${times(c.lo)} to ${times(c.hi)}, with p ${pv(c.p)}. The interval ${includes1(c.lo, c.hi) ? "includes" : "does not include"} ×1.` : noTest(c)}</li>`);
+    if (c.tested) items.push(ok(c.boot_lo) ? `<li><b>Pilot bootstrap interval:</b> ${times(c.boot_lo)} to ${times(c.boot_hi)}. It ${includes1(c.boot_lo, c.boot_hi) ? "includes" : "does not include"} ×1.</li>`
+      : `<li><b>Pilot bootstrap interval:</b> none. Fewer than 4 pilots flew these conditions, and a bootstrap with so few pilots gives only the range of their own ratios.</li>`);
+  }
+  if (sp) items.push(`<li><b>Swarm ÷ 360 sphere: ${times(sp.ratio)}.</b> The geometric means are ${secs(sp.gm_a)} and ${secs(sp.gm_b)}.
+    ${sp.tested ? `The 95% interval is ${times(sp.lo)} to ${times(sp.hi)}, with p ${pv(sp.p)}.` : `Only ${esc(andList(sp.pilots_b))} flew the 360 sphere. There is no statistical test.`}</li>`);
+  items.push(`<li>${MEAS[m].def}</li>`);
+  return `<section class="q" id="q${n}">
+    <div class="qhead"><span class="qn">${n}</span><div><h2>${MEAS[m].name}</h2>
+      <p class="qa"><span class="vp ${cls}">${txt}</span>${c ? `Swarm ÷ single drone: ${times(c.ratio)}.` : ""}</p></div></div>
+    <div class="qbody"><div class="qfig"><div class="chart" id="c-${m}-b"></div><div class="chart" id="c-${m}-r"></div></div>
+      <div class="qtext"><ul>${items.join("")}</ul></div></div></section>`;
+}
+RENDER.results = el => {
+  const banner = D.timed ? "" : `<div class="banner"><b>This series has no task times.</b> The recorder did not record the answers, and the times from the trials are not on this computer.
+      This page shows the length of each recording, from Play to the end. It uses only the ${D.n_runs} recordings that reached all three goal zones (of ${D.n_recordings} recordings). See the Data tab.</div>`;
+  el.innerHTML = `<div class="ans">${banner}${qCard(1, "total")}${qCard(2, "search")}${qCard(3, "transit")}
+    <div class="intro"><h2>Other results</h2></div>
+    <div class="cards"><div class="box wide" id="card-answers">${answersCard()}</div><div class="box" id="card-losses">${lossesCard()}</div>
+      <div class="box" id="card-flying">${flyingCard()}</div>${D.panorama ? `<div class="box" id="card-panorama">${panoramaCard()}</div>` : ""}</div>
+    ${N.reading ? `<div class="box reading"><p class="eyebrow">What the results show</p>${N.reading}</div>` : ""}</div>`;
+  for (const m of ["total", "search", "transit"]) {
+    const b = $(`#c-${m}-b`, el), r = $(`#c-${m}-r`, el);
+    observe(b, () => boxChart(b, m));
+    observe(r, () => ratioChart(r, m));
+  }
+};
+const MODE_TEXT = {AutoScore: "The pilot pushed the C2 button. The recorder scored each push at that time.",
+  "presses, outcomes not keyed": "The pilot pushed the C2 button. Nobody recorded if each answer was correct.",
+  "entered afterwards": "The pilot said each answer. The experimenter entered the answers after the run.",
+  "none recorded": "The data contains no answers."};
+function answersCard() {
+  const A = D.answers, conds = COND_ORDER.filter(c => A[c]);
+  if (!conds.length) return `<h3>Answers</h3><p class="small notrun">The data contains no answers.</p>`;
+  const sum = k => conds.reduce((a, c) => a + A[c][k], 0);
+  const modes = [...new Set(conds.flatMap(c => A[c].modes))];
+  const keyed = modes.some(m => m === "AutoScore" || m === "entered afterwards"), scored = modes.includes("AutoScore");
+  const all = conds.every(c => A[c].correct === A[c].goals);
+  const s2p = conds.some(c => ok(A[c].sight_to_press)), pushes = sum("presses") > 0;
+  const cols = [["runs", a => a.runs, true], ["correct", a => `${a.correct} / ${a.goals}`, keyed], ["pushes", a => a.presses, pushes],
+    ["false alarms", a => a.false_alarms, scored], ["outside zones", a => a.out_of_zone, scored], ["overrides", a => a.overrides, scored && sum("overrides") > 0],
+    ["inferred", a => a.inferred, sum("inferred") > 0], ["first view → answer", a => secs(a.sight_to_press), s2p]].filter(c => c[2]);
+  const rows = conds.map(c => `<tr><td class="l"><span class="dot" style="background:${kCol(c)}"></span>${CONDS[c]}</td>${cols.map(([, f]) => `<td>${f(A[c])}</td>`).join("")}</tr>`).join("");
+  const parts = [sum("overrides") ? `${sum("overrides")} after an override` : "", sum("inferred") ? `${sum("inferred")} inferred` : ""].filter(Boolean);
+  const head = modes.every(m => m === "none recorded") ? "" : !keyed ? "The data does not show if the answers were correct."
+    : all ? `In all ${plural(sum("runs"), "run", "runs")}, the pilot found the three hats. All ${sum("goals")} answers are correct${parts.length ? `: ${parts.join(", and ")}` : ""}.`
+    : `${sum("correct")} of ${sum("goals")} answers are correct.`;
+  const notes = [pushes ? `"Pushes" are the C2 button pushes that the recorder logged.` : "", scored ? `"Outside zones" are pushes outside all goal zones.` : "",
+    s2p ? `"First view → answer" is the median, for all goals, of the time from the first view of the hat on a shown screen to the answer.` : "",
+    sum("inferred") ? "For an inferred answer, this time is less certain." : ""].filter(Boolean).join(" ");
+  return `<h3>Answers</h3>
+    <p class="small">${modes.map(m => esc(MODE_TEXT[m] || m)).join(" ")} ${head}</p>
+    <div class="tablewrap"><table class="dt"><thead><tr><th class="l"></th>${cols.map(([h]) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+    ${notes ? `<p class="small muted">${notes}</p>` : ""}`;
+}
+function panoramaCard() {
+  const rows = D.panorama.map(x => `<tr><td class="l">${esc(x.pid)}, flight ${x.order}</td><td>${fmt(x.lo, 0)}%</td><td>${fmt(x.hi, 0)}%</td><td>${watch(x.run, "watch")}</td></tr>`).join("");
+  return `<h3>Stitched panorama</h3>
+    <p class="small">The part of each swarm run with the stitched panorama on the screen, in place of the three front feeds.</p>
+    <div class="tablewrap"><table class="dt"><thead><tr><th class="l">run</th><th>lowest</th><th>highest</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="small muted">Where the record has gaps, the table gives the lowest and the highest possible part of the run.</p>`;
+}
+function causeText(x) {
+  const t = {CollidingWithAnotherDrone: "collision", ExternallyKilled: "collision", TooFarFromSwarm: "too far from the formation", Crashed: "crash, with no other drone"}[x.reason] || x.reason || "not recorded";
+  return ok(x.partner) && x.partner >= 0 ? `${t} with drone ${x.partner + 1}` : t;
+}
+function lossesCard() {
+  const L = D.losses, sw = RUNS.filter(r => r.cond === "swarm"), runsLost = new Set(L.map(x => x.run)).size;
+  const others = COND_ORDER.filter(c => c !== "swarm" && RUNS.some(r => r.cond === c));
+  const othersLost = RUNS.filter(r => r.cond !== "swarm" && r.drones_lost > 0).length;
+  const rows = L.map(x => `<tr><td class="l">${esc(x.pid)}, flight ${x.order}</td><td>${mmss(x.t_task)}</td><td>${x.drone + 1}</td><td class="l">${esc(causeText(x))}</td><td>${fmt(x.speed, 1)}</td><td>${watch(x.run, "watch")}</td></tr>`).join("");
+  return `<h3>Drones lost</h3>
+    <p class="small">The swarm lost ${plural(L.length, "drone", "drones")} in ${runsLost} of ${plural(sw.length, "swarm run", "swarm runs")}.
+      ${othersLost ? `${othersLost} runs of the other conditions lost their drone.` : `The ${andList(others.map(cname))} lost no drone.`}</p>
+    ${L.length ? `<div class="tablewrap"><table class="dt"><thead><tr><th class="l">run</th><th>task time</th><th>drone</th><th class="l">cause</th><th>m/s</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
+    <p class="small muted">"Task time" is the time from the start line (minutes:seconds). The cause comes from the recorder, or from the editor log of that day. In a collision, both drones of the pair are in the table.</p>`;
+}
+const FLY = [["stick_tv_per_min", "Stick movement per minute", 0, "The total travel of the stick per minute (full deflection = 1). Less is smoother."],
+             ["adj_per_min", "Stick adjustments per minute", 1, "The number of times per minute that the pilot moved the stick to a new position and held it there."],
+             ["mean_hold_s", "Time between adjustments (s)", 1, "The mean time that the pilot held one stick position."],
+             ["course_turn_per_min", "Course change per minute (°)", 0, "The total change of the commanded direction per minute."],
+             ["cmd_straightness", "Command straightness", 2, "1 is one commanded direction for the full leg."],
+             ["act_path_ratio", "Flown path ÷ straight line", 2, "The length of the flown path, divided by the straight distance to the goal zone."]];
+function flyingCard() {
+  const S = D.smooth, conds = COND_ORDER.filter(c => RUNS.some(r => r.cond === c));
+  const rows = FLY.filter(([k]) => S[k]).map(([k, name, nd]) => { const s = S[k], c = s.cmp;
+    return `<tr><td class="l">${name}</td>${conds.map(x => `<td>${fmt(s.mean[x], nd)}</td>`).join("")}<td>${c ? times(c.ratio) : "–"}</td><td>${c && c.tested ? pv(c.p) : "–"}</td></tr>`; }).join("");
+  return `<h3>How the pilots flew</h3>
+    <p class="small">These values come from the stick data, between the goals only. Each value is the mean of the runs.</p>
+    <div class="tablewrap"><table class="dt"><thead><tr><th class="l"></th>${conds.map(c => `<th>${CONDS[c]}</th>`).join("")}<th>swarm ÷ single</th><th>p</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="small muted">The ratio and p come from the same Welch t test as the times. ${FLY.map(([, n, , d]) => `${n}: ${d}`).join(" ")}</p>`;
+}
+
+// ---------------------------------------------------------------- pilots
+const PP = D.per_pilot, LR = D.learning;
+const MKEYS = [["total", "Total"], ["search", "At the goals"], ["transit", "Between the goals"]];
+// One pilot's runs in the order flown: a bar per run, the time at the goals solid and the time between the goals light on
+// top of it, so the bar's height is the total time. One scale for every pilot, so the cards compare.
+// Where the total is longer than the two parts (a series cut by zones, or a recording timed from Play), the rest of it is
+// an outline above them.
+const TOT = ST.total.col;
+const BAR_TOP = niceMax(Math.max(...RUNS.map(r => r[TOT])) * 1.04);
+const HAS_REST = RUNS.some(r => r[TOT] - (r.search_s || 0) - (r.transit_s || 0) > 1);
+function pilotBars(el, pid) {
+  const rs = RUNS.filter(r => r.pid === pid).sort((a, b) => a.order - b.order);
+  const Wd = Math.min(460, cw(el, 260)), H = 200, mg = {l: 44, r: 6, t: 10, b: 34}, {step, top} = BAR_TOP;
+  const yy = v => mg.t + (H - mg.t - mg.b) * (1 - v / top);
+  const slot = (Wd - mg.l - mg.r) / Math.max(4, rs.length), bw = Math.min(36, slot * 0.62);
+  let g = "", hits = "";
+  for (let v = 0; v <= top + 1e-9; v += step) g += `<line class="gridl" x1="${mg.l}" x2="${Wd - mg.r}" y1="${yy(v)}" y2="${yy(v)}"/><text x="${mg.l - 6}" y="${yy(v) + 4}" text-anchor="end">${v}</text>`;
+  g += `<text x="${mg.l - 34}" y="${mg.t + 2}" text-anchor="start" style="font-size:10px">s</text>`;
+  rs.forEach((r, i) => {
+    const cx = mg.l + slot * (i + 0.5), x = cx - bw / 2, col = kCol(r.cond);
+    const a = r.search_s || 0, b = a + (r.transit_s || 0), t = Math.max(b, r[TOT]);
+    g += `<rect x="${x}" y="${yy(a)}" width="${bw}" height="${yy(0) - yy(a)}" fill="${col}"/>`;
+    g += `<rect x="${x}" y="${yy(b)}" width="${bw}" height="${yy(a) - yy(b)}" fill="${col}" fill-opacity="0.32" stroke="${col}" stroke-width="1"/>`;
+    if (t - b > 1) g += `<rect x="${x}" y="${yy(t)}" width="${bw}" height="${yy(b) - yy(t)}" fill="none" stroke="${col}" stroke-width="1" stroke-dasharray="3 2"/>`;
+    g += `<text x="${cx}" y="${H - mg.b + 14}" text-anchor="middle">${r.order}</text><text x="${cx}" y="${H - mg.b + 27}" text-anchor="middle" style="font-size:10px">t${r.trial}</text>`;
+    hits += `<rect class="hit" data-i="${i}" tabindex="0" x="${x - 3}" y="${yy(t) - 3}" width="${bw + 6}" height="${yy(0) - yy(t) + 6}"/>`;
+  });
+  el.innerHTML = svgOf(Wd, H, `${pid}: the time of each run, in the order flown`, g + hits);
+  hoverMarks(el, i => { const r = rs[i];
+    return [TITLE(r), [[kCol(r.cond), secs(r[TOT]), MEAS.total.name.toLowerCase()], [kCol(r.cond), secs(r.search_s), "at the goals"], [kCol(r.cond), secs(r.transit_s), "between the goals"]]]; });
+}
+// Swarm ÷ single drone for each pilot who flew both, one panel per time, on a log scale; ◆ the geometric mean of the
+// pilots' ratios.
+function byPilotChart(el) {
+  const pids = PILOTS.filter(p => ok(PP[p].ratio.single.total));
+  const vals = pids.flatMap(p => MKEYS.map(([m]) => PP[p].ratio.single[m]));
+  let lo = 0.25, hi = 4; while (Math.min(...vals) < lo) lo /= 2; while (Math.max(...vals) > hi) hi *= 2;
+  const n = MKEYS.length, total = cw(el), pw = Math.max(240, Math.floor(total / Math.min(n, Math.max(1, Math.floor(total / 260)))) - 14);
+  const rh = 24, mg = {l: 52, r: 12, t: 22, b: 22}, H = mg.t + (pids.length + 1) * rh + mg.b;
+  const xx = r => mg.l + (pw - mg.l - mg.r) * (Math.log(r) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
+  const all = [];
+  const panel = ([m, label]) => {
+    let g = "";
+    for (let r = lo; r <= hi * 1.0001; r *= 2) {
+      const one = Math.abs(r - 1) < 1e-9;
+      g += `<line x1="${xx(r)}" x2="${xx(r)}" y1="${mg.t - 6}" y2="${H - mg.b}" stroke="${one ? "var(--ink)" : "var(--grid)"}" stroke-width="${one ? 1.4 : 1}"/><text x="${xx(r)}" y="${H - 6}" text-anchor="middle">×${r >= 1 ? r : r.toFixed(r < 0.25 ? 3 : 2)}</text>`;
+    }
+    g += `<text x="${mg.l}" y="11" style="font-size:10px">← less time with the swarm</text>`;
+    pids.forEach((p, i) => {
+      const y = mg.t + i * rh + rh / 2, v = PP[p].ratio.single[m], k = all.length;
+      all.push({p, m, v});
+      g += `<text class="lbl" x="${mg.l - 8}" y="${y + 4}" text-anchor="end">${esc(p)}</text><circle cx="${xx(v)}" cy="${y}" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.8"/>`;
+      g += `<circle class="hit" data-i="${k}" tabindex="0" cx="${xx(v)}" cy="${y}" r="9"/>`;
+    });
+    const gm = Math.exp(pids.reduce((a, p) => a + Math.log(PP[p].ratio.single[m]), 0) / pids.length), y = mg.t + pids.length * rh + rh / 2, k = all.length;
+    all.push({p: "Geometric mean of the pilots", m, v: gm});
+    g += `<text class="lbl" x="${mg.l - 8}" y="${y + 4}" text-anchor="end">mean</text><path d="M${xx(gm)} ${y - 6} L${xx(gm) + 6} ${y} L${xx(gm)} ${y + 6} L${xx(gm) - 6} ${y} Z" fill="var(--ink)"/>`;
+    g += `<circle class="hit" data-i="${k}" tabindex="0" cx="${xx(gm)}" cy="${y}" r="9"/>`;
+    return `<div><h4>${esc(label)}</h4>${svgOf(pw, H, `${label}: swarm ÷ single drone for each pilot`, g)}</div>`;
+  };
+  el.innerHTML = `<div class="pair">${MKEYS.map(panel).join("")}</div>
+    <p class="small muted">○ the swarm ÷ single drone ratio of one pilot, from the geometric means of the runs of that pilot. ◆ the geometric mean of the ${pids.length} pilot ratios. The scale is logarithmic. Only the pilots who flew both conditions have a ratio.</p>`;
+  hoverMarks(el, i => { const x = all[i]; return [x.p, [["var(--ink)", times(x.v), `${MKEYS.find(k => k[0] === x.m)[1].toLowerCase()}: swarm ÷ single drone`]]]; });
+}
+// The learning curves: each run's total time divided by the time of the same pilot's first run in that condition,
+// against its place in that condition (1st, 2nd, 3rd), a line for each pilot and condition, on a log scale.
+function learnChart(el) {
+  const C = LR.total.curves, vals = C.flatMap(c => c.rel);
+  let lo = 0.5, hi = 2; while (Math.min(...vals) < lo * 1.05) lo /= 2; while (Math.max(...vals) > hi / 1.05) hi *= 2;
+  const reps = Math.max(...C.map(c => c.rel.length));
+  const Wd = Math.min(560, cw(el, 280)), H = 260, mg = {l: 48, r: 70, t: 14, b: 40};
+  const xx = k => mg.l + (Wd - mg.l - mg.r) * (reps === 1 ? 0.5 : k / (reps - 1));
+  const yy = v => mg.t + (H - mg.t - mg.b) * (1 - (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)));
+  let g = "", hits = "";
+  for (let v = lo; v <= hi * 1.0001; v *= 2) {
+    const one = Math.abs(v - 1) < 1e-9;
+    g += `<line x1="${mg.l}" x2="${Wd - mg.r}" y1="${yy(v)}" y2="${yy(v)}" stroke="${one ? "var(--ink)" : "var(--grid)"}" stroke-width="${one ? 1.4 : 1}"/><text x="${mg.l - 6}" y="${yy(v) + 4}" text-anchor="end">×${v >= 1 ? v : v.toFixed(2)}</text>`;
+  }
+  for (let k = 0; k < reps; k++) g += `<text x="${xx(k)}" y="${H - mg.b + 16}" text-anchor="middle">${["1st", "2nd", "3rd", "4th"][k]} run</text>`;
+  g += `<text x="${(mg.l + Wd - mg.r) / 2}" y="${H - 6}" text-anchor="middle" style="font-size:10px">the run of the pilot in that condition</text>`;
+  const ends = [];
+  C.forEach((c, i) => {
+    const col = kCol(c.cond), pts = c.rel.map((v, k) => [xx(k), yy(v)]);
+    g += `<polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="1.8" stroke-opacity="0.85"/>`;
+    pts.forEach(([x, y]) => { g += `<circle cx="${x}" cy="${y}" r="3.6" fill="${col}"/>`; });
+    const [ex, ey] = pts[pts.length - 1];
+    ends.push({x: ex, y: ey, col, pid: c.pid});
+    hits += `<polyline class="hit" data-i="${i}" tabindex="0" points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="transparent" stroke-width="12"/>`;
+  });
+  // the pilots' names at the line ends, in the line's colour, pushed apart where lines end close together
+  for (const x of [...new Set(ends.map(e => e.x))]) {
+    const col = ends.filter(e => e.x === x).sort((a, b) => a.y - b.y);
+    col.forEach((e, k) => { e.ly = k ? Math.max(e.y, col[k - 1].ly + 11) : e.y; });
+    const over = col.length ? col[col.length - 1].ly - (H - mg.b) : 0;
+    if (over > 0) col.forEach(e => { e.ly -= over; });
+    col.forEach(e => { g += `<line x1="${e.x + 4}" x2="${e.x + 9}" y1="${e.y}" y2="${e.ly}" stroke="${e.col}" stroke-width="1"/><text x="${e.x + 11}" y="${e.ly + 3.5}" fill="${e.col}" style="font-size:10px">${esc(e.pid)}</text>`; });
+  }
+  el.innerHTML = svgOf(Wd, H, "learning curves: time relative to the first run in each condition", g + hits) +
+    `<p class="small muted">One line for each pilot and condition, in the colour of the condition. Each point is the total time of a run, divided by the total time of the first run of that pilot in that condition. Below ×1, the run used less time than the first run. The scale is logarithmic.</p>`;
+  hoverMarks(el, i => { const c = C[i];
+    return [`${c.pid}: ${CONDS[c.cond]}`, c.rel.map((v, k) => [kCol(c.cond), times(v), `${["1st", "2nd", "3rd", "4th"][k]} run (flight ${c.orders[k]})`])]; });
+}
+function learnTable() {
+  const cell = (d, withP = true) => d ? `${times(d.factor !== undefined ? d.factor : d.ratio)}<br><span class="small muted">${times(d.lo)} to ${times(d.hi)}${withP && ok(d.p) ? `, p ${pv(d.p)}` : ""}</span>` : "–";
+  const rows = [
+    ["Repeat run ÷ the run before, same pilot and condition", m => cell(LR[m].rep), `geometric mean of ${LR.total.rep.n} pairs, t test`],
+    ["Change for each run in the order of the pilot", m => cell(LR[m].order.term), "model with pilot and condition"],
+    ["First run of the pilot ÷ the later runs", m => cell(LR[m].first.term), "model with pilot and condition"],
+    ["Swarm ÷ single drone, with pilot and run order in the model", m => cell(LR[m].order.swarm), "the same model as the second row"]];
+  return `<div class="tablewrap"><table class="dt"><thead><tr><th class="l"></th>${MKEYS.map(([, l]) => `<th>${l === "Total" ? "Total time" : `Time ${l.toLowerCase()}`}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(([l, f, how]) => `<tr><td class="l">${l}<br><span class="small muted">${how}</span></td>${MKEYS.map(([m]) => `<td>${f(m)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="small muted">Each cell: the value, then its 95% interval and p. A value below ×1 is less time. Each model is a least-squares fit to the logarithm of the time, with one value for each pilot and one value for each condition (${LR.total.order.n} runs, ${LR.total.order.df} degrees of freedom). The repeat runs are not independent: some pilots give more than one pair.</p>`;
+}
+RENDER.pilots = el => {
+  const prow = Object.fromEntries(D.pilot_rows.map(p => [p.pid, p]));
+  const day = d => `${+d.slice(6, 8)}/${+d.slice(4, 6)}`;
+  const ratioLine = p => { const r = PP[p].ratio.single;
+    return ok(r.total) ? `<p class="small"><b>Swarm ÷ single drone:</b> total ${times(r.total)}, at the goals ${times(r.search)}, between the goals ${times(r.transit)}.</p>` : ""; };
+  el.innerHTML = `<div class="intro"><h2>Each pilot</h2><p>The Results tab puts all the runs of a condition in one group. This tab shows the runs of each pilot. Each bar is one run, in the order that the pilot flew.
+      The solid part of a bar is the time at the goals. The light part is the time between the goals.${HAS_REST ? ` A broken outline above them is the rest of the ${esc(MEAS.total.name.toLowerCase())}.` : ""} All the charts use the same scale.</p></div>
+    <div class="cards">${PILOTS.map(p => `<div class="box" id="pilot-${p}"><h3>${esc(p)}</h3>
+      <p class="small muted">${prow[p].dates.map(day).join(", ")} · ${esc(prow[p].order)}</p>
+      <div class="chart" id="pb-${p}"></div>${ratioLine(p)}<div class="cap">${(N.pilots || {})[p] || ""}</div></div>`).join("")}</div>
+    <section class="q" id="by-pilot"><div class="qhead"><span class="qn">↔</span><div><h2>Swarm ÷ single drone, pilot by pilot</h2></div></div>
+      ${HAS_BOTH ? `<div class="chart" id="c-bypilot"></div>` : `<p class="small notrun">No pilot flew both the swarm and the single drone.</p>`}<div class="qtext">${N.pilot_by_pilot || ""}</div></section>
+    <section class="q" id="learning"><div class="qhead"><span class="qn">↗</span><div><h2>Learning rate</h2></div></div>
+      ${LR.total ? `<div class="stack"><div class="chart" id="c-learn"></div>${learnTable()}<div class="qtext">${N.learning_rate || ""}</div></div>`
+        : `<p class="small notrun">There are not enough runs to measure a learning rate.</p><div class="qtext">${N.learning_rate || ""}</div>`}</section>`;
+  for (const p of PILOTS) { const c = $(`#pb-${p}`, el); observe(c, () => pilotBars(c, p)); }
+  if (HAS_BOTH) { const b = $("#c-bypilot", el); observe(b, () => byPilotChart(b)); }
+  if (LR.total) { const l = $("#c-learn", el); observe(l, () => learnChart(l)); }
+};
+const HAS_BOTH = PILOTS.some(p => ok(PP[p].ratio.single.total));
+
+// ---------------------------------------------------------------- setup
+RENDER.setup = el => {
+  const P = D.pilot_rows, conds = COND_ORDER.filter(c => RUNS.some(r => r.cond === c));
+  const day = d => `${+d.slice(6, 8)}/${+d.slice(4, 6)}`;
+  const extra = P.some(p => p.practice || p.other);
+  const prow = P.map(p => `<tr><td class="l">${esc(p.pid)}</td><td class="l">${p.dates.map(day).join(", ")}</td>${conds.map(c => `<td>${p.n[c] || "–"}</td>`).join("")}
+    ${extra ? `<td>${p.practice || "–"}</td><td>${p.other || "–"}</td>` : ""}<td class="l">${esc(p.order || "no counted run")}</td></tr>`).join("");
+  const S = D.setups;
+  const val = v => String(v).replace(/^Off \(before the field\)$/, "Off (setting did not exist)").replace(/^off \(before the field\)$/, "off (setting did not exist)");
+  const head = p => p.replace(" · sphere", " · 360 sphere");
+  const srows = S ? S.rows.map(x => `<tr><td class="l">${esc(x.key)}</td>${x.vals.map(v => `<td class="l mono">${esc(val(v))}</td>`).join("")}</tr>`).join("") : "";
+  const link = t => t && D.pages[t] ? `<a href="${D.pages[t]}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t || "");
+  el.innerHTML = `<div class="intro"><h2>Setup</h2></div>
+    ${(N.changes || []).length ? `<div class="box notes"><h3>${esc(N.changes_title || "Changes")}</h3><ul>${N.changes.map(i => `<li>${i}</li>`).join("")}</ul>
+      ${D.nav.prev ? `<p class="small muted">The series before: ${link(D.nav.prev)}.</p>` : ""}</div>` : ""}
+    <div class="box"><h3>The runs of each pilot</h3>
+      <div class="tablewrap"><table class="dt"><thead><tr><th class="l">pilot</th><th class="l">dates (2026)</th>${conds.map(c => `<th>${CONDS[c]}</th>`).join("")}
+        ${extra ? `<th>practice</th><th>not counted</th>` : ""}<th class="l">order of the counted runs</th></tr></thead><tbody>${prow}</tbody></table></div>
+      <p class="small muted">The columns of the conditions give the number of counted runs.${extra ? ` "Practice" and "not counted" are recordings that are not in the statistics (the Data tab lists them).` : ""}${D.excluded.length ? ` This page does not include the runs of ${esc(andList(D.excluded))}.` : ""}</p></div>
+    ${S ? `<div class="box"><h3>Settings that are different between the pilots</h3>
+      <div class="tablewrap"><table class="dt"><thead><tr><th class="l"></th>${S.pilots.map(p => `<th class="l">${esc(head(p))}</th>`).join("")}</tr></thead><tbody>${srows}</tbody></table></div>
+      <p class="small muted">Each column shows the first run of a pilot. A pilot who flew the 360 sphere has a second column for it. "n/a": the setting does not apply to that run, because it has no feed screens, no 360 sphere or no swarm. The table does not show the settings that are the same for all pilots.</p></div>` : ""}
+    ${(N.setup_notes || []).length ? `<div class="box notes"><h3>Notes</h3><ul>${N.setup_notes.map(i => `<li>${i}</li>`).join("")}</ul></div>` : ""}`;
+};
+
+// ---------------------------------------------------------------- flights
+const RPATH = {city: n => `replay/cities/${n}.json`, flight: n => `replay/flights/${n}.json`};
+RENDER.flights = el => {
+  if (!D.replay.groups.length) { el.innerHTML = `<p class="notrun">There are no flights to show.</p>`; return; }
+  el.innerHTML = `<div class="intro"><h2>All runs, replayed</h2><p>Each run as the recorder logged it. Select a pilot, then a run. The clock starts at Play, and the panel
+      next to the map shows the task time from the start line. The green band below the map shows the time at a goal. Push Space to start or stop. Push ← or → to go 5 s back or forward.</p></div><div id="c-player"></div>`;
+  const labels = {swarm: "Swarm", single: "Single drone", sphere: "360 sphere"}, colors = {swarm: kCol("swarm"), single: kCol("single"), sphere: kCol("sphere")};
+  PLAYER = RV.Player($("#c-player", el), D.replay.groups, {labels, colors, path: RPATH, summaryRows: flightRows, summaryNote: flightNote});
+  PLAYER.start(0);
+};
+function flightRows(F, s) {
+  return [["total time", secs(s.time_s)], ["recorded", `${mmss(s.duration)} (minutes:seconds)`],
+          ["start line crossed", ok(s.start) ? `${mmss(s.start)} after Play` : "no"], ["time at the goals", secs(s.search_s)],
+          ["time between the goals", secs(s.transit_s)], ["goal zones reached", `${s.reached} of ${s.goals}`],
+          ["correct answers", `${s.correct} of ${s.goals}`], ["false alarms", String(s.false_alarms)], ["drones lost", `${s.lost} of ${s.drones}`]];
+}
+function flightNote() {
+  return "A filled dot shows a drone with its camera image on a screen. Each push of the C2 button is at the centre of the formation, in the colour of its score.";
+}
+
+// ---------------------------------------------------------------- data
+RENDER.data = el => {
+  const AP = D.all_pilots, tot = ST.total.col, keyed = Object.values(D.answers).some(a => a.modes.some(m => m === "AutoScore" || m === "entered afterwards"));
+  const status = r => r.counted ? "counted" : r.practice ? "practice" : "not counted: not all goal zones reached";
+  const rows = D.all_runs.slice().sort((a, b) => AP.indexOf(a.pid) - AP.indexOf(b.pid) || a.order - b.order).map(r => `<tr${r.counted ? "" : ' class="prac"'}>
+    <td class="l">${esc(r.pid)}, flight ${r.order}</td><td class="l"><span class="dot" style="background:${kCol(r.cond)}"></span>${CONDS[r.cond]} t${r.trial}</td>
+    <td>${secs(r[tot])}</td><td>${secs(r.search_s)}</td><td>${secs(r.transit_s)}</td><td>${r.goalsReached} / ${r.nGoals}</td>${keyed ? `<td>${ok(r.nCorrect) ? r.nCorrect : "–"} / ${r.nGoals}</td>` : ""}
+    <td>${ok(r.drones_lost) ? r.drones_lost : "–"}</td><td class="l">${status(r)}</td><td>${watch(r.run, "watch")}</td></tr>`).join("");
+  const R = D.restarts || [];
+  el.innerHTML = `<div class="intro"><h2>Data</h2></div>
+    <div class="box"><h3>All ${D.timed ? "runs" : "recordings"}</h3><div class="tablewrap"><table class="dt"><thead><tr><th class="l">run</th><th class="l"></th><th>${esc(MEAS.total.name.toLowerCase())}</th><th>at the goals</th><th>between the goals</th><th>goal zones</th>${keyed ? "<th>correct</th>" : ""}<th>drones lost</th><th class="l">status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="small muted">"Flight" is the position of the run in the order that the pilot flew. "t" is the trial number in that condition. Only the counted runs are in the statistics; the other rows are grey.</p></div>
+    ${R.length ? `<div class="box"><h3>Trials with more than one recording</h3><div class="tablewrap"><table class="dt"><thead><tr><th class="l">pilot</th><th class="l">trial</th><th>recordings</th><th class="l">their lengths (minutes:seconds)</th></tr></thead>
+      <tbody>${R.map(x => `<tr><td class="l">${esc(x.pid)}</td><td class="l">${CONDS[{SingleDrone: "single", Swarm: "swarm", SingleSphere: "sphere"}[x.condition]]} t${x.trial}${x.practice ? " (practice)" : ""}</td><td>${x.n}</td><td class="l mono">${x.lengths.map(mmss).join(" · ")}</td></tr>`).join("")}</tbody></table></div>
+      <p class="small muted">The pilot started these trials again. Each start is a separate recording.</p></div>` : ""}
+    ${(N.data_notes || []).length ? `<div class="box notes"><h3>Notes on the data</h3><ul>${N.data_notes.map(i => `<li>${i}</li>`).join("")}</ul></div>` : ""}`;
+};
+
+// ---------------------------------------------------------------- terms
+RENDER.terms = el => {
+  el.innerHTML = `<div class="intro"><h2>Terms</h2></div><div class="terms"><div class="box"><dl>${(D.terms || []).map(t => `<dt>${esc(t.term)}</dt><dd>${t.html}</dd>`).join("")}</dl></div></div>
+    <p class="ste">The text on this page follows ASD-STE100 Simplified Technical English. Built ${esc(D.built)} by Assets/Scripts/Experiment/trials_concise.py from the analysis of
+    ${esc(D.test)} (trials_report.py, built ${esc(D.source_built)}), with ${D.boot.toLocaleString("en-GB")} bootstrap samples. The text is docs/trials/concise/${esc(D.test)}.md and _terms.md.</p>`;
+};
+
+MASTHEAD();
+let first = "results";
+try { const t = localStorage.getItem(TABKEY); if (t && TABS.some(x => x[0] === t)) first = t; } catch (e) { /* private window */ }
+if (!route(location.hash.slice(1))) show(first);
+</script>

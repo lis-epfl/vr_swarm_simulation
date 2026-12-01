@@ -162,8 +162,38 @@ public class ProceduralCityProbe : MonoBehaviour
             Check("SPHERE spawns one drone", spawner.swarm.Count == 1 && Sphere360Display.Active && fromStart < 3f,
                   $"the scene's pattern asks for {sceneDrones}; {spawner.swarm.Count} spawned, {fromStart:F1} m from the " +
                   $"start position (horizontally), sphere active {Sphere360Display.Active}");
-            yield return CheckSphereCube();
-            yield return CheckSphereOrientation();
+            yield return CheckSphereCube("");
+            yield return CheckSphereOrientation("");
+
+            // The three presets (temporary, 2026-11-20), each switched to in Play as the key or the inspector would:
+            // the rebuilt cube and stream must come up at their sizes and still show the city the right way round.
+            Sphere360Display sd = Sphere360Display.Instance;
+            if (sd != null)
+            {
+                Sphere360Display.Preset scenePreset = sd.Config.preset;
+                foreach (Sphere360Display.Preset p in new[] { Sphere360Display.Preset.CubeAsRendered,
+                                                             Sphere360Display.Preset.A1Stream2K,
+                                                             Sphere360Display.Preset.MatchedToFeeds })
+                {
+                    sd.Config.preset = p;
+                    yield return null;
+                    yield return null;
+                    GameObject presetLabel = GameObject.Find("Sphere360Label");   // active ones only
+                    Check($"sphere preset {p} in force", sd.PresetInForce == p && Sphere360Display.Active &&
+                                                         presetLabel != null,
+                          $"in force {sd.PresetInForce}, cube {sd.CubeEdge}, stream {sd.StreamWidth}x{sd.StreamHeight}, " +
+                          $"switches {sd.PresetSwitches}, label shown {presetLabel != null}");
+                    yield return CheckSphereCube($" ({p})");
+                    // The label stands in front of the head on the sphere's layer, so the view through the sphere
+                    // would see it: wait until it hides.
+                    float until = Time.realtimeSinceStartup + 8f;
+                    while (presetLabel != null && presetLabel.activeSelf && Time.realtimeSinceStartup < until)
+                        yield return null;
+                    yield return CheckSphereOrientation($" ({p})");
+                }
+                sd.Config.preset = scenePreset;
+                yield return null;
+            }
         }
 
         // ---- the altitude ceiling
@@ -266,12 +296,12 @@ public class ProceduralCityProbe : MonoBehaviour
 
     /// <summary>SPHERE: the cube exists at its size, refreshes, counts six renders a refresh, and every face has
     /// something on it (a cube that failed to create still "renders", black).</summary>
-    IEnumerator CheckSphereCube()
+    IEnumerator CheckSphereCube(string tag)
     {
         Sphere360Display s = Sphere360Display.Instance;
         if (!Sphere360Display.Active || s == null || s.Cube == null)
         {
-            Check("sphere cube up", false, "Sphere360Display is not active");
+            Check("sphere cube up" + tag, false, "Sphere360Display is not active");
             yield break;
         }
         long r0 = FPVCameraScript.TotalRenders, f0 = s.Refreshes;
@@ -296,9 +326,42 @@ public class ProceduralCityProbe : MonoBehaviour
             means[face] = (float)(sum / (3.0 * data.Length));
         }
         bool lit = means.All(m => m > 2f);
-        Check("sphere cube up", s.Cube.IsCreated() && w == (int)s.Config.cubeSize && df > 0 && counted && lit,
+        Check("sphere cube up" + tag, s.Cube.IsCreated() && w == (int)s.Config.EffectiveCubeSize && df > 0 && counted && lit,
               $"{w} px, {df} refreshes and {dr} counted renders in 1 s of real time; face means (0-255) " +
               $"[{string.Join(", ", means.Select(m => m.ToString("F1")))}]");
+
+        // The live stream the sphere shows: its size, and lit in every band of rows (sky, horizon, ground).
+        if (s.Config.EffectiveStreamWidth > 0)
+        {
+            RenderTexture st = s.Stream;
+            var bands = new float[4];
+            if (st != null)
+            {
+                AsyncGPUReadbackRequest req = AsyncGPUReadback.Request(st, 0, TextureFormat.RGBA32);
+                req.WaitForCompletion();
+                var data = req.hasError ? default : req.GetData<Color32>();
+                for (int b = 0; b < bands.Length; b++)
+                {
+                    if (req.hasError) { bands[b] = -1f; continue; }
+                    double sum = 0;
+                    int rows = st.height / bands.Length, n = 0;
+                    for (int y = b * rows; y < (b + 1) * rows; y++)
+                    {
+                        for (int x = 0; x < st.width; x += 4, n++)
+                        {
+                            Color32 c = data[y * st.width + x];
+                            sum += c.r + c.g + c.b;
+                        }
+                    }
+                    bands[b] = (float)(sum / (3.0 * n));
+                }
+            }
+            int expect = Mathf.Max(256, s.Config.EffectiveStreamWidth & ~1);
+            Check("sphere live stream up" + tag,
+                  st != null && st.width == expect && st.height == expect / 2 && bands.All(m => m > 2f),
+                  st == null ? "no stream" : $"{st.width}x{st.height}; band means bottom to top (0-255) " +
+                                             $"[{string.Join(", ", bands.Select(m => m.ToString("F1")))}]");
+        }
     }
 
     /// <summary>
@@ -307,23 +370,27 @@ public class ProceduralCityProbe : MonoBehaviour
     /// 512 px, ~17 px/deg against the cube's ~18), and with the views a sign slip or a 90 deg slip would show instead,
     /// which must all be far worse. Right after a refresh, so the cube and the direct render are one frame apart.
     /// </summary>
-    IEnumerator CheckSphereOrientation()
+    IEnumerator CheckSphereOrientation(string tag)
     {
         Sphere360Display s = Sphere360Display.Instance;
         GameObject sphereObj = GameObject.Find("Sphere360");
         GameObject cubeObj = GameObject.Find("Camera360");
         if (s == null || sphereObj == null || cubeObj == null)
         {
-            Check("sphere faces the right way", false, $"sphere {sphereObj != null}, cube camera {cubeObj != null}");
+            Check("sphere faces the right way" + tag, false, $"sphere {sphereObj != null}, cube camera {cubeObj != null}");
             yield break;
         }
         long f0 = s.Refreshes;
         while (s.Refreshes == f0) yield return null;
 
-        const int N = 512;
+        // Through the live stream the sphere holds ~5.7 px/deg, so both views are drawn at about that (30 deg on 172 px)
+        // and the comparison is of the same detail; without it, ~17 px/deg against the cube's ~18.
+        int N = s.Stream != null ? Mathf.RoundToInt(30f * s.StreamWidth / 360f) : 512;
         const float Fov = 30f;
         var throughSphere = new RenderTexture(N, N, 24);
         var direct = new RenderTexture(N, N, 24);
+        // Where CityLighting shades the cube, the reference is shaded too, from the same depth format.
+        if (CityLighting.Active != null) direct.depthStencilFormat = CityLighting.FeedDepthFormat;
         Camera view = new GameObject("ProbeSphereView").AddComponent<Camera>();
         view.enabled = false;
         view.cullingMask = 1 << sphereObj.layer;
@@ -344,6 +411,17 @@ public class ProceduralCityProbe : MonoBehaviour
         city.aspect = 1f;
         city.targetTexture = direct;
         city.transform.position = s.LastRenderPosition;
+        if (CityLighting.Active != null) CityLighting.Active.Include(city);
+        // And one left unshaded, so the report shows the cube carries the lighting rather than matching a reference
+        // that lacks it as well.
+        Camera unlit = null;
+        if (CityLighting.Active != null)
+        {
+            unlit = new GameObject("ProbeCityViewUnlit").AddComponent<Camera>();
+            unlit.CopyFrom(city);
+            unlit.enabled = false;
+            unlit.targetTexture = direct;
+        }
         FPVCameraScript body = s.Drone.transform.Find("FPV").GetComponent<FPVCameraScript>();
 
         float sYaw = Sphere360Display.SphereYawDegrees;
@@ -365,8 +443,23 @@ public class ProceduralCityProbe : MonoBehaviour
                 body.SetOwnBodyHidden(false);
                 float e = MeanAbsDiff(throughSphere, direct);
                 errs.Add($"{label} {e:F1}");
+                string dump = Environment.GetEnvironmentVariable("PROCEDURAL_PROBE_DUMP");
+                if (!string.IsNullOrEmpty(dump) && label == "right")
+                {
+                    System.IO.Directory.CreateDirectory(dump);
+                    SavePng(throughSphere, System.IO.Path.Combine(dump, $"sphere{tag.Trim(' ', '(', ')')}_{phi:F0}.png"));
+                    SavePng(direct, System.IO.Path.Combine(dump, $"direct{tag.Trim(' ', '(', ')')}_{phi:F0}.png"));
+                }
                 if (label == "right") right = e;
                 else worstWrong = Mathf.Min(worstWrong, e);
+            }
+            if (unlit != null)
+            {
+                unlit.transform.SetPositionAndRotation(city.transform.position, Quaternion.Euler(0f, phi - sYaw, 0f));
+                body.SetOwnBodyHidden(true);
+                unlit.Render();
+                body.SetOwnBodyHidden(false);
+                errs.Add($"unshaded reference {MeanAbsDiff(throughSphere, direct):F1}");
             }
             bool here = right < 6f && right < 0.5f * worstWrong;
             ok &= here;
@@ -374,9 +467,11 @@ public class ProceduralCityProbe : MonoBehaviour
         }
         Destroy(view.gameObject);
         Destroy(city.gameObject);
+        if (unlit != null) Destroy(unlit.gameObject);
         throughSphere.Release();
         direct.Release();
-        Check("sphere faces the right way", ok,
+        Check("sphere faces the right way" + tag, ok,
+              $"{(s.Stream != null ? $"through the {s.StreamWidth}x{s.StreamHeight} stream at {N} px; " : "")}" +
               $"sphereYaw {sYaw:F1}; mean |diff| (0-255) against the city at phi - sphereYaw and its slips: " +
               string.Join("; ", detail));
     }
@@ -390,6 +485,18 @@ public class ProceduralCityProbe : MonoBehaviour
             sum += Math.Abs(pa[i].r - pb[i].r) + Math.Abs(pa[i].g - pb[i].g) + Math.Abs(pa[i].b - pb[i].b);
         }
         return (float)(sum / (3.0 * pa.Length));
+    }
+
+    static void SavePng(RenderTexture rt, string path)
+    {
+        RenderTexture previous = RenderTexture.active;
+        RenderTexture.active = rt;
+        var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+        tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+        tex.Apply();
+        RenderTexture.active = previous;
+        System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+        Destroy(tex);
     }
 
     static Color32[] ReadBack(RenderTexture rt)

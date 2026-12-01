@@ -1,0 +1,1737 @@
+{
+ "built": "2026-11-26 15:02",
+ "source_built": "2026-11-26 14:22",
+ "test": "internal_1",
+ "notes": {
+  "title": "internal_1 \u00b7 CityWorld, the first trials",
+  "meta": {
+   "excluded pilots": "none",
+   "city": "CityWorld"
+  },
+  "summary": "<p>In this series, 2 pilots flew 19 recordings in CityWorld on 6 and 7 July. The recorder did not record the answers. For this reason, this page shows the length of each recording, not a task time. Only 4 recordings of ERIC reached all three goal zones, and the statistics use only these.</p>",
+  "reading": "<p>This series was the first test of the task. It found problems that the next series corrected. The swarm did not see the buildings, the drones turned at half their correct rate, and the recorder did not record the answers. For these reasons, this series cannot compare the swarm and the single drone.</p><p>The two swarm recordings of ERIC were shorter than the two single-drone recordings (\u00d70.70). This is one pilot and four recordings, and there is no statistical test.</p>",
+  "changes_title": "The starting setup",
+  "changes": [
+   "<b>City:</b> CityWorld, the city of the Modular City Pack, with buildings of full width and different heights.",
+   "<b>Buildings:</b> The buildings were not obstacles for the swarm. They were on the wrong layer, and the avoidance of the swarm did not see them.",
+   "<b>Goals:</b> The goal zones were about half a tile from their correct positions.",
+   "<b>Swarm:</b> Ten drones, with the spread on a dial and no hollow core. Because of a drag error, a drone turned at not more than about 35 \u00b0/s.",
+   "<b>Display:</b> The ring of feeds, and a stitched panorama that the pilot set on or off from the controller.",
+   "<b>Walkers:</b> One walker with a cowboy hat at each goal.",
+   "<b>Recorder:</b> The first version. It recorded the drones, the head and the walkers, but not the answers. The experimenter timed the trials by hand. These times are not on this computer."
+  ],
+  "pilots": {
+   "ERIC": "<p>ERIC flew three single-drone trials, then three swarm trials. The first trial in each condition was practice. ERIC started some swarm trials again, and each start is a separate recording. Two single-drone recordings and two swarm recordings reached all three goal zones.</p>"
+  },
+  "pilot_by_pilot": "<p>Only ERIC has counted recordings in both conditions. The swarm recordings used less time at the goals (\u00d70.72) and between the goals (\u00d70.57).</p>",
+  "learning_rate": "<p>There are not enough recordings to measure a learning rate. In each condition, the second counted recording of ERIC was longer than the first.</p>",
+  "setup_notes": [
+   "<b>ERIP:</b> ERIP flew one single-drone trial and one swarm trial. Both trials were practice, so ERIP has no counted recording. ERIP started the single-drone trial five times.",
+   "<b>Answers:</b> The pilots said the answers. Nobody recorded them in the data."
+  ],
+  "data_notes": [
+   "No run file has a task time. If the list of times from the trials is found, put it in the series folder as manual_times.csv (run;timeSec;source). It then replaces the recording lengths.",
+   "One practice recording has the label SingleDrone, but it flew ten drones (ERIP_t1_SingleDrone_20260706_222450).",
+   "CityWorld has no export of its buildings. For this reason, the replays show only the tiles of the city.",
+   "The start line comes from the drone logs. Some recordings do not cross it. The recording lengths start at Play.",
+   "The goal zones were not in their correct positions. For this reason, the times at the goals and between the goals are approximate."
+  ]
+ },
+ "terms": [
+  {
+   "term": "Run",
+   "html": "<p>One flight of one pilot in one condition.</p>"
+  },
+  {
+   "term": "Practice run",
+   "html": "<p>A run that the series marks as practice. The pages show it, but it is not in the statistics.</p>"
+  },
+  {
+   "term": "Swarm",
+   "html": "<p>Ten drones that fly as one formation. Each drone on the edge of the formation shows its camera image on a screen around the pilot.</p>"
+  },
+  {
+   "term": "Single drone",
+   "html": "<p>One drone with one camera. Its image is on one screen in front of the pilot.</p>"
+  },
+  {
+   "term": "Goal zone",
+   "html": "<p>The area of a goal, plus 15 m on all sides.</p>"
+  },
+  {
+   "term": "Start line",
+   "html": "<p>A line 30 m in front of the start position. The task time starts when the first drone crosses this line.</p>"
+  },
+  {
+   "term": "Recording length",
+   "html": "<p>The time from Play to the end of the recording. It is not a task time.</p>"
+  },
+  {
+   "term": "Time at the goals",
+   "html": "<p>For each goal, the time from the entry into its goal zone to the last exit before the next goal zone. The page shows the sum for the three goals.</p>"
+  },
+  {
+   "term": "Time between the goals",
+   "html": "<p>For each goal, the time from the exit from the previous goal zone to the entry into its goal zone. The first part starts at the start line. The page shows the sum for the three goals.</p>"
+  },
+  {
+   "term": "Pooled",
+   "html": "<p>All the runs of one condition, from all the pilots, in one group. The runs of a pilot are not paired.</p>"
+  },
+  {
+   "term": "Geometric mean",
+   "html": "<p>The exponential of the mean of the logarithms. One very long run changes it less than it changes the mean.</p>"
+  },
+  {
+   "term": "Ratio",
+   "html": "<p>The geometric mean of the swarm runs, divided by the geometric mean of the runs of the other condition. A ratio below \u00d71 shows less time with the swarm.</p>"
+  },
+  {
+   "term": "95% interval and p",
+   "html": "<p>The result of a Welch t test on the logarithms of the run times. Each run is one observation. If the interval does not include \u00d71, the difference is clear at the 5% level. Runs of the same pilot are not independent. For this reason, the interval can be too narrow and p can be too small.</p>"
+  },
+  {
+   "term": "Pilot bootstrap interval",
+   "html": "<p>A second interval that uses the pilots as the units. The calculation takes 20,000 random samples of the pilots, with replacement. Each sample includes all the runs of each pilot in it. The interval contains the middle 95% of the ratios. The page shows this interval only when 4 or more pilots flew the two conditions.</p>"
+  },
+  {
+   "term": "Box plot",
+   "html": "<p>The box contains the middle half of the runs. The line in the box is the median. The whiskers go to the most extreme run that is not more than 1.5 box heights from the box. Each dot is one run.</p>"
+  }
+ ],
+ "excluded": [],
+ "pilots": [
+  "ERIC"
+ ],
+ "all_pilots": [
+  "ERIP",
+  "ERIC"
+ ],
+ "dates": [
+  "20260706",
+  "20260707"
+ ],
+ "n_runs": 4,
+ "n_recordings": 19,
+ "timed": false,
+ "phase_rule": "zone",
+ "total_def": null,
+ "city": [
+  "CityWorld"
+ ],
+ "zone": 15.0,
+ "range": 40.0,
+ "runs": [
+  {
+   "run": "ERIC_t2_SingleDrone_20260706_223447",
+   "pid": "ERIC",
+   "order": 2,
+   "trial": 2,
+   "condition": "SingleDrone",
+   "practice": false,
+   "date": "20260706",
+   "durationSec": 442.4884,
+   "startSec": 20.4669,
+   "startSource": "derived",
+   "time_s": 422.0215,
+   "time_source": "duration",
+   "transit_s": 160.3928,
+   "search_s": 261.6021,
+   "goalsReached": 3,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": 36.7029,
+   "adj_per_min": 23.1931,
+   "mean_hold_s": 2.587,
+   "course_turn_per_min": 893.8529,
+   "cmd_straightness": 0.7316,
+   "act_path_ratio": 1.4108,
+   "cond": "single",
+   "counted": true,
+   "rep": 1
+  },
+  {
+   "run": "ERIC_t3_SingleDrone_20260706_224257",
+   "pid": "ERIC",
+   "order": 3,
+   "trial": 3,
+   "condition": "SingleDrone",
+   "practice": false,
+   "date": "20260706",
+   "durationSec": 632.0534,
+   "startSec": 113.8339,
+   "startSource": "derived",
+   "time_s": 518.2195,
+   "time_source": "duration",
+   "transit_s": 267.3808,
+   "search_s": 250.7865,
+   "goalsReached": 3,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": 49.6201,
+   "adj_per_min": 22.8887,
+   "mean_hold_s": 2.6214,
+   "course_turn_per_min": 1188.6678,
+   "cmd_straightness": 0.7286,
+   "act_path_ratio": 1.4105,
+   "cond": "single",
+   "counted": true,
+   "rep": 2
+  },
+  {
+   "run": "ERIC_t6_Swarm_20260706_231046",
+   "pid": "ERIC",
+   "order": 6,
+   "trial": 6,
+   "condition": "Swarm",
+   "practice": false,
+   "date": "20260706",
+   "durationSec": 316.9935,
+   "startSec": 73.2924,
+   "startSource": "derived",
+   "time_s": 243.7011,
+   "time_source": "duration",
+   "transit_s": 94.7697,
+   "search_s": 148.9333,
+   "goalsReached": 3,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": 24.3728,
+   "adj_per_min": 19.6265,
+   "mean_hold_s": 3.0571,
+   "course_turn_per_min": 220.9301,
+   "cmd_straightness": 0.9142,
+   "act_path_ratio": 1.2376,
+   "cond": "swarm",
+   "counted": true,
+   "rep": 1
+  },
+  {
+   "run": "ERIC_t7_Swarm_20260706_232112",
+   "pid": "ERIC",
+   "order": 10,
+   "trial": 7,
+   "condition": "Swarm",
+   "practice": false,
+   "date": "20260706",
+   "durationSec": 438.1139,
+   "startSec": 59.6968,
+   "startSource": "derived",
+   "time_s": 378.4171,
+   "time_source": "duration",
+   "transit_s": 147.2501,
+   "search_s": 231.1171,
+   "goalsReached": 3,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": 21.8679,
+   "adj_per_min": 14.2615,
+   "mean_hold_s": 4.2071,
+   "course_turn_per_min": 336.5782,
+   "cmd_straightness": 0.8547,
+   "act_path_ratio": 1.1904,
+   "cond": "swarm",
+   "counted": true,
+   "rep": 2
+  }
+ ],
+ "all_runs": [
+  {
+   "run": "ERIC_t1_SingleDrone_20260706_223304",
+   "pid": "ERIC",
+   "order": 1,
+   "trial": 1,
+   "condition": "SingleDrone",
+   "practice": true,
+   "date": "20260706",
+   "durationSec": 88.6295,
+   "startSec": 36.107,
+   "startSource": "derived",
+   "time_s": 52.5226,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 1,
+   "crashes": 1,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "single",
+   "counted": false
+  },
+  {
+   "run": "ERIC_t2_SingleDrone_20260706_223447",
+   "pid": "ERIC",
+   "order": 2,
+   "trial": 2,
+   "condition": "SingleDrone",
+   "practice": false,
+   "date": "20260706",
+   "durationSec": 442.4884,
+   "startSec": 20.4669,
+   "startSource": "derived",
+   "time_s": 422.0215,
+   "time_source": "duration",
+   "transit_s": 160.3928,
+   "search_s": 261.6021,
+   "goalsReached": 3,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": 36.7029,
+   "adj_per_min": 23.1931,
+   "mean_hold_s": 2.587,
+   "course_turn_per_min": 893.8529,
+   "cmd_straightness": 0.7316,
+   "act_path_ratio": 1.4108,
+   "cond": "single",
+   "counted": true,
+   "rep": 1
+  },
+  {
+   "run": "ERIC_t3_SingleDrone_20260706_224257",
+   "pid": "ERIC",
+   "order": 3,
+   "trial": 3,
+   "condition": "SingleDrone",
+   "practice": false,
+   "date": "20260706",
+   "durationSec": 632.0534,
+   "startSec": 113.8339,
+   "startSource": "derived",
+   "time_s": 518.2195,
+   "time_source": "duration",
+   "transit_s": 267.3808,
+   "search_s": 250.7865,
+   "goalsReached": 3,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": 49.6201,
+   "adj_per_min": 22.8887,
+   "mean_hold_s": 2.6214,
+   "course_turn_per_min": 1188.6678,
+   "cmd_straightness": 0.7286,
+   "act_path_ratio": 1.4105,
+   "cond": "single",
+   "counted": true,
+   "rep": 2
+  },
+  {
+   "run": "ERIC_t4_Swarm_20260706_225940",
+   "pid": "ERIC",
+   "order": 4,
+   "trial": 4,
+   "condition": "Swarm",
+   "practice": true,
+   "date": "20260706",
+   "durationSec": 192.2299,
+   "startSec": 49.4077,
+   "startSource": "derived",
+   "time_s": 142.8221,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 9,
+   "crashes": 7,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "swarm",
+   "counted": false
+  },
+  {
+   "run": "ERIC_t4_Swarm_20260706_230303",
+   "pid": "ERIC",
+   "order": 5,
+   "trial": 4,
+   "condition": "Swarm",
+   "practice": true,
+   "date": "20260706",
+   "durationSec": 448.197,
+   "startSec": 70.5596,
+   "startSource": "derived",
+   "time_s": 377.6374,
+   "time_source": "duration",
+   "transit_s": 28.808,
+   "search_s": 307.399,
+   "goalsReached": 2,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 9,
+   "crashes": 5,
+   "stick_tv_per_min": 28.4406,
+   "adj_per_min": 14.5793,
+   "mean_hold_s": 4.1154,
+   "course_turn_per_min": 487.9026,
+   "cmd_straightness": 0.9176,
+   "act_path_ratio": 1.0301,
+   "cond": "swarm",
+   "counted": false
+  },
+  {
+   "run": "ERIC_t6_Swarm_20260706_231046",
+   "pid": "ERIC",
+   "order": 6,
+   "trial": 6,
+   "condition": "Swarm",
+   "practice": false,
+   "date": "20260706",
+   "durationSec": 316.9935,
+   "startSec": 73.2924,
+   "startSource": "derived",
+   "time_s": 243.7011,
+   "time_source": "duration",
+   "transit_s": 94.7697,
+   "search_s": 148.9333,
+   "goalsReached": 3,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": 24.3728,
+   "adj_per_min": 19.6265,
+   "mean_hold_s": 3.0571,
+   "course_turn_per_min": 220.9301,
+   "cmd_straightness": 0.9142,
+   "act_path_ratio": 1.2376,
+   "cond": "swarm",
+   "counted": true,
+   "rep": 1
+  },
+  {
+   "run": "ERIC_t6_Swarm_20260706_231643",
+   "pid": "ERIC",
+   "order": 7,
+   "trial": 6,
+   "condition": "Swarm",
+   "practice": false,
+   "date": "20260706",
+   "durationSec": 81.6275,
+   "startSec": 45.7102,
+   "startSource": "derived",
+   "time_s": 35.9174,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 6,
+   "crashes": 3,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "swarm",
+   "counted": false
+  },
+  {
+   "run": "ERIC_t7_Swarm_20260706_231823",
+   "pid": "ERIC",
+   "order": 8,
+   "trial": 7,
+   "condition": "Swarm",
+   "practice": false,
+   "date": "20260706",
+   "durationSec": 82.6067,
+   "startSec": 0.0,
+   "startSource": "session",
+   "time_s": 82.6067,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "swarm",
+   "counted": false
+  },
+  {
+   "run": "ERIC_t7_Swarm_20260706_232027",
+   "pid": "ERIC",
+   "order": 9,
+   "trial": 7,
+   "condition": "Swarm",
+   "practice": false,
+   "date": "20260706",
+   "durationSec": 32.9473,
+   "startSec": 29.9879,
+   "startSource": "derived",
+   "time_s": 2.9595,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "swarm",
+   "counted": false
+  },
+  {
+   "run": "ERIC_t7_Swarm_20260706_232112",
+   "pid": "ERIC",
+   "order": 10,
+   "trial": 7,
+   "condition": "Swarm",
+   "practice": false,
+   "date": "20260706",
+   "durationSec": 438.1139,
+   "startSec": 59.6968,
+   "startSource": "derived",
+   "time_s": 378.4171,
+   "time_source": "duration",
+   "transit_s": 147.2501,
+   "search_s": 231.1171,
+   "goalsReached": 3,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": 21.8679,
+   "adj_per_min": 14.2615,
+   "mean_hold_s": 4.2071,
+   "course_turn_per_min": 336.5782,
+   "cmd_straightness": 0.8547,
+   "act_path_ratio": 1.1904,
+   "cond": "swarm",
+   "counted": true,
+   "rep": 2
+  },
+  {
+   "run": "ERIC_t7_Swarm_20260707_015036",
+   "pid": "ERIC",
+   "order": 11,
+   "trial": 7,
+   "condition": "Swarm",
+   "practice": false,
+   "date": "20260707",
+   "durationSec": 29.9733,
+   "startSec": 0.0,
+   "startSource": "session",
+   "time_s": 29.9733,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "swarm",
+   "counted": false
+  },
+  {
+   "run": "ERIC_t7_Swarm_20260707_015248",
+   "pid": "ERIC",
+   "order": 12,
+   "trial": 7,
+   "condition": "Swarm",
+   "practice": false,
+   "date": "20260707",
+   "durationSec": 619.3441,
+   "startSec": 0.0,
+   "startSource": "session",
+   "time_s": 619.3441,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "swarm",
+   "counted": false
+  },
+  {
+   "run": "ERIC_t7_Swarm_20260707_020419",
+   "pid": "ERIC",
+   "order": 13,
+   "trial": 7,
+   "condition": "Swarm",
+   "practice": false,
+   "date": "20260707",
+   "durationSec": 264.9113,
+   "startSec": 0.0,
+   "startSource": "session",
+   "time_s": 264.9113,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "swarm",
+   "counted": false
+  },
+  {
+   "run": "ERIP_t1_SingleDrone_20260706_222100",
+   "pid": "ERIP",
+   "order": 1,
+   "trial": 1,
+   "condition": "SingleDrone",
+   "practice": true,
+   "date": "20260706",
+   "durationSec": 102.9008,
+   "startSec": 0.0,
+   "startSource": "session",
+   "time_s": 102.9008,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "single",
+   "counted": false
+  },
+  {
+   "run": "ERIP_t1_SingleDrone_20260706_222341",
+   "pid": "ERIP",
+   "order": 2,
+   "trial": 1,
+   "condition": "SingleDrone",
+   "practice": true,
+   "date": "20260706",
+   "durationSec": 42.4819,
+   "startSec": 0.0,
+   "startSource": "session",
+   "time_s": 42.4819,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "single",
+   "counted": false
+  },
+  {
+   "run": "ERIP_t1_SingleDrone_20260706_222450",
+   "pid": "ERIP",
+   "order": 3,
+   "trial": 1,
+   "condition": "SingleDrone",
+   "practice": true,
+   "date": "20260706",
+   "durationSec": 26.2186,
+   "startSec": 0.0,
+   "startSource": "session",
+   "time_s": 26.2186,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "single",
+   "counted": false
+  },
+  {
+   "run": "ERIP_t1_SingleDrone_20260706_222640",
+   "pid": "ERIP",
+   "order": 4,
+   "trial": 1,
+   "condition": "SingleDrone",
+   "practice": true,
+   "date": "20260706",
+   "durationSec": 34.052,
+   "startSec": 0.0,
+   "startSource": "session",
+   "time_s": 34.052,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "single",
+   "counted": false
+  },
+  {
+   "run": "ERIP_t1_SingleDrone_20260706_222735",
+   "pid": "ERIP",
+   "order": 5,
+   "trial": 1,
+   "condition": "SingleDrone",
+   "practice": true,
+   "date": "20260706",
+   "durationSec": 286.1958,
+   "startSec": 0.0,
+   "startSource": "session",
+   "time_s": 286.1958,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 0,
+   "crashes": 0,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "single",
+   "counted": false
+  },
+  {
+   "run": "ERIP_t4_Swarm_20260706_225527",
+   "pid": "ERIP",
+   "order": 6,
+   "trial": 4,
+   "condition": "Swarm",
+   "practice": true,
+   "date": "20260706",
+   "durationSec": 236.3585,
+   "startSec": 148.5827,
+   "startSource": "derived",
+   "time_s": 87.7758,
+   "time_source": "duration",
+   "transit_s": null,
+   "search_s": null,
+   "goalsReached": 0,
+   "nGoals": 3,
+   "nCorrect": 0,
+   "drones_lost": 2,
+   "crashes": 1,
+   "stick_tv_per_min": null,
+   "adj_per_min": null,
+   "mean_hold_s": null,
+   "course_turn_per_min": null,
+   "cmd_straightness": null,
+   "act_path_ratio": null,
+   "cond": "swarm",
+   "counted": false
+  }
+ ],
+ "stats": {
+  "total": {
+   "col": "durationSec",
+   "n_complete": 4,
+   "per": {
+    "single": {
+     "n": 2,
+     "pilots": [
+      "ERIC"
+     ],
+     "median": 537.2709,
+     "gm": 528.8443,
+     "mean": 537.2709,
+     "min": 442.4884,
+     "max": 632.0534
+    },
+    "swarm": {
+     "n": 2,
+     "pilots": [
+      "ERIC"
+     ],
+     "median": 377.5537,
+     "gm": 372.6651,
+     "mean": 377.5537,
+     "min": 316.9935,
+     "max": 438.1139
+    },
+    "sphere": null
+   },
+   "cmp": {
+    "single": {
+     "a": "swarm",
+     "b": "single",
+     "ratio": 0.7047,
+     "gm_a": 372.6651,
+     "gm_b": 528.8443,
+     "n_a": 2,
+     "n_b": 2,
+     "pilots_a": [
+      "ERIC"
+     ],
+     "pilots_b": [
+      "ERIC"
+     ],
+     "tested": false,
+     "p": null,
+     "lo": null,
+     "hi": null,
+     "df": null,
+     "boot_lo": null,
+     "boot_hi": null,
+     "boot_n": null,
+     "boot_skipped": null,
+     "why": "one pilot in the swarm"
+    },
+    "sphere": null
+   }
+  },
+  "search": {
+   "col": "search_s",
+   "n_complete": 4,
+   "per": {
+    "single": {
+     "n": 2,
+     "pilots": [
+      "ERIC"
+     ],
+     "median": 256.1943,
+     "gm": 256.1372,
+     "mean": 256.1943,
+     "min": 250.7865,
+     "max": 261.6021
+    },
+    "swarm": {
+     "n": 2,
+     "pilots": [
+      "ERIC"
+     ],
+     "median": 190.0252,
+     "gm": 185.5291,
+     "mean": 190.0252,
+     "min": 148.9333,
+     "max": 231.1171
+    },
+    "sphere": null
+   },
+   "cmp": {
+    "single": {
+     "a": "swarm",
+     "b": "single",
+     "ratio": 0.7243,
+     "gm_a": 185.5291,
+     "gm_b": 256.1372,
+     "n_a": 2,
+     "n_b": 2,
+     "pilots_a": [
+      "ERIC"
+     ],
+     "pilots_b": [
+      "ERIC"
+     ],
+     "tested": false,
+     "p": null,
+     "lo": null,
+     "hi": null,
+     "df": null,
+     "boot_lo": null,
+     "boot_hi": null,
+     "boot_n": null,
+     "boot_skipped": null,
+     "why": "one pilot in the swarm"
+    },
+    "sphere": null
+   }
+  },
+  "transit": {
+   "col": "transit_s",
+   "n_complete": 4,
+   "per": {
+    "single": {
+     "n": 2,
+     "pilots": [
+      "ERIC"
+     ],
+     "median": 213.8868,
+     "gm": 207.0892,
+     "mean": 213.8868,
+     "min": 160.3928,
+     "max": 267.3808
+    },
+    "swarm": {
+     "n": 2,
+     "pilots": [
+      "ERIC"
+     ],
+     "median": 121.0099,
+     "gm": 118.1306,
+     "mean": 121.0099,
+     "min": 94.7697,
+     "max": 147.2501
+    },
+    "sphere": null
+   },
+   "cmp": {
+    "single": {
+     "a": "swarm",
+     "b": "single",
+     "ratio": 0.5704,
+     "gm_a": 118.1306,
+     "gm_b": 207.0892,
+     "n_a": 2,
+     "n_b": 2,
+     "pilots_a": [
+      "ERIC"
+     ],
+     "pilots_b": [
+      "ERIC"
+     ],
+     "tested": false,
+     "p": null,
+     "lo": null,
+     "hi": null,
+     "df": null,
+     "boot_lo": null,
+     "boot_hi": null,
+     "boot_n": null,
+     "boot_skipped": null,
+     "why": "one pilot in the swarm"
+    },
+    "sphere": null
+   }
+  }
+ },
+ "smooth": {
+  "stick_tv_per_min": {
+   "mean": {
+    "single": 43.1615,
+    "swarm": 23.1204,
+    "sphere": null
+   },
+   "cmp": {
+    "a": "swarm",
+    "b": "single",
+    "ratio": 0.541,
+    "gm_a": 23.0864,
+    "gm_b": 42.6755,
+    "n_a": 2,
+    "n_b": 2,
+    "pilots_a": [
+     "ERIC"
+    ],
+    "pilots_b": [
+     "ERIC"
+    ],
+    "tested": false,
+    "p": null,
+    "lo": null,
+    "hi": null,
+    "df": null,
+    "boot_lo": null,
+    "boot_hi": null,
+    "boot_n": null,
+    "boot_skipped": null,
+    "why": "one pilot in the swarm"
+   }
+  },
+  "adj_per_min": {
+   "mean": {
+    "single": 23.0409,
+    "swarm": 16.944,
+    "sphere": null
+   },
+   "cmp": {
+    "a": "swarm",
+    "b": "single",
+    "ratio": 0.7261,
+    "gm_a": 16.7303,
+    "gm_b": 23.0404,
+    "n_a": 2,
+    "n_b": 2,
+    "pilots_a": [
+     "ERIC"
+    ],
+    "pilots_b": [
+     "ERIC"
+    ],
+    "tested": false,
+    "p": null,
+    "lo": null,
+    "hi": null,
+    "df": null,
+    "boot_lo": null,
+    "boot_hi": null,
+    "boot_n": null,
+    "boot_skipped": null,
+    "why": "one pilot in the swarm"
+   }
+  },
+  "mean_hold_s": {
+   "mean": {
+    "single": 2.6042,
+    "swarm": 3.6321,
+    "sphere": null
+   },
+   "cmp": {
+    "a": "swarm",
+    "b": "single",
+    "ratio": 1.3772,
+    "gm_a": 3.5863,
+    "gm_b": 2.6041,
+    "n_a": 2,
+    "n_b": 2,
+    "pilots_a": [
+     "ERIC"
+    ],
+    "pilots_b": [
+     "ERIC"
+    ],
+    "tested": false,
+    "p": null,
+    "lo": null,
+    "hi": null,
+    "df": null,
+    "boot_lo": null,
+    "boot_hi": null,
+    "boot_n": null,
+    "boot_skipped": null,
+    "why": "one pilot in the swarm"
+   }
+  },
+  "course_turn_per_min": {
+   "mean": {
+    "single": 1041.2604,
+    "swarm": 278.7541,
+    "sphere": null
+   },
+   "cmp": {
+    "a": "swarm",
+    "b": "single",
+    "ratio": 0.2645,
+    "gm_a": 272.6908,
+    "gm_b": 1030.7736,
+    "n_a": 2,
+    "n_b": 2,
+    "pilots_a": [
+     "ERIC"
+    ],
+    "pilots_b": [
+     "ERIC"
+    ],
+    "tested": false,
+    "p": null,
+    "lo": null,
+    "hi": null,
+    "df": null,
+    "boot_lo": null,
+    "boot_hi": null,
+    "boot_n": null,
+    "boot_skipped": null,
+    "why": "one pilot in the swarm"
+   }
+  },
+  "cmd_straightness": {
+   "mean": {
+    "single": 0.7301,
+    "swarm": 0.8844,
+    "sphere": null
+   },
+   "cmp": {
+    "a": "swarm",
+    "b": "single",
+    "ratio": 1.2107,
+    "gm_a": 0.8839,
+    "gm_b": 0.7301,
+    "n_a": 2,
+    "n_b": 2,
+    "pilots_a": [
+     "ERIC"
+    ],
+    "pilots_b": [
+     "ERIC"
+    ],
+    "tested": false,
+    "p": null,
+    "lo": null,
+    "hi": null,
+    "df": null,
+    "boot_lo": null,
+    "boot_hi": null,
+    "boot_n": null,
+    "boot_skipped": null,
+    "why": "one pilot in the swarm"
+   }
+  },
+  "act_path_ratio": {
+   "mean": {
+    "single": 1.4106,
+    "swarm": 1.214,
+    "sphere": null
+   },
+   "cmp": {
+    "a": "swarm",
+    "b": "single",
+    "ratio": 0.8604,
+    "gm_a": 1.2138,
+    "gm_b": 1.4106,
+    "n_a": 2,
+    "n_b": 2,
+    "pilots_a": [
+     "ERIC"
+    ],
+    "pilots_b": [
+     "ERIC"
+    ],
+    "tested": false,
+    "p": null,
+    "lo": null,
+    "hi": null,
+    "df": null,
+    "boot_lo": null,
+    "boot_hi": null,
+    "boot_n": null,
+    "boot_skipped": null,
+    "why": "one pilot in the swarm"
+   }
+  }
+ },
+ "answers": {
+  "single": {
+   "runs": 2,
+   "goals": 6,
+   "correct": 0,
+   "presses": 0,
+   "false_alarms": 0,
+   "overrides": 0,
+   "inferred": 0,
+   "out_of_zone": 0,
+   "sight_to_press": null,
+   "n_sight": 0,
+   "modes": [
+    "none recorded"
+   ]
+  },
+  "swarm": {
+   "runs": 2,
+   "goals": 6,
+   "correct": 0,
+   "presses": 0,
+   "false_alarms": 0,
+   "overrides": 0,
+   "inferred": 0,
+   "out_of_zone": 0,
+   "sight_to_press": null,
+   "n_sight": 0,
+   "modes": [
+    "none recorded"
+   ]
+  }
+ },
+ "identify_runs": [
+  {
+   "run": "ERIC_t2_SingleDrone_20260706_223447",
+   "pid": "ERIC",
+   "order": 2,
+   "condition": "SingleDrone",
+   "practice": false,
+   "mode": "none recorded",
+   "presses": 0,
+   "correct": 0,
+   "goals": 3,
+   "false_alarms": 0,
+   "overrides": 0,
+   "inferred": 0,
+   "out_of_zone": 0,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t3_SingleDrone_20260706_224257",
+   "pid": "ERIC",
+   "order": 3,
+   "condition": "SingleDrone",
+   "practice": false,
+   "mode": "none recorded",
+   "presses": 0,
+   "correct": 0,
+   "goals": 3,
+   "false_alarms": 0,
+   "overrides": 0,
+   "inferred": 0,
+   "out_of_zone": 0,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t6_Swarm_20260706_231046",
+   "pid": "ERIC",
+   "order": 6,
+   "condition": "Swarm",
+   "practice": false,
+   "mode": "none recorded",
+   "presses": 0,
+   "correct": 0,
+   "goals": 3,
+   "false_alarms": 0,
+   "overrides": 0,
+   "inferred": 0,
+   "out_of_zone": 0,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t7_Swarm_20260706_232112",
+   "pid": "ERIC",
+   "order": 10,
+   "condition": "Swarm",
+   "practice": false,
+   "mode": "none recorded",
+   "presses": 0,
+   "correct": 0,
+   "goals": 3,
+   "false_alarms": 0,
+   "overrides": 0,
+   "inferred": 0,
+   "out_of_zone": 0,
+   "sight_to_press": null
+  }
+ ],
+ "losses": [],
+ "pilot_rows": [
+  {
+   "pid": "ERIP",
+   "dates": [
+    "20260706"
+   ],
+   "n": {
+    "single": 0,
+    "swarm": 0,
+    "sphere": 0
+   },
+   "order": "",
+   "recordings": 6,
+   "practice": 6,
+   "other": 0
+  },
+  {
+   "pid": "ERIC",
+   "dates": [
+    "20260706",
+    "20260707"
+   ],
+   "n": {
+    "single": 2,
+    "swarm": 2,
+    "sphere": 0
+   },
+   "order": "single drone \u00d72 \u2192 swarm \u00d72",
+   "recordings": 13,
+   "practice": 3,
+   "other": 6
+  }
+ ],
+ "setups": null,
+ "panorama": null,
+ "restarts": [
+  {
+   "pid": "ERIC",
+   "trial": 4,
+   "condition": "Swarm",
+   "n": 2,
+   "order": [
+    4,
+    5
+   ],
+   "lengths": [
+    192.2299,
+    448.197
+   ],
+   "practice": true
+  },
+  {
+   "pid": "ERIC",
+   "trial": 6,
+   "condition": "Swarm",
+   "n": 2,
+   "order": [
+    6,
+    7
+   ],
+   "lengths": [
+    316.9935,
+    81.6275
+   ],
+   "practice": false
+  },
+  {
+   "pid": "ERIC",
+   "trial": 7,
+   "condition": "Swarm",
+   "n": 6,
+   "order": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "lengths": [
+    82.6067,
+    32.9473,
+    438.1139,
+    29.9733,
+    619.3441,
+    264.9113
+   ],
+   "practice": false
+  },
+  {
+   "pid": "ERIP",
+   "trial": 1,
+   "condition": "SingleDrone",
+   "n": 5,
+   "order": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "lengths": [
+    102.9008,
+    42.4819,
+    26.2186,
+    34.052,
+    286.1958
+   ],
+   "practice": true
+  }
+ ],
+ "pages": {
+  "index": "https://claude.ai/artifact/8Vv3kXf2Y8Hdrub1STh2he",
+  "internal_1": "https://claude.ai/artifact/2q1ZW9hJMPymWM3iWAoiAZ",
+  "internal_2": "https://claude.ai/artifact/NBJoT1pzwAAtvfJ5VsL9HB",
+  "internal_3": "https://claude.ai/artifact/RNVGsRbF8zqi6rh4zvwrv9",
+  "internal_4": "https://claude.ai/artifact/6WXfV2V13BHz9p3hfVWn1q"
+ },
+ "index": "https://claude.ai/artifact/8Vv3kXf2Y8Hdrub1STh2he",
+ "hub": "https://claude.ai/artifact/R9BnwiqixJBNjbXkeqzJLg",
+ "nav": {
+  "prev": null,
+  "next": "internal_2"
+ },
+ "replay": {
+  "groups": [
+   {
+    "id": "ERIC",
+    "title": "ERIC",
+    "short": "ERIC",
+    "kind": "runs",
+    "flights": [
+     {
+      "id": "ERIC_t1_SingleDrone_20260706_223304",
+      "title": "1. Single drone t1 (practice)",
+      "cond": "single",
+      "city": "ScaledCityWorld__57dfaedd",
+      "source": "trial",
+      "about": "ERIC_t1_SingleDrone_20260706_223304: 1 drone, recorded for 1:28 (minutes:seconds). A practice run: not in the statistics."
+     },
+     {
+      "id": "ERIC_t2_SingleDrone_20260706_223447",
+      "title": "2. Single drone t2",
+      "cond": "single",
+      "city": "ScaledCityWorld__1443c75a",
+      "source": "trial",
+      "about": "ERIC_t2_SingleDrone_20260706_223447: 1 drone, recorded for 7:22 (minutes:seconds)."
+     },
+     {
+      "id": "ERIC_t3_SingleDrone_20260706_224257",
+      "title": "3. Single drone t3",
+      "cond": "single",
+      "city": "ScaledCityWorld__4da69e44",
+      "source": "trial",
+      "about": "ERIC_t3_SingleDrone_20260706_224257: 1 drone, recorded for 10:32 (minutes:seconds)."
+     },
+     {
+      "id": "ERIC_t4_Swarm_20260706_225940",
+      "title": "4. Swarm t4 (practice)",
+      "cond": "swarm",
+      "city": "ScaledCityWorld__9c406450",
+      "source": "trial",
+      "about": "ERIC_t4_Swarm_20260706_225940: 10 drones, recorded for 3:12 (minutes:seconds). A practice run: not in the statistics."
+     },
+     {
+      "id": "ERIC_t4_Swarm_20260706_230303",
+      "title": "5. Swarm t4 (practice)",
+      "cond": "swarm",
+      "city": "ScaledCityWorld__dd7f3fad",
+      "source": "trial",
+      "about": "ERIC_t4_Swarm_20260706_230303: 10 drones, recorded for 7:28 (minutes:seconds). A practice run: not in the statistics."
+     },
+     {
+      "id": "ERIC_t6_Swarm_20260706_231046",
+      "title": "6. Swarm t6",
+      "cond": "swarm",
+      "city": "ScaledCityWorld__732f7ddd",
+      "source": "trial",
+      "about": "ERIC_t6_Swarm_20260706_231046: 10 drones, recorded for 5:16 (minutes:seconds)."
+     },
+     {
+      "id": "ERIC_t6_Swarm_20260706_231643",
+      "title": "7. Swarm t6",
+      "cond": "swarm",
+      "city": "ScaledCityWorld__78b81188",
+      "source": "trial",
+      "about": "ERIC_t6_Swarm_20260706_231643: 10 drones, recorded for 1:21 (minutes:seconds)."
+     },
+     {
+      "id": "ERIC_t7_Swarm_20260706_231823",
+      "title": "8. Swarm t7",
+      "cond": "swarm",
+      "city": "ScaledCityWorld__97130ca2",
+      "source": "trial",
+      "about": "ERIC_t7_Swarm_20260706_231823: 10 drones, recorded for 1:22 (minutes:seconds)."
+     },
+     {
+      "id": "ERIC_t7_Swarm_20260706_232027",
+      "title": "9. Swarm t7",
+      "cond": "swarm",
+      "city": "ScaledCityWorld__aaf099b8",
+      "source": "trial",
+      "about": "ERIC_t7_Swarm_20260706_232027: 10 drones, recorded for 0:32 (minutes:seconds)."
+     },
+     {
+      "id": "ERIC_t7_Swarm_20260706_232112",
+      "title": "10. Swarm t7",
+      "cond": "swarm",
+      "city": "ScaledCityWorld__cdd8ef50",
+      "source": "trial",
+      "about": "ERIC_t7_Swarm_20260706_232112: 10 drones, recorded for 7:18 (minutes:seconds)."
+     },
+     {
+      "id": "ERIC_t7_Swarm_20260707_015036",
+      "title": "11. Swarm t7",
+      "cond": "swarm",
+      "city": "ScaledCityWorld__cdd8ef50",
+      "source": "trial",
+      "about": "ERIC_t7_Swarm_20260707_015036: 10 drones, recorded for 0:29 (minutes:seconds)."
+     },
+     {
+      "id": "ERIC_t7_Swarm_20260707_015248",
+      "title": "12. Swarm t7",
+      "cond": "swarm",
+      "city": "ScaledCityWorld__cdd8ef50",
+      "source": "trial",
+      "about": "ERIC_t7_Swarm_20260707_015248: 10 drones, recorded for 10:19 (minutes:seconds)."
+     },
+     {
+      "id": "ERIC_t7_Swarm_20260707_020419",
+      "title": "13. Swarm t7",
+      "cond": "swarm",
+      "city": "ScaledCityWorld__cdd8ef50",
+      "source": "trial",
+      "about": "ERIC_t7_Swarm_20260707_020419: 10 drones, recorded for 4:24 (minutes:seconds)."
+     }
+    ],
+    "about": "The runs of ERIC, in the order flown. The clock starts at Play. The task starts at the start line."
+   },
+   {
+    "id": "ERIP",
+    "title": "ERIP",
+    "short": "ERIP",
+    "kind": "runs",
+    "flights": [
+     {
+      "id": "ERIP_t1_SingleDrone_20260706_222100",
+      "title": "1. Single drone t1 (practice)",
+      "cond": "single",
+      "city": "ScaledCityWorld__80c36c84",
+      "source": "trial",
+      "about": "ERIP_t1_SingleDrone_20260706_222100: 1 drone, recorded for 1:42 (minutes:seconds). A practice run: not in the statistics."
+     },
+     {
+      "id": "ERIP_t1_SingleDrone_20260706_222341",
+      "title": "2. Single drone t1 (practice)",
+      "cond": "single",
+      "city": "ScaledCityWorld__d7f6d31e",
+      "source": "trial",
+      "about": "ERIP_t1_SingleDrone_20260706_222341: 1 drone, recorded for 0:42 (minutes:seconds). A practice run: not in the statistics."
+     },
+     {
+      "id": "ERIP_t1_SingleDrone_20260706_222450",
+      "title": "3. Single drone t1 (practice)",
+      "cond": "single",
+      "city": "ScaledCityWorld__d19a4a3c",
+      "source": "trial",
+      "about": "ERIP_t1_SingleDrone_20260706_222450: 10 drones, recorded for 0:26 (minutes:seconds). A practice run: not in the statistics."
+     },
+     {
+      "id": "ERIP_t1_SingleDrone_20260706_222640",
+      "title": "4. Single drone t1 (practice)",
+      "cond": "single",
+      "city": "ScaledCityWorld__40992e7a",
+      "source": "trial",
+      "about": "ERIP_t1_SingleDrone_20260706_222640: 1 drone, recorded for 0:34 (minutes:seconds). A practice run: not in the statistics."
+     },
+     {
+      "id": "ERIP_t1_SingleDrone_20260706_222735",
+      "title": "5. Single drone t1 (practice)",
+      "cond": "single",
+      "city": "ScaledCityWorld__667c52fd",
+      "source": "trial",
+      "about": "ERIP_t1_SingleDrone_20260706_222735: 1 drone, recorded for 4:46 (minutes:seconds). A practice run: not in the statistics."
+     },
+     {
+      "id": "ERIP_t4_Swarm_20260706_225527",
+      "title": "6. Swarm t4 (practice)",
+      "cond": "swarm",
+      "city": "ScaledCityWorld__b4a5f2f7",
+      "source": "trial",
+      "about": "ERIP_t4_Swarm_20260706_225527: 10 drones, recorded for 3:56 (minutes:seconds). A practice run: not in the statistics."
+     }
+    ],
+    "about": "The runs of ERIP, in the order flown. The clock starts at Play. The task starts at the start line."
+   }
+  ]
+ },
+ "boot": 20000,
+ "per_pilot": {
+  "ERIC": {
+   "conds": [
+    "single",
+    "swarm"
+   ],
+   "ratio": {
+    "single": {
+     "total": 0.7047,
+     "search": 0.7243,
+     "transit": 0.5704
+    },
+    "sphere": {
+     "total": null,
+     "search": null,
+     "transit": null
+    }
+   },
+   "s2p": {
+    "single": null,
+    "swarm": null
+   },
+   "second": {
+    "single": 1.4284,
+    "swarm": 1.3821
+   },
+   "sum_search": 892.439,
+   "sum_transit": 669.7934
+  }
+ },
+ "learning": {
+  "total": null,
+  "search": null,
+  "transit": null
+ },
+ "goals": [
+  {
+   "run": "ERIC_t2_SingleDrone_20260706_223447",
+   "pid": "ERIC",
+   "order": 2,
+   "cond": "single",
+   "hat": "",
+   "leg": 2,
+   "search": 78.3,
+   "transit": 72.1,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t2_SingleDrone_20260706_223447",
+   "pid": "ERIC",
+   "order": 2,
+   "cond": "single",
+   "hat": "",
+   "leg": 3,
+   "search": 87.6,
+   "transit": 19.1,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t2_SingleDrone_20260706_223447",
+   "pid": "ERIC",
+   "order": 2,
+   "cond": "single",
+   "hat": "",
+   "leg": 1,
+   "search": 95.7,
+   "transit": 69.2,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t3_SingleDrone_20260706_224257",
+   "pid": "ERIC",
+   "order": 3,
+   "cond": "single",
+   "hat": "",
+   "leg": 1,
+   "search": 98.8,
+   "transit": 74.9,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t3_SingleDrone_20260706_224257",
+   "pid": "ERIC",
+   "order": 3,
+   "cond": "single",
+   "hat": "",
+   "leg": 2,
+   "search": 111.3,
+   "transit": 8.2,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t3_SingleDrone_20260706_224257",
+   "pid": "ERIC",
+   "order": 3,
+   "cond": "single",
+   "hat": "",
+   "leg": 3,
+   "search": 40.6,
+   "transit": 184.4,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t6_Swarm_20260706_231046",
+   "pid": "ERIC",
+   "order": 6,
+   "cond": "swarm",
+   "hat": "",
+   "leg": 1,
+   "search": 87.9,
+   "transit": 53.0,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t6_Swarm_20260706_231046",
+   "pid": "ERIC",
+   "order": 6,
+   "cond": "swarm",
+   "hat": "",
+   "leg": 3,
+   "search": 38.0,
+   "transit": 8.7,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t6_Swarm_20260706_231046",
+   "pid": "ERIC",
+   "order": 6,
+   "cond": "swarm",
+   "hat": "",
+   "leg": 2,
+   "search": 23.0,
+   "transit": 33.1,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t7_Swarm_20260706_232112",
+   "pid": "ERIC",
+   "order": 10,
+   "cond": "swarm",
+   "hat": "",
+   "leg": 1,
+   "search": 77.7,
+   "transit": 45.9,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t7_Swarm_20260706_232112",
+   "pid": "ERIC",
+   "order": 10,
+   "cond": "swarm",
+   "hat": "",
+   "leg": 2,
+   "search": 99.3,
+   "transit": 46.3,
+   "sight_to_press": null
+  },
+  {
+   "run": "ERIC_t7_Swarm_20260706_232112",
+   "pid": "ERIC",
+   "order": 10,
+   "cond": "swarm",
+   "hat": "",
+   "leg": 3,
+   "search": 54.1,
+   "transit": 55.1,
+   "sight_to_press": null
+  }
+ ]
+}

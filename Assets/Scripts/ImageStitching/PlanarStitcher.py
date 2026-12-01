@@ -29,8 +29,17 @@ That split is deliberate: poses change every frame, so the geometric solve must 
 inline at frame rate, but the *corrections* drift slowly and belong at the warp thread's
 cadence.
 
-The two estimators are complementary rather than alternative, because they move
-different parameters:
+By default the two switches drive :mod:`planar_align` (``_align``): learned matches
+between the views, one consistent alignment chosen across the whole formation, and a
+bundle adjustment through the plane that solves a rotation and a position per drone and
+the plane itself.  Its answer is pinned to the frames it was solved on (``_make_anchors``)
+and carried to later frames by each view's own image motion (:mod:`planar_track`), so
+what is drawn between solves does not depend on when a drone's telemetry arrived.
+``PLANAR_LEGACY_ESTIMATORS=1`` selects the two photometric estimators instead, which are
+what the rest of this docstring describes.
+
+The two photometric estimators are complementary rather than alternative, because they
+move different parameters:
 
 ``_correction["plane"]`` -- **plane sweep**, one global scalar: an additive offset on the
 published plane distance, chosen by scanning candidate offsets and keeping the one that
@@ -91,6 +100,7 @@ What protects against that is the clamp plus the fact that the correction is a r
 on top of a pose that is already roughly right.
 """
 
+import os
 import time
 
 import numpy as np
@@ -99,7 +109,29 @@ import torch.nn.functional as F
 
 from BaseStitcher import BaseStitcher
 import planar_geometry as pg
+import planar_pose_filter
+import planar_track
 from run_clock import stamp
+
+try:
+    import cv2
+except ImportError:                                  # pragma: no cover
+    cv2 = None
+from wire_panorama import WireReadyPanorama
+
+try:
+    import planar_align
+except Exception as _align_exc:                      # pragma: no cover
+    planar_align = None
+    print(f"[PLANAR] learned alignment unavailable ({_align_exc}); "
+          f"using the photometric estimators")
+
+# PLANAR_LEGACY_ESTIMATORS=1 restores the photometric plane sweep and the phase-correlation
+# refiner behind the same two inspector switches, for comparison. By default those
+# switches drive planar_align: "pose refine" solves a rotation and a position correction
+# per drone from learned matches, and "plane sweep" solves the plane (orientation as well
+# as distance) in the same bundle adjustment.
+LEGACY_ESTIMATORS = os.environ.get("PLANAR_LEGACY_ESTIMATORS", "0") not in ("", "0")
 
 # Failing-gate bits. Pre-shift values, matching StitcherThreading's REASON_* -- see
 # write_panorama_memory for how they are packed.
@@ -119,8 +151,16 @@ REASON_PLANE_INVALID = 32
 # NEAREST gives each pixel to exactly one view -- the one seeing that point closest to
 # the plane normal, i.e. the most face-on -- so nothing is ever averaged and residual
 # error can only appear as a discontinuity along the seam, not as a doubled image.
+#
+# MULTIBAND keeps NEAREST's partition and its guarantee -- fine detail always comes from
+# exactly one view, so nothing can ghost -- but cross-fades the *low* frequencies across
+# the seam, after matching each view's exposure to its neighbours'. What is left of a
+# seam under NEAREST once the geometry is right is mostly photometric: every aircraft
+# runs its own auto-exposure and white balance, and a hard partition draws that
+# difference as an edge. See _multiband.
 BLEND_FEATHER = 0
 BLEND_NEAREST = 1
+BLEND_MULTIBAND = 2
 
 # How the canvas gets its scale and centre. Mirrors PlanarCanvasMode in
 # PyUniSharingFast.cs.
@@ -132,14 +172,25 @@ BLEND_NEAREST = 1
 # formation fills a fraction of the canvas, a wide one overflows it.
 #
 # AUTOFIT derives both from where the views actually land on the plane (_fit_canvas), so
-# the mosaic frames itself. The scale is quantised and damped rather than continuous:
-# a canvas that rescaled every frame would breathe, and the estimators would be measuring
-# on a target that never sits still.
+# the mosaic frames itself and is never drawn past the canvas. It is what Unity selects by
+# default. The scale is a ratchet with a dead band rather than a quantiser: out as soon as
+# the mosaic needs the room, back in only after it has clearly not needed it for a while,
+# so a canvas does not breathe with every frame's footprint.
 #
 # Both are modified by the operator's zoom and pan, which are a pure viewing transform on
 # top of whichever rest framing the mode produced -- see planar_pano.
 CANVAS_MODE_FIXED = 0
 CANVAS_MODE_AUTOFIT = 1
+
+# How a view's pixels are read at the place an output pixel falls in it. Bicubic by
+# default, because it is what makes a full-resolution mosaic worth drawing: resampled back
+# into a drone's own frame, a mosaic drawn at twice the feeds' pixel density reproduces
+# the feed to 59 dB with 99% of its contrast in every frequency band, where bilinear
+# leaves 45 dB and 80% at the finest detail the feed holds (measured on the recorded
+# clips; 32-35 dB and 30-40% for the canvas-then-resize path this replaced). With one
+# sample per output pixel the kernel's sixteen taps cost about a millisecond a frame.
+# PLANAR_SAMPLING=bilinear restores the old kernel, and a config may carry "sampling".
+SAMPLING = os.environ.get("PLANAR_SAMPLING", "bicubic").lower()
 
 # Diagnostic overlay: which view a patch came from. Mirrors PlanarDebugView in
 # PyUniSharingFast.cs. TINT keeps the imagery legible under a colour wash (so you can
@@ -214,6 +265,43 @@ class PlanarStitcher(BaseStitcher):
     # but a sustained miss means we are mosaicking onto a plane that isn't there.
     PLANE_INVALID_GRACE_S = 2.0
 
+    # Resampling of held telemetry (planar_pose_filter), created on the first frame.
+    # PLANAR_POSE_FILTER=0 switches it off; it is a no-op on poses that change every
+    # frame, which is every simulated one.
+    _pose_filter = None
+    POSE_FILTER = os.environ.get("PLANAR_POSE_FILTER", "1") not in ("", "0")
+
+    # Image-based propagation of an alignment between solves (planar_track), created with
+    # the aligner. PLANAR_VISUAL_TRACK=0 goes back to placing every frame by its published
+    # pose plus the correction.
+    _tracker = None
+    VISUAL_TRACK = os.environ.get("PLANAR_VISUAL_TRACK", "1") not in ("", "0")
+    # An anchor older than this is no longer carried forward: the aligner has stopped
+    # answering, and a product of fifty inter-frame motions is not an alignment.
+    MAX_ANCHOR_AGE_S = 2.5
+    # A new anchor further than this (source pixels) from the one on screen replaces it
+    # outright instead of being low-passed into it.
+    ANCHOR_SNAP_PX = 10.0
+
+    # Learned alignment (planar_align). Class-level defaults so an instance built without
+    # __init__ -- the self-test's bare stitcher -- still has them.
+    _aligner = None
+    _align_stats = {}
+    _align_warned = False
+    # Floor on the aligner's period. One pass is 0.1-0.5 s of GPU shared with the render
+    # loop, and the corrections it estimates drift over tens of seconds.
+    ALIGN_MIN_PERIOD_S = 0.2
+    # Winner-take-all score multiplier for a view the aligner found no support for.
+    WEAK_VIEW_PRIORITY = 0.2
+    # A new alignment is eased in over this long rather than switched to. Each update
+    # moves the views against each other by a pixel or so (a different set of matches,
+    # a facade that is not quite a plane), and applied as a step that reads as the seams
+    # ticking at the update rate.
+    ALIGN_BLEND_S = 0.3
+    # The clock the blend runs on. An instance attribute in the stream bench, which plays
+    # clips on simulated time.
+    _clock = staticmethod(time.monotonic)
+
     def __init__(self, device="cpu"):
         # device="cpu" mirrors StabStitcher: it keeps BaseStitcher's SuperPoint off the
         # GPU. Subclassing BaseStitcher is required rather than stylistic --
@@ -232,17 +320,17 @@ class PlanarStitcher(BaseStitcher):
         # Rebound as a whole new dict by compute_warps, never mutated in place: the
         # render thread reads it without a lock, so it must see one consistent
         # generation rather than a half-updated one.
-        self._correction = {"dpose": None, "plane": None}
+        #   "plane_fix" : the aligner's plane, replacing or riding on the published one --
+        #             ("world", n, d) or ("delta", rotvec, offset); see _apply_plane_fix
+        #   "rotvec" / "blend" : the aligner's rotations as vectors, and the generation
+        #             this one is eased in from; see _live_correction
+        self._correction = {"dpose": None, "plane": None, "plane_fix": None}
 
-        # Cached canvas pixel grid, keyed on canvas size: the only thing that changes
-        # between frames is the homography, so this is built once.
-        #
-        # The estimators get their OWN cache rather than sharing this one. Their canvas
-        # is a different size, so a single cache would miss on every call and rebuild the
-        # grid twice per frame -- and it would be doing that from two threads onto one
-        # pair of attributes, which is a race as well as a waste.
-        self._grid_key = None
-        self._grid = None
+        # Cached pixel grid of the estimators' canvas, keyed on its size: the only thing
+        # that changes between passes is the homography, so this is built once. It is
+        # the warp thread's alone -- the render path keeps its own lattice of the output
+        # raster (_lattice), a different size written from a different thread, and one
+        # cache for both would miss on every call and race while doing it.
         self._est_grid_key = None
         self._est_grid = None
         self._hann_key = None
@@ -301,10 +389,8 @@ class PlanarStitcher(BaseStitcher):
         # exactly the reason _pose_shift is: the plane frame's e1 comes from the reference
         # camera's right axis, so it rotates when that drone yaws or is re-elected, and a
         # low-pass over (a, b) would then be averaging two different bases together.
-        self._fit_mpp = None            # settled metres-per-pixel, or None until first fit
-        self._fit_step = 0              # incumbent quantiser step, relative to the anchor
+        self._fit_mpp = None            # fitted metres-per-pixel, or None until first fit
         self._fit_centre_world = None   # low-passed canvas centre, world metres
-        self._fit_changed_at = 0.0
         self._fit_extent = None         # (width, height) of the fitted footprint, metres
 
         self._plane_invalid_since = None
@@ -327,7 +413,7 @@ class PlanarStitcher(BaseStitcher):
 
     # ------------------------------------------------------------------ public API
 
-    def planar_pano(self, views, intrinsics, plane, config):
+    def planar_pano(self, views, intrinsics, plane, config, out_size=None):
         """
         Build the mosaic from pose alone.
 
@@ -335,13 +421,26 @@ class PlanarStitcher(BaseStitcher):
         ``intrinsics`` (fx, fy, cx, cy) for the block resolution
         ``plane``      dict from read_dynamic_state (Unity-world normal + offset)
         ``config``     planar_* metadata fields
+        ``out_size``   ``(height, width)`` to draw the mosaic at, or ``None``
 
-        Returns ``(panorama BGR uint8 | None, quality_ok, quality_reason)`` -- the same
+        ``config["canvas"]`` frames the mosaic; ``out_size`` is how many pixels it is
+        drawn with (see the note above ``_render``).  With ``out_size`` the panorama is a
+        :class:`WireReadyPanorama` -- RGB, bottom-up rows, in a buffer that is reused a
+        few frames later -- which ``first_thread`` writes to Unity as it is.  Without it
+        the panorama is a BGR, top-down array of the canvas size, which is what every
+        tool and test asks for.
+
+        Returns ``(panorama uint8 | None, quality_ok, quality_reason)`` -- the same
         contract as ``StabStitcher.stab_pano``.
         """
+        frame_started = time.perf_counter()
         canvas_w, canvas_h = config["canvas"]
         if canvas_w <= 0 or canvas_h <= 0:
             return None, False, REASON_CANVAS
+        if out_size is not None and (int(out_size[0]) <= 0 or int(out_size[1]) <= 0):
+            out_size = None
+        out_w, out_h = (int(out_size[1]), int(out_size[0])) if out_size is not None \
+            else (canvas_w, canvas_h)
 
         # Sustained plane invalidity is a real failure; a transient miss is not.
         if not plane.get("plane_valid", False):
@@ -351,6 +450,20 @@ class PlanarStitcher(BaseStitcher):
                 return None, False, REASON_PLANE_INVALID
         else:
             self._plane_invalid_since = None
+
+        # Before anything reads a pose: real telemetry is held between 5 Hz samples, and
+        # the warp, the snapshot the aligner works from and the canvas frame must all see
+        # the same resampled stream.
+        if self.POSE_FILTER:
+            if self._pose_filter is None:
+                self._pose_filter = planar_pose_filter.PoseFilter()
+            views = self._pose_filter.apply(views)
+
+        # Each view's own image motion since its last frame, while the aligner is in use:
+        # that is what carries an alignment from one solve to the next (planar_track).
+        if self._tracker is not None and config.get("pose_refine", False):
+            self._tracker.step(views, self._predicted_plane_motion(views, intrinsics,
+                                                                   plane, config))
 
         K = pg.intrinsics_matrix(*intrinsics)
         frame, cams = self._build_geometry(views, K, plane, config, record=True)
@@ -377,10 +490,11 @@ class PlanarStitcher(BaseStitcher):
         mode = int(config.get("canvas_mode", CANVAS_MODE_FIXED))
         # Computed in both modes: it is what bounds the pan, and panning is as useful on a
         # fixed canvas as on a fitted one. Cheap -- one 3x3 solve and four corners a view.
-        bbox = self._footprint_bbox(cams, config)
+        boxes = {}
+        bbox = self._footprint_bbox(cams, config, boxes)
         centre_ab = (0.0, 0.0)
         if mode == CANVAS_MODE_AUTOFIT:
-            fitted = self._fit_canvas(frame, cams, config, bbox)
+            fitted = self._fit_canvas(frame, cams, config, bbox, boxes)
             if fitted is not None:
                 mpp, centre_ab = fitted
             elif self._fit_mpp:
@@ -397,22 +511,33 @@ class PlanarStitcher(BaseStitcher):
         # Projective sanity: a homography cannot fold the way a TPS mesh can, so mesh
         # distortion is meaningless. Anisotropic stretch is the pathology that occurs.
         aniso_max = config.get("aniso_max", 0.0) or float("inf")
+        H_all = np.stack([np.asarray(cam["G"], dtype=np.float64) for cam in cams]) \
+            @ np.asarray(M, dtype=np.float64)
         kept = []
-        for cam in cams:
-            H = pg.homography_canvas_to_image(cam["G"], M)
-            aniso = pg.homography_anisotropy(H, canvas_w, canvas_h)
+        for cam, H, aniso in zip(cams, H_all,
+                                 pg.homography_anisotropy_batch(H_all, canvas_w, canvas_h)):
             if not np.isfinite(aniso) or aniso > aniso_max:
                 # Not a hard failure: drop this view and mosaic the rest. A single
                 # grazing drone should not cost the whole panorama.
                 continue
             cam["H"] = H
-            cam["aniso"] = aniso
+            cam["aniso"] = float(aniso)
             kept.append(cam)
 
         if len(kept) < 2:
             return None, False, REASON_DISTORTION
 
-        pano, coverage, overlap_psnr = self._render(kept, canvas_w, canvas_h, config, M)
+        # How many pixels to draw it with. The caller's size is a ceiling when it says so
+        # (the live stitcher does): the mosaic is drawn with what its feeds need under it.
+        best_gsd = float(min(c["range"] for c in kept) / K[1, 1])
+        if out_size is not None and config.get("auto_output", False):
+            out_size = self._output_size(canvas_w, canvas_h, float(mpp_view), best_gsd,
+                                         out_size)
+            out_w, out_h = int(out_size[1]), int(out_size[0])
+
+        seam = self._seam_for_render(kept, frame, M, config)
+        pano, coverage, overlap_psnr = self._render(kept, canvas_w, canvas_h, config, M,
+                                                    out_size, seam)
         if pano is None:
             return None, False, REASON_CANVAS
 
@@ -433,7 +558,11 @@ class PlanarStitcher(BaseStitcher):
         # not equivalent: the canvas centre never appears there, so a caller would have
         # to re-derive the framing and could silently measure a different canvas than the
         # one on screen. Read by tools/planar_clip_bench.py and by the plane-support pass.
+        # In CANVAS pixels, as M and every cam["H"] are, whatever size it was drawn at.
         self._last_geometry = (frame, kept, M, canvas_w, canvas_h, float(mpp_view))
+
+        ms = 1e3 * (time.perf_counter() - frame_started)
+        self._frame_ms = ms if self._frame_ms is None else 0.9 * self._frame_ms + 0.1 * ms
 
         self._last_stats = {
             "views": len(kept),
@@ -448,15 +577,18 @@ class PlanarStitcher(BaseStitcher):
             "mpp_fit": float(mpp),
             "mpp_view": float(mpp_view),
             "canvas_extent": (canvas_w * float(mpp_view), canvas_h * float(mpp_view)),
+            # What the mosaic was drawn at, and the plane distance one of ITS pixels
+            # spans -- the coarser axis, should the output not share the canvas' aspect.
+            "out_size": (out_w, out_h),
+            "mpp_out": float(mpp_view) * max(canvas_w / float(out_w), canvas_h / float(out_h)),
             "zoom": float(config.get("zoom", 1.0) or 1.0),
-            # The scale at which the sharpest view's source pixels land on the plane. Zoom
-            # past it and the canvas is resolving detail the cameras never captured, so it
-            # is the honest end of "inspect closer" -- and it moves with the standoff, so
-            # it has to be measured rather than assumed.
-            "best_gsd": float(min(c["range"] for c in kept) / K[1, 1]),
-            "blend": ("nearest"
-                      if config.get("blend_mode", BLEND_NEAREST) == BLEND_NEAREST
-                      else "feather"),
+            # The scale at which the sharpest view's source pixels land on the plane. An
+            # output coarser than this is throwing the feeds' detail away; one much finer
+            # is interpolating detail the cameras never captured. It moves with the
+            # standoff, so it has to be measured rather than assumed.
+            "best_gsd": best_gsd,
+            "blend": {BLEND_NEAREST: "nearest", BLEND_MULTIBAND: "multiband"}.get(
+                int(config.get("blend_mode", BLEND_NEAREST)), "feather"),
             "debug_view": int(config.get("debug_view", DEBUG_OFF)),
             "drone_ids": [c["view"]["drone_id"] for c in kept],
         }
@@ -514,21 +646,42 @@ class PlanarStitcher(BaseStitcher):
             return
 
         views, K, plane = snapshot
+        # Seams first: they need no estimator and run whether or not one is on.
+        try:
+            self._solve_seams(views, K, plane, config)
+        except Exception as exc:                     # never let the warp thread die
+            self._seam = None
+            self._seam_stats = {"error": str(exc)}
         do_sweep = bool(config.get("plane_sweep", False))
         do_refine = bool(config.get("pose_refine", False))
         if not (do_sweep or do_refine):
             # Let a correction estimated before the flag was cleared decay out rather
             # than stay frozen in the geometry: switching an estimator off in the
             # inspector should visibly return to the raw published pose.
-            if self._plane_offset != 0.0 or self._pose_shift:
+            if (self._plane_offset != 0.0 or self._pose_shift
+                    or self._correction.get("dpose") is not None
+                    or self._correction.get("plane_fix") is not None):
                 self._plane_offset = 0.0
                 self._pose_shift = {}
                 self._sweep_stats = {}
                 self._refine_stats = {}
+                self._align_stats = {}
                 self._sweep_mode = "acquire"
                 self._sweep_lost = 0
-                self._correction = {"dpose": None, "plane": None}
+                if self._aligner is not None:
+                    self._aligner.reset()
+                self._correction = {"dpose": None, "plane": None, "plane_fix": None}
             time.sleep(0.1)
+            return
+
+        if self._learned_alignment():
+            started = time.monotonic()
+            try:
+                self._align(views, K, plane, config, do_sweep, do_refine)
+            except Exception as exc:                 # never let the warp thread die
+                self._align_stats = {"held": f"aligner error: {exc}"}
+            self._maybe_log_estimators()
+            time.sleep(max(0.02, self.ALIGN_MIN_PERIOD_S - (time.monotonic() - started)))
             return
 
         try:
@@ -555,6 +708,7 @@ class PlanarStitcher(BaseStitcher):
             self._correction = {
                 "plane": self._plane_offset if do_sweep else None,
                 "dpose": self._pose_to_dpose() if do_refine else None,
+                "plane_fix": None,
             }
 
         # Logged from HERE, not from _maybe_log: that line is printed at the end of
@@ -566,6 +720,384 @@ class PlanarStitcher(BaseStitcher):
         # floor this thread would spin on the same snapshot at hundreds of Hz and steal
         # the GPU from the render loop it shares a device and a GIL with.
         time.sleep(0.05)
+
+    # ------------------------------------------------------------------ learned alignment
+
+    def _learned_alignment(self):
+        """Whether the two estimator switches drive ``planar_align`` (the default)."""
+        if LEGACY_ESTIMATORS or planar_align is None:
+            return False
+        if self._aligner is None:
+            self._aligner = planar_align.PlanarAligner(self.render_device
+                                                       if self.render_device.type == "cuda"
+                                                       else None)
+        if self._aligner.available():
+            if self._aligner.models.error and not self._align_warned:
+                self._align_warned = True
+                print(f"[PLANAR] {self._aligner.models.error}")
+            if self._tracker is None and self.VISUAL_TRACK and planar_track.available():
+                self._tracker = planar_track.ViewTracker()
+            self._aligner.warm_up()                      # once; a no-op afterwards
+            return True
+        if not self._align_warned:
+            self._align_warned = True
+            print(f"[PLANAR] learned alignment off ({self._aligner.models.error}); "
+                  f"using the photometric estimators")
+        return False
+
+    def _align(self, views, K, plane, config, do_sweep, do_refine):
+        """
+        One ``planar_align`` pass, and the correction it leaves for the render path.
+
+        The aligner is given the *published* poses and plane and keeps its own state, so
+        nothing here depends on what ``_correction`` currently holds -- which is what
+        lets the render thread go on reading it while this runs.
+        """
+        aligner = self._aligner
+        posed = [v for v in views if pose_is_usable(v)]
+        posed, _ = self._drop_stale(posed)
+        n_pub, d_pub = self._published_plane(posed, plane, config)
+        if n_pub is None or len(posed) < 2:
+            self._align_stats = {"skipped": "no usable plane or fewer than 2 posed views"}
+            return
+
+        frame_views = []
+        for v in posed:
+            R, C = pg.unity_pose_to_cv(v["pos"], v["quat"])
+            frame_views.append({"drone_id": v["drone_id"], "image": v["image"],
+                                "R": R, "C": C})
+
+        # Switching one of the two off must release what it estimated, the same as the
+        # photometric pair: they stay independently switchable.
+        if not do_refine:
+            aligner.pose = {}
+        if not do_sweep:
+            aligner.plane = None
+            aligner.plane_delta = None
+
+        formation = int(plane.get("plane_mode", -1)) == PLANE_MODE_FORMATION_RELATIVE
+        sweep_range = float(config.get("sweep_range", 0.0) or 0.0)
+        rate = float(config.get("refine_rate", 0.25) or 0.25)
+        # With image-based propagation the aligner's own state is left unsmoothed: each
+        # solve is an accurate answer for its own frames, and what has to be smooth is
+        # the mapping on screen, which is low-passed where the anchors are made, below.
+        # Smoothing the *bias* instead makes it lag whenever the offset between a
+        # drone's picture and its telemetry changes, which is whenever it accelerates.
+        visual = self._tracker is not None and do_refine
+        if visual and aligner.mode == "track":
+            self._seed_from_screen(aligner, posed, frame_views, K)
+        solved = aligner.update(frame_views, K, n_pub, d_pub,
+                                solve_pose=do_refine, solve_plane=do_sweep,
+                                plane_is_prior_only=formation,
+                                max_shift_m=float(config.get("refine_max_shift", 0.0) or 0.0),
+                                rate=1.0 if visual else rate,
+                                plane_sigma_m=sweep_range if formation else None)
+
+        plane_fix = None
+        if do_sweep and aligner.plane is not None:
+            # A formation-relative plane is a guess the aligner replaces outright, and a
+            # facade does not move, so the estimate is held in WORLD coordinates: it stays
+            # put while the formation advances on it, where a correction to the typed
+            # standoff would lag by however fast the drones are closing. A raycast plane
+            # is a live measurement, so there the estimate rides on it as a delta.
+            if formation:
+                plane_fix = ("world", aligner.plane[0], aligner.plane[1])
+            elif aligner.plane_delta is not None:
+                plane_fix = ("delta", aligner.plane_delta[0], aligner.plane_delta[1])
+        # One rebind, as everywhere else: the render thread sees a whole generation. It
+        # carries where the blend starts from -- whatever is on screen at this instant,
+        # which may itself be part-way through the previous blend.
+        shown = self._live_correction()
+        current = self._correction
+        anchors, anchor_frame = current.get("anchors"), current.get("anchor_frame")
+        if visual and solved:
+            anchors, anchor_frame = self._make_anchors(
+                posed, frame_views, K, aligner, n_pub, d_pub, plane_fix,
+                current, rate=rate)
+        elif not visual:
+            anchors = anchor_frame = None
+        self._correction = {
+            "dpose": aligner.dpose() if do_refine else None,
+            "rotvec": aligner.rotvecs() if do_refine else None,
+            "plane": None, "plane_fix": plane_fix,
+            "weak": frozenset(aligner.stats.get("unsupported") or ()) if do_refine else None,
+            "anchors": anchors, "anchor_frame": anchor_frame,
+            "blend": (self._clock(), self.ALIGN_BLEND_S,
+                      {k: shown.get(k) for k in ("dpose", "rotvec", "plane_fix",
+                                                 "anchors", "anchor_frame")}),
+        }
+        self._align_stats = dict(aligner.stats)
+        self._sweep_stats = {}
+        self._refine_stats = {}
+
+    # What the poses say the plane did in each view since its last frame, for the tracker.
+    _pose_maps = None                # drone_id -> (capture time, G, plane key)
+
+    def _predicted_plane_motion(self, views, intrinsics, plane, config):
+        """
+        ``{drone_id: 3x3}`` taking a plane point's pixel in a view's previous frame to
+        its pixel in this one, according to the (corrected) poses.
+
+        Only its direction and rough size are relied on -- ``planar_track`` uses it to
+        tell the plane's motion from that of everything nearer or further -- so the
+        timing faults that make poses unfit to *place* a frame do not matter here.
+        """
+        posed = [v for v in views if pose_is_usable(v)]
+        if not posed:
+            return None
+        n, d = self._published_plane(posed, plane, config)
+        if n is None:
+            return None
+        corr = self._live_correction()
+        fix = corr.get("plane_fix")
+        if fix is not None:
+            n, d = self._apply_plane_fix(fix, n, d, posed)
+        e1, e2 = planar_align.plane_basis(n)
+        frame = pg.PlaneFrame(n=n, d=float(d), O=float(d) * n, e1=e1, e2=e2)
+        K = pg.intrinsics_matrix(*intrinsics)
+        key = (tuple(np.round(n, 6)), round(float(d), 4))
+        previous = self._pose_maps or {}
+        now, out = {}, {}
+        for v in posed:
+            did, t = v["drone_id"], float(v.get("capture_time", 0.0) or 0.0)
+            R, C = pg.unity_pose_to_cv(v["pos"], v["quat"])
+            R, C = self._apply_correction(v, R, C, corr)
+            G = pg.build_G(K, R, C, frame)
+            before = previous.get(did)
+            if before is not None and before[0] == t:
+                now[did] = before                          # the same frame again
+                continue
+            now[did] = (t, G, key)
+            if before is not None and before[2] == key and 0.0 < t - before[0] < 0.5:
+                try:
+                    out[did] = G @ np.linalg.inv(before[1])
+                except np.linalg.LinAlgError:
+                    pass
+        self._pose_maps = now
+        return out
+
+    # ---- anchors: an alignment pinned to the frames it was solved on ---------------------
+
+    @staticmethod
+    def _plane_change(src, dst):
+        """3x3 taking plane coordinates in frame ``src`` to those in frame ``dst``."""
+        rel = src.O - dst.O
+        return np.array([[src.e1 @ dst.e1, src.e2 @ dst.e1, rel @ dst.e1],
+                         [src.e1 @ dst.e2, src.e2 @ dst.e2, rel @ dst.e2],
+                         [0.0, 0.0, 1.0]])
+
+    def _make_anchors(self, posed, frame_views, K, aligner, n_pub, d_pub, plane_fix,
+                      current, rate):
+        """
+        ``({drone_id: (capture time, G)}, PlaneFrame)`` for the frames just solved on.
+
+        ``G`` maps the anchor frame's plane coordinates to pixels of *that* frame of
+        that drone, with the solve's corrections in it -- the one place the answer is
+        exact.  ``planar_track`` carries it to later frames.
+
+        Each new anchor is low-passed against the one on screen, brought forward to the
+        same frame: the solutions differ from pass to pass by a pixel or so (which
+        matches were found, a surface that is not quite a plane) and the mosaic should
+        not tick with them.  That is the smoothing ``refine_rate`` asks for, applied to
+        the mapping rather than to a pose bias.  A view whose new mapping is far from
+        its old one is not noise and is taken as it comes (see ``ANCHOR_SNAP_PX``).
+        """
+        dpose = aligner.dpose() or {}
+        if aligner.plane is not None:
+            n_a, d_a = np.asarray(aligner.plane[0], dtype=np.float64), float(aligner.plane[1])
+        else:
+            n_a, d_a = np.asarray(n_pub, dtype=np.float64), float(d_pub)
+
+        corrected = []
+        for fv in frame_views:
+            R, C = fv["R"], fv["C"]
+            delta = dpose.get(fv["drone_id"])
+            if delta is not None:
+                R, C = delta[0] @ R, C + delta[1]
+            corrected.append((R, C))
+        centroid = np.mean([C for _R, C in corrected], axis=0)
+        origin = centroid - (float(n_a @ centroid) - d_a) * n_a
+        e1, e2 = planar_align.plane_basis(n_a)
+        frame = pg.PlaneFrame(n=n_a, d=d_a, O=origin, e1=e1, e2=e2)
+
+        prev, prev_frame = current.get("anchors"), current.get("anchor_frame")
+        mix = float(np.clip(2.0 * rate, 0.3, 1.0))
+        to_prev = (self._plane_change(frame, prev_frame)
+                   if prev and prev_frame is not None else None)
+        h_img, w_img = posed[0]["image"].shape[:2]
+        probe = np.array([[0.5 * w_img, 0.2 * w_img, 0.8 * w_img, 0.2 * w_img, 0.8 * w_img],
+                          [0.5 * h_img, 0.2 * h_img, 0.2 * h_img, 0.8 * h_img, 0.8 * h_img],
+                          [1.0, 1.0, 1.0, 1.0, 1.0]])
+        unsupported = set(aligner.stats.get("unsupported") or ())
+        carry = (self._plane_change(frame, prev_frame)
+                 if prev and prev_frame is not None else None)
+        anchors = {}
+        for v, (R, C) in zip(posed, corrected):
+            did, t_a = v["drone_id"], float(v.get("capture_time", 0.0) or 0.0)
+            if did in unsupported and carry is not None and did in prev:
+                # Nothing was measured for this view in this pass. The mapping it already
+                # has is still the images' own; a fresh one would be its published pose
+                # with a correction nobody checked, which is how a view jumps a metre the
+                # moment it loses its matches. Kept as it is, on the new frame's axes,
+                # until it is measured again or grows too old to trust.
+                t_p, G_p = prev[did]
+                if t_a - t_p <= self.MAX_ANCHOR_AGE_S \
+                        and self._tracker.between(did, t_p, t_a) is not None:
+                    anchors[did] = (t_p, G_p @ carry)
+                    continue
+            G = pg.build_G(K, R, C, frame)
+            if to_prev is not None and did in prev:
+                t_p, G_p = prev[did]
+                A = self._tracker.between(did, t_p, t_a)
+                if A is not None:
+                    G_old = A @ G_p @ to_prev
+                    # How far apart the two mappings put this view, in its own pixels.
+                    # A small difference is the pass-to-pass noise the low-pass exists
+                    # for. A large one is a view being put right -- its first lock, or
+                    # a re-lock after it lost its matches -- and easing that in would
+                    # leave it visibly wrong for a second; only that view snaps.
+                    try:
+                        q = G @ np.linalg.solve(G_old, probe)
+                        moved = float(np.max(np.linalg.norm(q[:2] / q[2] - probe[:2], axis=0)))
+                    except np.linalg.LinAlgError:
+                        moved = np.inf
+                    if moved <= self.ANCHOR_SNAP_PX:
+                        G = (1.0 - mix) * G_old + mix * G
+            anchors[did] = (t_a, G)
+        return anchors, frame
+
+    def _seed_from_screen(self, aligner, posed, frame_views, K):
+        """
+        Start the next solve from the alignment on screen, not from the last pose bias.
+
+        The aligner rectifies each view with its published pose plus the correction it
+        holds, and only accepts matches within a gate of that.  The correction is a bias
+        on the telemetry, and the telemetry's offset from the picture is not constant: a
+        drone whose video lags moves a metre and more against its own pose when the
+        formation starts or stops.  Its matches then fall outside the gate, it loses its
+        support, and nothing brings it back.  What *is* continuous is the mapping the
+        images have carried forward, so each view's correction is replaced by the one
+        that reproduces that mapping on the snapshot's pose -- the gate is then centred
+        on what the pilot is looking at.
+        """
+        visual, frame = self._visual_mappings(posed, self._correction)
+        if not visual:
+            return
+        K_inv = np.linalg.inv(K)
+        for fv in frame_views:
+            G = visual.get(fv["drone_id"])
+            if G is None:
+                continue
+            R_vis, C_vis = self._pose_from_G(G, K_inv, frame)
+            aligner.pose[fv["drone_id"]] = (
+                planar_align.matrix_to_rotvec(R_vis @ np.asarray(fv["R"]).T),
+                C_vis - np.asarray(fv["C"]))
+
+    def _visual_mappings(self, posed, corr):
+        """
+        ``({drone_id: G}, PlaneFrame)``: each view's mapping for the frame in hand,
+        carried from its anchor by its own image motion.  Views whose chain cannot be
+        vouched for are simply absent and fall back to their pose.
+        """
+        anchors, frame = corr.get("anchors"), corr.get("anchor_frame")
+        if not anchors or frame is None or self._tracker is None:
+            return None, None
+        prev, prev_frame = corr.get("anchors_prev"), corr.get("anchor_frame_prev")
+        b = float(corr.get("anchor_blend", 1.0))
+        to_prev = (self._plane_change(frame, prev_frame)
+                   if prev and prev_frame is not None and b < 1.0 else None)
+        out = {}
+        for v in posed:
+            did, t = v["drone_id"], float(v.get("capture_time", 0.0) or 0.0)
+            G = self._propagate(did, anchors.get(did), t)
+            if G is None:
+                continue
+            if to_prev is not None:
+                G_old = self._propagate(did, prev.get(did), t)
+                if G_old is not None:
+                    G = (1.0 - b) * (G_old @ to_prev) + b * G
+            out[did] = G
+        return (out, frame) if out else (None, None)
+
+    def _propagate(self, drone_id, anchor, t_now):
+        if anchor is None:
+            return None
+        t_a, G_a = anchor
+        if t_now - t_a > self.MAX_ANCHOR_AGE_S or t_now < t_a:
+            return None
+        A = self._tracker.between(drone_id, t_a, t_now)
+        return None if A is None else A @ G_a
+
+    @staticmethod
+    def _pose_from_G(G, K_inv, frame):
+        """
+        The camera ``(R, C)`` a plane-to-image mapping implies.
+
+        ``K^-1 G = R [e1 | e2 | O - C]`` for a true pose; a propagated mapping is only
+        close to that form, so the first two columns are replaced by the nearest
+        orthonormal pair.  For the consumers that need rays to go with a view's pixels.
+        """
+        M = K_inv @ G
+        U, sv, Vt = np.linalg.svd(M[:, :2], full_matrices=False)
+        Q = U @ Vt
+        r3 = np.cross(Q[:, 0], Q[:, 1])
+        R = np.column_stack([Q[:, 0], Q[:, 1], r3]) @ np.stack([frame.e1, frame.e2, frame.n])
+        scale = float(sv.mean()) if sv.mean() > 1e-9 else 1.0
+        return R, frame.O - R.T @ (M[:, 2] / scale)
+
+    def _live_correction(self):
+        """
+        The correction to apply *now*: ``_correction``, eased in from the one before it.
+
+        Read-only on shared state, so either thread may call it.  The warp thread
+        publishes a generation together with the values it replaces; until
+        ``ALIGN_BLEND_S`` has passed, what is applied is a smoothstep between the two.
+        """
+        corr = self._correction
+        blend = corr.get("blend")
+        if blend is None:
+            return corr
+        t0, duration, prev = blend
+        b = (self._clock() - t0) / duration if duration > 0.0 else 1.0
+        if b >= 1.0:
+            return corr
+        b = max(0.0, b)
+        b = b * b * (3.0 - 2.0 * b)
+
+        out = {"plane": corr.get("plane"), "dpose": corr.get("dpose"),
+               "rotvec": corr.get("rotvec"), "plane_fix": corr.get("plane_fix"),
+               "weak": corr.get("weak"),
+               # Anchors are blended where they are used, once each has been carried to
+               # the frame in hand (_visual_mappings); here they only travel together.
+               "anchors": corr.get("anchors"), "anchor_frame": corr.get("anchor_frame"),
+               "anchors_prev": prev.get("anchors"),
+               "anchor_frame_prev": prev.get("anchor_frame"), "anchor_blend": b}
+        new_dp, old_dp = corr.get("dpose"), prev.get("dpose")
+        new_rv, old_rv = corr.get("rotvec") or {}, prev.get("rotvec") or {}
+        if new_dp and old_dp:
+            dp, rv = {}, {}
+            for did, (dR, dC) in new_dp.items():
+                if did in old_dp and did in new_rv and did in old_rv:
+                    om = old_rv[did] + b * (new_rv[did] - old_rv[did])
+                    c0 = old_dp[did][1]
+                    dp[did] = (planar_align.rotvec_to_matrix(om), c0 + b * (dC - c0))
+                    rv[did] = om
+                else:
+                    # A drone the previous generation did not hold has nothing to ease
+                    # from; it takes the new value at once.
+                    dp[did] = (dR, dC)
+                    if did in new_rv:
+                        rv[did] = new_rv[did]
+            out["dpose"], out["rotvec"] = dp, rv
+
+        new_fix, old_fix = corr.get("plane_fix"), prev.get("plane_fix")
+        if new_fix is not None and old_fix is not None and new_fix[0] == old_fix[0]:
+            first = old_fix[1] + b * (new_fix[1] - old_fix[1])
+            if new_fix[0] == "world":
+                first = first / np.linalg.norm(first)
+            out["plane_fix"] = (new_fix[0], first,
+                                old_fix[2] + b * (new_fix[2] - old_fix[2]))
+        return out
 
     def _pose_to_dpose(self):
         """Per-view world corrections -> the ``{drone_id: (dR, dC)}`` shape."""
@@ -1003,10 +1535,42 @@ class PlanarStitcher(BaseStitcher):
 
     # ------------------------------------------------------------------ canvas framing
 
-    # Fraction of spare canvas left around the fitted footprint, so the mosaic does not
-    # sit hard against the canvas edge and a drone drifting outward does not immediately
-    # force a rescale.
-    AUTOFIT_MARGIN = 1.12
+    # ---- auto-fit: the canvas follows the mosaic ---------------------------------------
+    #
+    # The contract, in the order it is enforced:
+    #
+    # 1. The mosaic is never drawn past the canvas.  Whatever else the fit is doing, the
+    #    scale is raised on the spot to hold every fitted view (AUTOFIT_EDGE).  A fixed
+    #    canvas cannot promise that -- Unity's 60 x 40 m default was overflowed on every
+    #    frame of every recorded clip, by 11-38% of its width -- and neither could the
+    #    first version of this fit, which rounded the scale to a third of an octave and
+    #    could round it down past its own margin.
+    # 2. It does not breathe.  The canvas zooms OUT as soon as the mosaic has eaten its
+    #    headroom, and back IN only once the mosaic could be drawn a fifth larger and has
+    #    been that small for a second and a half.  Zooming out is therefore a ratchet:
+    #    pose noise raises the scale to the noise's own ceiling once and then never
+    #    again, and a feed that drops out for a moment (its footprint leaves the box) is
+    #    back long before the canvas has moved.
+    # 3. It moves smoothly.  Both directions are eased, not stepped; the only jump is the
+    #    one rule 1 forces, when a new view appears outside the canvas.
+    #
+    # The centre is a different matter from the scale: a formation in flight carries its
+    # mosaic across the plane continuously, so the centre has to *track* (a dead band
+    # there would turn a steady translation into a canvas that lurches every few
+    # seconds).  It is low-passed just enough to take pose jitter out, and rule 1 covers
+    # whatever lag that leaves.
+
+    # How much larger than the mosaic the canvas is held, and the least it may ever be.
+    AUTOFIT_HEADROOM = 1.05
+    AUTOFIT_EDGE = 1.01
+    # Zoom back in only once the canvas is this much larger than AUTOFIT_HEADROOM asks...
+    AUTOFIT_LOOSE = 1.2
+    # ... and has been for this long, seconds.
+    AUTOFIT_DWELL_S = 1.5
+    # Time constants of the two eases and of the centre's low-pass, seconds.
+    AUTOFIT_OUT_TAU_S = 0.25
+    AUTOFIT_IN_TAU_S = 0.6
+    AUTOFIT_CENTRE_TAU_S = 0.25
 
     # A view whose footprint area exceeds this multiple of the median is left out of the
     # fit. The pathology is a near-grazing view, whose footprint runs away toward the
@@ -1015,23 +1579,16 @@ class PlanarStitcher(BaseStitcher):
     # this function is computing -- so the fit cannot lean on it.
     AUTOFIT_AREA_OUTLIER = 6.0
 
-    # Scale quantisation, in steps per octave. The fitted scale is snapped to one of these
-    # steps about the operator's planarMetresPerPixel, because a continuously-fitted
-    # canvas visibly breathes: every frame's footprint differs slightly, and rescaling on
-    # each is both distracting to look at and a moving target for the estimators.
-    AUTOFIT_STEPS_PER_OCTAVE = 3.0
-    # Extra dead-band either side of the incumbent step, in steps. Without it the scale
-    # dithers between two steps whenever the formation sits near a boundary.
-    AUTOFIT_HYSTERESIS_STEPS = 0.25
-    # Floor on how often the scale may step, seconds. Hysteresis stops dithering about a
-    # boundary; this stops a genuinely growing formation from ratcheting every frame.
-    AUTOFIT_DWELL_S = 1.5
-    # Hard bound on how far the fit may depart from the operator's value, in octaves.
+    # Hard bound on how far the fit may depart from the operator's value, in octaves. A
+    # sanity bound, and the one thing that outranks rule 1: a mosaic that needs more than
+    # eight times planarMetresPerPixel is a plane or a pose gone wrong, not a formation.
     AUTOFIT_MAX_OCTAVES = 3.0
-    # Low-pass rate for the canvas centre. Snapped rather than damped on the first fit --
-    # the same argument as the sweep's ACQUIRE snap, since there is no incumbent to damp
-    # toward and starting at the origin would make every run open with a slow slide.
-    AUTOFIT_CENTRE_RATE = 0.15
+
+    # Fit state beyond _fit_mpp / _fit_centre_world, class-level for the bare stitcher.
+    _fit_at = 0.0                 # clock of the last fit
+    _fit_loose_since = None       # when the canvas first had room to spare
+    _fit_closing = False          # easing back in
+    _fit_seen = None              # drone id -> (clock, footprint box corners in world)
 
     def _view_footprint(self, cam, max_range):
         """
@@ -1063,22 +1620,45 @@ class PlanarStitcher(BaseStitcher):
             return None
         return (p[:2, ok] / p[2, ok]).T
 
-    def _footprint_bbox(self, cams, config):
+    def _footprint_bbox(self, cams, config, boxes=None):
         """
         Axis-aligned bounds of the views' footprints on the plane, ``(lo, hi)`` in plane
         coordinates, or ``None`` when too little of the formation is looking at it.
 
         Views with a wildly outsized footprint are dropped first -- see
-        ``AUTOFIT_AREA_OUTLIER``.
+        ``AUTOFIT_AREA_OUTLIER``.  ``boxes``, when given, is filled with each remaining
+        view's own ``(lo, hi)`` by drone id.
         """
         max_range = float(config.get("max_range", 0.0)) or np.inf
         spans = []
-        for cam in cams:
-            fp = self._view_footprint(cam, max_range)
-            if fp is None or len(fp) < 3:
-                continue
-            lo, hi = fp.min(axis=0), fp.max(axis=0)
-            spans.append((lo, hi, float((hi[0] - lo[0]) * (hi[1] - lo[1]))))
+        try:
+            # Every view's four corners in one solve; the per-view form below is the same
+            # arithmetic and stays as the fallback for a singular G in the batch.
+            h, w = cams[0]["view"]["image"].shape[:2]
+            corners = np.array([[0.0, w - 1.0, w - 1.0, 0.0],
+                                [0.0, 0.0, h - 1.0, h - 1.0],
+                                [1.0, 1.0, 1.0, 1.0]])
+            p = np.linalg.solve(np.stack([np.asarray(c["G"], dtype=np.float64) for c in cams]),
+                                np.broadcast_to(corners, (len(cams), 3, 4)))
+            min_recip = 1.0 / max_range if np.isfinite(max_range) and max_range > 0.0 else 0.0
+            ok = np.isfinite(p).all(axis=1) & (p[:, 2] > max(min_recip, 1e-9))       # [N, 4]
+            with np.errstate(divide="ignore", invalid="ignore"):
+                ab = p[:, :2] / p[:, 2:3]                                             # [N, 2, 4]
+            lo_all = np.where(ok[:, None, :], ab, np.inf).min(axis=2)
+            hi_all = np.where(ok[:, None, :], ab, -np.inf).max(axis=2)
+            for k in np.nonzero(ok.sum(axis=1) >= 3)[0]:
+                lo, hi = lo_all[k], hi_all[k]
+                spans.append((lo, hi, float((hi[0] - lo[0]) * (hi[1] - lo[1])),
+                              cams[k]["view"]["drone_id"]))
+        except np.linalg.LinAlgError:
+            spans = []
+            for cam in cams:
+                fp = self._view_footprint(cam, max_range)
+                if fp is None or len(fp) < 3:
+                    continue
+                lo, hi = fp.min(axis=0), fp.max(axis=0)
+                spans.append((lo, hi, float((hi[0] - lo[0]) * (hi[1] - lo[1])),
+                              cam["view"]["drone_id"]))
 
         if len(spans) < 2:
             return None
@@ -1093,59 +1673,106 @@ class PlanarStitcher(BaseStitcher):
             if len(keep) >= 2:
                 spans = keep
 
+        if boxes is not None:
+            boxes.update({s[3]: (s[0], s[1]) for s in spans})
         lo = np.min(np.stack([s[0] for s in spans]), axis=0)
         hi = np.max(np.stack([s[1] for s in spans]), axis=0)
         return lo, hi
 
-    def _fit_canvas(self, frame, cams, config, bbox):
+    def _fit_canvas(self, frame, cams, config, bbox, boxes=None):
         """
         Settle the auto-fit scale and centre from a footprint bounding box.
 
         Render thread only -- it mutates the ``_fit_*`` incumbents.  Returns
         ``(mpp, centre_ab)``, or ``None`` when there is nothing to fit and the caller
-        should hold whatever it had.
+        should hold whatever it had.  The rules are set out above ``AUTOFIT_HEADROOM``.
         """
         if bbox is None:
             return None
         canvas_w, canvas_h = config["canvas"]
         anchor = float(config.get("metres_per_pixel", 0.0))
-        if anchor <= 0.0 or canvas_w <= 0 or canvas_h <= 0:
+        # Half the canvas in pixels, less the one the pixel-centre convention costs.
+        half = np.array([0.5 * canvas_w - 1.0, 0.5 * canvas_h - 1.0])
+        if anchor <= 0.0 or (half <= 1.0).any():
+            return None
+        lo, hi = (np.asarray(v, dtype=np.float64) for v in bbox)
+        if not (np.isfinite(lo).all() and np.isfinite(hi).all()):
             return None
 
-        lo, hi = bbox
-        extent = np.maximum(hi - lo, 1e-6)
-        raw = max(extent[0] / canvas_w, extent[1] / canvas_h) * self.AUTOFIT_MARGIN
-        if not np.isfinite(raw) or raw <= 0.0:
-            return None
+        now = float(self._clock())
+        # A view that has stopped arriving is still fitted for the dwell, where it was
+        # last seen. Feeds drop frames: without this the box loses a side, the centre
+        # slides toward what is left, and the view comes back to a canvas that has moved
+        # off it. Kept in world coordinates, as the centre is, since the plane frame
+        # turns with the reference camera.
+        seen = self._fit_seen
+        if seen is None:
+            seen = self._fit_seen = {}
+        present = boxes or {}
+        for did, (when, corners) in list(seen.items()):
+            if did in present:
+                continue
+            if now - when > self.AUTOFIT_DWELL_S or now < when:
+                del seen[did]
+                continue
+            rel = corners - frame.O
+            ab = np.stack([rel @ frame.e1, rel @ frame.e2], axis=1)
+            lo, hi = np.minimum(lo, ab.min(axis=0)), np.maximum(hi, ab.max(axis=0))
+        for did, (b_lo, b_hi) in present.items():
+            seen[did] = (now, np.stack([frame.O + a * frame.e1 + b * frame.e2
+                                        for a, b in ((b_lo[0], b_lo[1]), (b_hi[0], b_lo[1]),
+                                                     (b_hi[0], b_hi[1]), (b_lo[0], b_hi[1]))]))
 
-        # Quantise in log space: one step is a fixed *ratio*, which is what "a scale step"
-        # means perceptually, and it makes the hysteresis band symmetric about the step.
-        limit = self.AUTOFIT_MAX_OCTAVES * self.AUTOFIT_STEPS_PER_OCTAVE
-        q = float(np.clip(np.log2(raw / anchor) * self.AUTOFIT_STEPS_PER_OCTAVE,
-                          -limit, limit))
-        now = time.monotonic()
-        if self._fit_mpp is None:
-            self._fit_step = int(round(q))
-            self._fit_changed_at = now
-        elif (abs(q - self._fit_step) > 0.5 + self.AUTOFIT_HYSTERESIS_STEPS
-                and now - self._fit_changed_at >= self.AUTOFIT_DWELL_S):
-            self._fit_step = int(round(q))
-            self._fit_changed_at = now
-        mpp = anchor * (2.0 ** (self._fit_step / self.AUTOFIT_STEPS_PER_OCTAVE))
+        first = self._fit_mpp is None or self._fit_centre_world is None
+        dt = 0.0 if first else float(np.clip(now - self._fit_at, 0.0, 0.5))
+        self._fit_at = now
 
         # Centre, low-passed in world coordinates (see __init__ for why not in (a, b)).
-        centre_ab = 0.5 * (lo + hi)
-        measured = frame.O + centre_ab[0] * frame.e1 + centre_ab[1] * frame.e2
-        if self._fit_centre_world is None:
+        middle = 0.5 * (lo + hi)
+        measured = frame.O + middle[0] * frame.e1 + middle[1] * frame.e2
+        if first:
             self._fit_centre_world = measured
         else:
             self._fit_centre_world = (self._fit_centre_world
-                                      + self.AUTOFIT_CENTRE_RATE
+                                      + (1.0 - np.exp(-dt / self.AUTOFIT_CENTRE_TAU_S))
                                       * (measured - self._fit_centre_world))
+        centre = np.array(self._centre_in_frame(frame))
+
+        # The scale at which the canvas, centred where it now is, just holds the mosaic.
+        need = float(np.max(np.maximum(hi - centre, centre - lo) / half))
+        if not np.isfinite(need) or need <= 0.0:
+            return None
+        wanted = need * self.AUTOFIT_HEADROOM
+
+        if first:
+            mpp = wanted
+            self._fit_loose_since, self._fit_closing = None, False
+        else:
+            mpp = float(self._fit_mpp)
+            if mpp < wanted:
+                # The mosaic has eaten the headroom: out, promptly.
+                mpp += (1.0 - np.exp(-dt / self.AUTOFIT_OUT_TAU_S)) * (wanted - mpp)
+                self._fit_loose_since, self._fit_closing = None, False
+            elif mpp > wanted * self.AUTOFIT_LOOSE:
+                if self._fit_loose_since is None:
+                    self._fit_loose_since = now
+                if now - self._fit_loose_since >= self.AUTOFIT_DWELL_S:
+                    self._fit_closing = True
+            else:
+                self._fit_loose_since = None
+            if self._fit_closing:
+                mpp += (1.0 - np.exp(-dt / self.AUTOFIT_IN_TAU_S)) * (wanted - mpp)
+                if mpp <= wanted * 1.01:
+                    self._fit_closing = False
+
+        # Rule 1, then the sanity bound.
+        mpp = max(mpp, need * self.AUTOFIT_EDGE)
+        limit = 2.0 ** self.AUTOFIT_MAX_OCTAVES
+        mpp = float(np.clip(mpp, anchor / limit, anchor * limit))
 
         self._fit_mpp = mpp
-        self._fit_extent = (float(extent[0]), float(extent[1]))
-        return mpp, self._centre_in_frame(frame)
+        self._fit_extent = (float(hi[0] - lo[0]), float(hi[1] - lo[1]))
+        return mpp, (float(centre[0]), float(centre[1]))
 
     def _centre_in_frame(self, frame):
         """The low-passed canvas centre expressed in ``frame``'s plane coordinates."""
@@ -1255,6 +1882,26 @@ class PlanarStitcher(BaseStitcher):
                      else self._centre_in_frame(frame))
         M_s = self._canvas_matrix(mpp_s, cw, ch, centre_ab)
         return frame, cams, M_s, cw, ch, mpp_s
+
+    def _estimator_grid(self, canvas_w, canvas_h):
+        """
+        Homogeneous pixel grid ``[3, H*W]`` of the estimator canvas, cached per size.
+
+        The warp thread's own cache: the render path keeps a lattice of the output
+        raster (``_lattice``), which is another size and another thread's to write.
+        """
+        key = (canvas_w, canvas_h, str(self.render_device))
+        if self._est_grid_key == key:
+            return self._est_grid
+        ys, xs = torch.meshgrid(
+            torch.arange(canvas_h, dtype=torch.float32, device=self.render_device),
+            torch.arange(canvas_w, dtype=torch.float32, device=self.render_device),
+            indexing="ij")
+        grid = torch.stack([xs.reshape(-1), ys.reshape(-1),
+                            torch.ones(canvas_h * canvas_w, dtype=torch.float32,
+                                       device=self.render_device)], dim=0)
+        self._est_grid_key, self._est_grid = key, grid
+        return grid
 
     def _warp_grey(self, cams, M, canvas_w, canvas_h):
         """
@@ -1473,24 +2120,34 @@ class PlanarStitcher(BaseStitcher):
         if not posed:
             return None, []
 
-        if int(plane.get("plane_mode", -1)) == PLANE_MODE_FORMATION_RELATIVE:
-            n, d = self._plane_from_formation(
-                posed, float(config.get("standoff", 0.0)))
-            if n is None:
-                return None, []
-        else:
-            n = pg.unity_dir_to_rh(plane["plane_normal"])
-            if np.linalg.norm(n) < 1e-6:
-                return None, []
-            n = n / np.linalg.norm(n)
-            d = float(plane["plane_d"])
+        n, d = self._published_plane(posed, plane, config)
+        if n is None:
+            return None, []
+
+        # One read of the correction for the whole build, so the plane and every view
+        # come from the same generation and the same instant of any blend in progress.
+        corr = self._live_correction()
+
+        # The aligner's plane, when it has one. Not applied to an explicit candidate
+        # (plane_offset given): that is the photometric sweep evaluating its own scan,
+        # which the aligner never runs alongside.
+        fix = corr.get("plane_fix") if plane_offset is None else None
+        if fix is not None:
+            n, d = self._apply_plane_fix(fix, n, d, posed)
 
         # Additive, not absolute: Unity's raycast keeps tracking the facade as the swarm
         # flies, and the sweep estimates only the slowly-varying residual on top of it.
         # An absolute override would freeze the plane at whatever the sweep last saw.
         if plane_offset is None:
-            plane_offset = self._correction.get("plane") or 0.0
+            plane_offset = corr.get("plane") or 0.0
         d += float(plane_offset)
+
+        # Mappings carried forward from the last solve by the images themselves. They
+        # live on the plane of that solve, so that is the plane this frame is built on.
+        visual, anchor_frame = (self._visual_mappings(posed, corr)
+                                if apply_dpose and corr.get("anchors") else (None, None))
+        if visual:
+            n, d = anchor_frame.n, anchor_frame.d
 
         # Reference view = the drone Unity nominated as the centre of the swarming plane
         # (SelectPlanarCentreCamera).  The canvas origin and axes are built from it, so a
@@ -1513,7 +2170,7 @@ class PlanarStitcher(BaseStitcher):
         # canvas that does not follow it -- a whole-image drift on top of the per-view
         # alignment the refiner was asked for.
         if apply_dpose:
-            R_ref, C_ref = self._apply_correction(ref, R_ref, C_ref)
+            R_ref, C_ref = self._apply_correction(ref, R_ref, C_ref, corr)
 
         # Canvas origin: where the reference camera's principal ray meets the plane.
         # Its forward axis is the third row of the world->camera rotation.
@@ -1528,19 +2185,58 @@ class PlanarStitcher(BaseStitcher):
         # e1 from the reference camera's right axis (row 0), so "right in the panorama"
         # is "right in the view the pilot is nominally looking through". e2 = n x e1 is
         # right-handed by construction.
-        frame = pg.build_plane_frame(n, d, origin, R_ref[0], -R_ref[1])
+        right_ref, up_ref = R_ref[0], -R_ref[1]
+        if visual and ref["drone_id"] in visual:
+            # The same two definitions -- where the reference view's principal point
+            # lands, and which way its image x axis runs there -- read off its carried
+            # mapping instead of its pose, so the canvas follows what that view shows and
+            # not when its telemetry happened to arrive.
+            src_h, src_w = ref["image"].shape[:2]
+            try:
+                q = np.linalg.solve(visual[ref["drone_id"]],
+                                    np.array([[K[0, 2], K[0, 2] + 0.1 * src_w],
+                                              [K[1, 2], K[1, 2]], [1.0, 1.0]]))
+            except np.linalg.LinAlgError:
+                q = None
+            if q is not None and q[2, 0] > 1e-9 and q[2, 1] > 1e-9:
+                ab = q[:2] / q[2]
+                centre = (anchor_frame.O + ab[0, 0] * anchor_frame.e1
+                          + ab[1, 0] * anchor_frame.e2)
+                along = (anchor_frame.O + ab[0, 1] * anchor_frame.e1
+                         + ab[1, 1] * anchor_frame.e2) - centre
+                if np.linalg.norm(along) > 1e-6:
+                    origin, right_ref, up_ref = centre, along, None
+        if int(config.get("canvas_mode", CANVAS_MODE_FIXED)) == CANVAS_MODE_AUTOFIT:
+            # A fitted canvas takes the heading the formation shares, not the reference
+            # view's own: see _formation_right.
+            shared = self._formation_right(posed, K, n, right_ref, visual, anchor_frame,
+                                           corr, apply_dpose)
+            if shared is not None:
+                right_ref, up_ref = shared, None
+        frame = pg.build_plane_frame(n, d, origin, right_ref, up_ref)
+        to_anchor = self._plane_change(frame, anchor_frame) if visual else None
+        K_inv = np.linalg.inv(K) if visual else None
 
         max_range = config.get("max_range", np.inf)
+        weak = (corr.get("weak") or ()) if apply_dpose else ()
         cams = []
         for v in posed:
             R, C = pg.unity_pose_to_cv(v["pos"], v["quat"])
             if apply_dpose:
-                R, C = self._apply_correction(v, R, C)
+                R, C = self._apply_correction(v, R, C, corr)
 
             # Reject views that cannot see the plane at all before doing any work.
             _, rng = pg.ray_plane_intersect(C, R[2], n, d, max_range=max_range)
             if not np.isfinite(rng):
                 continue
+
+            if visual and v["drone_id"] in visual:
+                # Drawn through its carried mapping; the pose that goes with it (for the
+                # partition, and for anything that casts rays) is the one it implies.
+                G = visual[v["drone_id"]] @ to_anchor
+                R, C = self._pose_from_G(G, K_inv, frame)
+            else:
+                G = pg.build_G(K, R, C, frame)
 
             # Camera centre in the plane frame: (a, b) is its footprint on the plane and
             # h its perpendicular standoff. BLEND_NEAREST needs only these three scalars
@@ -1548,7 +2244,7 @@ class PlanarStitcher(BaseStitcher):
             rel = C - frame.O
             cams.append({
                 "view": v,
-                "G": pg.build_G(K, R, C, frame),
+                "G": G,
                 "range": rng,
                 "plane_ab": (float(rel @ frame.e1), float(rel @ frame.e2)),
                 "plane_h": abs(float(rel @ frame.n)),
@@ -1559,9 +2255,109 @@ class PlanarStitcher(BaseStitcher):
                 # _apply_correction had already applied.
                 "R": R,
                 "C": C,
+                # A view the aligner could not anchor to the others is drawn from its
+                # published pose, metres out. It still fills what nothing else sees, but
+                # it should not win a pixel from a view that is known to be in place.
+                "weak": v["drone_id"] in weak,
             })
 
         return frame, cams
+
+    # How tightly the views' headings have to agree for the formation to have one: the
+    # length of their mean direction. A wall or a nadir survey reads ~1; a ring looking
+    # outward, or drones scattered at random headings, reads near 0.
+    FORMATION_HEADING_MIN = 0.8
+
+    def _formation_right(self, posed, K, n, right_ref, visual, anchor_frame, corr,
+                         apply_dpose):
+        """
+        The image x axis the formation shares, on the plane -- or ``None`` when it shares
+        none and the reference view's should stand.
+
+        The canvas' x axis used to be the reference camera's alone.  That is the right
+        rule for a fixed canvas, which is locked to that one view, and a poor one for a
+        fitted canvas: one aircraft's compass is good to several degrees, so the mosaic
+        of five drones that agree was drawn turned by the sixth's disagreement, and a
+        turned mosaic needs a canvas a fifth larger to hold it (the six-drone survey
+        clip: 82 x 55 m of canvas for a mosaic that fits in 72 x 48).  The median of the
+        views' own x axes, measured against the reference's, is where most of them point
+        and ignores the one that does not.
+
+        Each axis is read off the view's carried mapping where it has one, exactly as the
+        reference's is, and off its corrected pose otherwise.
+        """
+        ref = np.asarray(right_ref, dtype=np.float64)
+        ref = ref - (ref @ n) * n
+        if np.linalg.norm(ref) < 1e-6:
+            return None
+        ref = ref / np.linalg.norm(ref)
+        side = np.cross(n, ref)
+
+        angles = []
+        for v in posed:
+            did = v["drone_id"]
+            direction = None
+            if visual and did in visual:
+                src_w = v["image"].shape[1]
+                try:
+                    q = np.linalg.solve(visual[did],
+                                        np.array([[K[0, 2], K[0, 2] + 0.1 * src_w],
+                                                  [K[1, 2], K[1, 2]], [1.0, 1.0]]))
+                except np.linalg.LinAlgError:
+                    q = None
+                if q is not None and q[2, 0] > 1e-9 and q[2, 1] > 1e-9:
+                    ab = q[:2] / q[2]
+                    direction = ((ab[0, 1] - ab[0, 0]) * anchor_frame.e1
+                                 + (ab[1, 1] - ab[1, 0]) * anchor_frame.e2)
+            if direction is None:
+                R, C = pg.unity_pose_to_cv(v["pos"], v["quat"])
+                if apply_dpose:
+                    R, C = self._apply_correction(v, R, C, corr)
+                direction = R[0]
+            x, y = float(direction @ ref), float(direction @ side)
+            if x * x + y * y > 1e-12:
+                angles.append(np.arctan2(y, x))
+        if len(angles) < 3:
+            return None
+        angles = np.asarray(angles)
+        if np.hypot(np.cos(angles).mean(), np.sin(angles).mean()) < self.FORMATION_HEADING_MIN:
+            return None
+        theta = float(np.median(angles))
+        return np.cos(theta) * ref + np.sin(theta) * side
+
+    def _published_plane(self, posed, plane, config):
+        """
+        The plane as published, before any estimate: ``(n, d)`` in right-handed world, or
+        ``(None, 0.0)``.  Formation-relative derives it from the poses; every other mode
+        reads Unity's normal and offset.
+        """
+        if int(plane.get("plane_mode", -1)) == PLANE_MODE_FORMATION_RELATIVE:
+            return self._plane_from_formation(posed, float(config.get("standoff", 0.0)))
+        n = pg.unity_dir_to_rh(plane["plane_normal"])
+        if np.linalg.norm(n) < 1e-6:
+            return None, 0.0
+        return n / np.linalg.norm(n), float(plane["plane_d"])
+
+    def _apply_plane_fix(self, fix, n, d, posed):
+        """
+        Replace or adjust the published plane with the aligner's estimate.
+
+        ``("world", n, d)`` is the estimate itself and simply wins.  ``("delta", w, off)``
+        turns the published normal by the rotation vector ``w`` and moves the plane ``off`` metres along its
+        old normal, about the foot of the formation's centroid -- the same pivot the
+        delta was measured about, recomputed from this frame's poses so the adjustment
+        travels with the published plane instead of pinning it.
+        """
+        if fix[0] == "world":
+            self._plane_source = "aligned"
+            return np.asarray(fix[1], dtype=np.float64), float(fix[2])
+        centres = np.asarray([pg.unity_point_to_rh(v["pos"]) for v in posed],
+                             dtype=np.float64)
+        centroid = centres.mean(axis=0)
+        foot = centroid - (float(n @ centroid) - d) * n
+        n_new = planar_align.rotvec_to_matrix(fix[1]) @ n
+        n_new = n_new / np.linalg.norm(n_new)
+        return n_new, float(n_new @ (foot + float(fix[2]) * n))
 
     # Below this ratio of smallest to middle singular value, the camera positions are
     # treated as spanning a plane. A wall of drones with half a metre of GNSS scatter
@@ -1639,7 +2435,7 @@ class PlanarStitcher(BaseStitcher):
         self._plane_source = source
         return n, d
 
-    def _apply_correction(self, view, R, C):
+    def _apply_correction(self, view, R, C, corr=None):
         """
         Apply the refiner's delta-pose.  Identity until compute_warps estimates one.
 
@@ -1648,7 +2444,7 @@ class PlanarStitcher(BaseStitcher):
         per view per frame.  The slot is kept so a rotation-capable refiner can fill it
         without changing this call site.
         """
-        dpose = self._correction.get("dpose")
+        dpose = (self._correction if corr is None else corr).get("dpose")
         if dpose is None:
             return R, C
         delta = dpose.get(view["drone_id"])
@@ -1660,213 +2456,1088 @@ class PlanarStitcher(BaseStitcher):
         return R, C if dC is None else C + dC
 
     # ------------------------------------------------------------------ render
+    #
+    # Two rasters, deliberately not the same thing:
+    #
+    # - the CANVAS (``config["canvas"]``, Unity's planarCanvasWidth/Height) is the framing.
+    #   With metres-per-pixel it says which patch of plane is shown, and everything that
+    #   is expressed in canvas pixels stays in those units whatever the output size: the
+    #   auto-fit, the pan, the anisotropy gate, the blend width, the overlap PSNR and the
+    #   estimators' reduced canvas.
+    # - the OUTPUT raster is how many pixels that patch is drawn with.  It is the caller's
+    #   (``out_size``, Unity's planarMaxRenderScale x the canvas) and only the last step of
+    #   the render sees it.
+    #
+    # They were one raster once, and the mosaic then went canvas -> cv2.resize -> wire: two
+    # resamplings of the feeds, the second to a buffer of another aspect, on a canvas that
+    # could not be enlarged without every per-view tensor growing with it.  Splitting them
+    # is what lets the output be drawn at the feeds' own resolution while the estimators
+    # go on measuring on the canvas they were tuned on.
+    #
+    # The render is organised so that its full-resolution work does not grow with the
+    # number of views:
+    #
+    # - each view's fields (where the raster's pixels fall in its image, and how good a
+    #   look it has of them) are evaluated over its own footprint's bounding box only, one
+    #   view at a time.  The arithmetic is the same per-pixel arithmetic as ever; what
+    #   changed is the working set, which now stays inside the GPU's cache instead of
+    #   being N canvas-sized tensors (0.02 ms an op against 0.3);
+    # - under the two winner-take-all blends every output pixel shows exactly one view, so
+    #   exactly one bilinear sample is taken per pixel, out of all the frames stacked into
+    #   one texture.  Warping every view across the whole raster and discarding all but
+    #   one was most of the old cost;
+    # - what MULTIBAND adds is low-frequency by construction, so it is computed on a grid
+    #   a blend-width coarse and only looked up at full resolution;
+    # - the overlap PSNR is a diagnostic, measured on the canvas and not on every frame.
+    #
+    # What is left is mostly the interpreter: a small tensor op costs ~10 us to dispatch
+    # however little it computes, and the render thread shares its GIL with the two
+    # others.  Hence the stacked ``(u w, v w, w)`` tensors and the batched row and column
+    # terms below -- they are there to halve the number of ops, not the arithmetic.
 
-    def _make_grid(self, canvas_w, canvas_h):
-        ys, xs = torch.meshgrid(
-            torch.arange(canvas_h, dtype=torch.float32, device=self.render_device),
-            torch.arange(canvas_w, dtype=torch.float32, device=self.render_device),
-            indexing="ij")
-        return torch.stack([xs.reshape(-1), ys.reshape(-1),
-                            torch.ones(canvas_h * canvas_w, dtype=torch.float32,
-                                       device=self.render_device)], dim=0)
+    # Source u8 frames on the device and their pinned staging buffer (see _upload_sources),
+    # the pinned output ring (see _out_buffer), the PSNR throttle and the render timers.
+    # Class-level so a stitcher built without __init__ -- the self-test's -- has them.
+    _src_cache = None
+    _out_ring = None
+    _out_idx = 0
+    _lattice_cache = None
+    _limit_cache = None
+    _psnr_cache = None
+    _render_ms = None
+    _frame_ms = None
 
-    def _canvas_grid(self, canvas_w, canvas_h):
-        """Homogeneous canvas pixel grid ``[3, H*W]``, cached per canvas size."""
-        key = (canvas_w, canvas_h, str(self.render_device))
-        if self._grid_key == key:
-            return self._grid
-        grid = self._make_grid(canvas_w, canvas_h)
-        self._grid_key, self._grid = key, grid
-        return grid
+    # ---- output size ------------------------------------------------------------------
+    #
+    # The mosaic is drawn with OUTPUT_DETAIL output pixels per source pixel of its sharpest
+    # view, and no more than the ceiling the caller gives. That number is a measurement,
+    # not a taste: resampled back into a drone's own frame, a bicubic mosaic keeps 98-99%
+    # of the feed's contrast in every frequency band at 1.6 (54-55 dB against the feed),
+    # 87% of the finest band at 1.2, 66-84% at 1.0, and gains nothing visible past 1.8.
+    # What it works out to in pixels depends on what is being looked at -- three feeds
+    # side by side need ~1800 across, ten of the simulator's ~3600 -- and it falls as the
+    # operator zooms in, since a zoomed canvas shows fewer source pixels. A size fixed in
+    # the inspector is right for one formation at one zoom.
+    #
+    # The size is a multiple of the canvas (the framing does not depend on it, see
+    # _raster_matrix) on a ladder of OUTPUT_STEP, so Unity re-makes its texture a few
+    # times a flight rather than every frame: up at once, since too few pixels is the
+    # defect, and down only after the smaller size has been enough for OUTPUT_DWELL_S.
+    #
+    # The floor is the headset, not the feeds: the curved screen is 90 degrees wide and
+    # the Quest Pro resolves ~22 px/deg, ~2000 px across it, and 1.75 x the default 1200
+    # canvas is 2100. Below that the screen would enlarge the texture with the GPU's
+    # bilinear filter -- which is what happens when the operator zooms in and the feeds
+    # need fewer pixels than the screen shows -- where drawing it here is bicubic from the
+    # source. (The ceiling is Unity's, planarMaxRenderScale: 2.5 by default, 1.5 x that.)
+    OUTPUT_DETAIL = float(os.environ.get("PLANAR_OUTPUT_DETAIL", "1.6"))
+    OUTPUT_STEP = 0.25
+    OUTPUT_MIN_SCALE = 1.75
+    OUTPUT_DWELL_S = 2.0
+    # A step down needs this much to spare, so a scale hovering at a rung does not flap.
+    OUTPUT_DOWN_MARGIN = 1.08
+    _out_scale = None
+    _out_smaller_since = None
 
-    def _estimator_grid(self, canvas_w, canvas_h):
-        """As :meth:`_canvas_grid`, on the warp thread's own cache. See ``__init__``."""
-        key = (canvas_w, canvas_h, str(self.render_device))
-        if self._est_grid_key == key:
-            return self._est_grid
-        grid = self._make_grid(canvas_w, canvas_h)
-        self._est_grid_key, self._est_grid = key, grid
-        return grid
-
-    def _render(self, cams, canvas_w, canvas_h, config, M):
+    def _output_size(self, canvas_w, canvas_h, mpp_view, gsd, ceiling):
         """
-        Warp every view into the canvas and combine.
+        ``(height, width)`` to draw the mosaic at, no larger than ``ceiling``.
 
-        ``M`` is the canvas-pixel -> plane-coordinate matrix, needed by BLEND_NEAREST to
-        put each canvas pixel in the same frame as the camera footprints.
-
-        Returns ``(pano BGR uint8, coverage, worst pairwise overlap PSNR)``.
+        ``mpp_view`` is the plane distance a *canvas* pixel spans (zoom included) and
+        ``gsd`` the distance a source pixel of the sharpest view does.  Render thread.
         """
-        dev = self.render_device
-        grid = self._canvas_grid(canvas_w, canvas_h)          # [3, HW]
-        src_h, src_w = cams[0]["view"]["image"].shape[:2]
-        max_range = float(config.get("max_range", 0.0)) or float("inf")
-        feather_px = max(1.0, float(config.get("feather_px", 1)))
-        blend_mode = int(config.get("blend_mode", BLEND_NEAREST))
-        debug_view = int(config.get("debug_view", DEBUG_OFF))
+        top = min(float(ceiling[1]) / canvas_w, float(ceiling[0]) / canvas_h)
+        floor = min(self.OUTPUT_MIN_SCALE, top)
+        if not (gsd > 0.0 and mpp_view > 0.0 and np.isfinite(gsd) and np.isfinite(mpp_view)):
+            return ceiling
 
-        H_stack = torch.from_numpy(
-            np.stack([c["H"] for c in cams]).astype(np.float32)).to(dev)   # [N,3,3]
+        def rung(need):
+            return float(np.clip(np.ceil(need / self.OUTPUT_STEP - 1e-9) * self.OUTPUT_STEP,
+                                 floor, top))
 
-        # One batched matmul yields the sampling coordinate *and* every rejection test,
-        # because the third component is camera depth in metres (K's last row is [0,0,1]).
-        uvw = torch.matmul(H_stack, grid)                                  # [N,3,HW]
-        w = uvw[:, 2]
-        valid_depth = (w > 1e-6) & (w < max_range)
-        w_safe = torch.where(valid_depth, w, torch.ones_like(w))
-        u = uvw[:, 0] / w_safe
-        v = uvw[:, 1] / w_safe
+        need = self.OUTPUT_DETAIL * mpp_view / gsd          # output pixels per canvas pixel
+        want = rung(need)
+        now = float(self._clock())
+        scale = self._out_scale
+        if scale is None or want > scale or scale > top:
+            scale, self._out_smaller_since = want, None
+        else:
+            lower = rung(need * self.OUTPUT_DOWN_MARGIN)
+            if lower < scale:
+                if self._out_smaller_since is None:
+                    self._out_smaller_since = now
+                if now - self._out_smaller_since >= self.OUTPUT_DWELL_S:
+                    scale, self._out_smaller_since = lower, None
+            else:
+                self._out_smaller_since = None
+        self._out_scale = scale
+        if scale >= top:
+            return int(ceiling[0]), int(ceiling[1])
+        return max(2, int(round(canvas_h * scale))), max(2, int(round(canvas_w * scale)))
 
-        in_bounds = (u >= 0) & (u <= src_w - 1) & (v >= 0) & (v <= src_h - 1)
-        valid = valid_depth & in_bounds                                    # [N,HW]
-
-        # Distance-to-border falloff. A homography's alpha mask has a closed form, so
-        # this needs no convolution at all -- unlike a TPS mesh's, which is why
-        # StabStitcher blurs and erodes instead. Measured in SOURCE pixels, so the seam
-        # width in canvas pixels scales with each view's local magnification.
-        # Under BLEND_FEATHER this *is* the blend weight; under BLEND_NEAREST it only
-        # biases the winner away from image edges.
-        du = torch.minimum(u, (src_w - 1) - u)
-        dv = torch.minimum(v, (src_h - 1) - v)
-        feather = (torch.minimum(du, dv) / feather_px).clamp(0.0, 1.0)
-        weight = torch.where(valid, feather, torch.zeros_like(feather))    # [N,HW]
-
-        if blend_mode == BLEND_NEAREST:
-            weight = self._nearest_weights(cams, weight, grid, M)
-
-        # Upload uint8 and convert on the GPU: at N=8 and 800x450 that is 8.6 MB over
-        # PCIe instead of 34 MB, and moves the cast off the CPU.
-        imgs = torch.from_numpy(
-            np.stack([c["view"]["image"] for c in cams])).to(dev)          # [N,H,W,3] u8
-        imgs = imgs.permute(0, 3, 1, 2).float()                            # [N,3,H,W]
-
-        # grid_sample wants normalised coords with the same align_corners convention
-        # StabStitcher's TPS flow uses -- match it exactly or everything shifts half a pixel.
-        flow = torch.stack([2.0 * u / (src_w - 1) - 1.0,
-                            2.0 * v / (src_h - 1) - 1.0], dim=-1)
-        flow = flow.view(len(cams), canvas_h, canvas_w, 2)
-
-        # fp16 halves the sampling cost on the GPU, but grid_sampler_2d has no CPU half
-        # kernel — so the dtype follows the device rather than being assumed.
-        sample_dtype = torch.float16 if dev.type == "cuda" else torch.float32
-        warped = F.grid_sample(imgs.to(sample_dtype), flow.to(sample_dtype),
-                               mode="bilinear", padding_mode="zeros",
-                               align_corners=True).float()
-
-        # Always measured: this is the number that quantifies pose error, and it costs
-        # only a few ops given the already-warped stack. Whether it gates is the
-        # caller's decision.
-        #
-        # Measured over geometric *coverage*, not over the blend weights: BLEND_NEAREST
-        # makes the weights one-hot, so a weight-based overlap test would find no
-        # overlapping pixels at all and silently retire the one diagnostic that
-        # quantifies pose error. Two views still see the same ground there whether or
-        # not both are drawn.
-        #
-        # Taken before the debug overlay, which would otherwise be measured instead of
-        # the imagery -- and it stays measured while the overlay is on, so the number in
-        # the log still refers to the mosaic you would get with the overlay off.
-        cover = valid.view(len(cams), 1, canvas_h, canvas_w).float()
-        overlap_psnr = self._overlap_psnr(warped, cover)
-
-        # In place, so the overlay costs no extra [N,3,Hc,Wc] allocation.
-        if debug_view != DEBUG_OFF:
-            self._apply_debug_colours(cams, warped, debug_view)
-
-        wgt = weight.view(len(cams), 1, canvas_h, canvas_w)
-        wsum = wgt.sum(dim=0)                                              # [1,Hc,Wc]
-        covered = wsum > 1e-6
-        # Normalising by the per-pixel weight sum is what generalises this to any N;
-        # a reference-based or pairwise scheme does not.
-        pano = (warped * wgt).sum(dim=0) / wsum.clamp_min(1e-6)
-        pano = torch.where(covered, pano, torch.zeros_like(pano))
-
-        coverage = float(covered.float().mean().item())
-        out = pano.clamp(0, 255).byte().permute(1, 2, 0).contiguous().cpu().numpy()
-
-        return out, coverage, overlap_psnr
+    # Sampling coordinate of a pixel no view covers: far outside any image, so the
+    # sampler's zero padding returns black without a mask.
+    _NOWHERE = -1.0e4
+    # Label of such a pixel. The block section holds 24 views, so 255 is never a view.
+    _NO_VIEW = 255
 
     @staticmethod
-    def _apply_debug_colours(cams, warped, debug_view):
+    def _raster_matrix(canvas_w, canvas_h, out_w, out_h, bottom_up):
         """
-        Colour each view's contribution in place, so a patch's origin is readable off
-        the panorama itself.
+        3x3 taking an output pixel ``(X, Y, 1)`` to the canvas pixel it shows.
 
-        Applied to the warped stack rather than to the mosaic, which means it works the
-        same in both blend modes and tells you something different in each: under
-        NEAREST the regions come out flat and hard-edged (that *is* the partition),
-        while under FEATHER the overlaps come out as blends of two colours, which is a
-        direct picture of how much of the canvas is being averaged.
+        Pixel areas are what line up, as in ``cv2.resize`` -- output pixel ``X`` covers
+        canvas ``[X, X + 1) * canvas_w / out_w`` -- so the mosaic is framed exactly as
+        the canvas resized to the output would be, at any output size and aspect.  With
+        the output equal to the canvas this is the identity.
+
+        ``bottom_up`` reverses the rows, which is the wire's order (Unity's textures start
+        at the bottom-left): the flip costs nothing here, where it is a sign in a matrix.
         """
-        colours = torch.tensor(
-            [debug_colour(c["view"]["drone_id"])[1] for c in cams],
-            dtype=warped.dtype, device=warped.device).view(len(cams), 3, 1, 1)
+        sx, sy = canvas_w / float(out_w), canvas_h / float(out_h)
+        if bottom_up:
+            return np.array([[sx, 0.0, 0.5 * sx - 0.5],
+                             [0.0, -sy, (out_h - 0.5) * sy - 0.5],
+                             [0.0, 0.0, 1.0]], dtype=np.float64)
+        return np.array([[sx, 0.0, 0.5 * sx - 0.5],
+                         [0.0, sy, 0.5 * sy - 0.5],
+                         [0.0, 0.0, 1.0]], dtype=np.float64)
 
-        if debug_view == DEBUG_FLAT:
-            warped.copy_(colours.expand_as(warped))
-        else:
-            warped.lerp_(colours.expand_as(warped), DEBUG_TINT_STRENGTH)
-
-    def _nearest_weights(self, cams, border, grid, M):
+    def _lattice(self, out_w, out_h):
         """
-        Winner-take-all weights: each covered canvas pixel goes to a single view.
+        The output raster's pixel coordinates as a row ``[1, W]`` and a column ``[H, 1]``,
+        measured from the raster's centre.
 
-        The winner is the view seeing that plane point closest to the plane normal --
-        the most face-on, least foreshortened look at it. Because every canvas pixel
-        lies *on* the plane, that obliquity has a closed form in three per-view scalars:
-        with the camera at in-plane footprint ``(a_v, b_v)`` and perpendicular standoff
-        ``h_v``, the incidence cosine at plane point ``(a, b)`` is
+        Kept as two vectors rather than a grid: every field of every view is a sum of a
+        function of the column and a function of the row, so the full-size tensor only
+        appears when the two are added.  Centred because float32 then spends its bits on
+        the half-width rather than the width; the matrices are shifted to match, in
+        float64, before they are handed to the device.
+        """
+        key = (out_w, out_h, str(self.render_device))
+        cached = self._lattice_cache
+        if cached is not None and cached[0] == key:
+            return cached[1], cached[2]
+        dev = self.render_device
+        x = (torch.arange(out_w, dtype=torch.float32, device=dev) - 0.5 * out_w).view(1, out_w)
+        y = (torch.arange(out_h, dtype=torch.float32, device=dev) - 0.5 * out_h).view(out_h, 1)
+        self._lattice_cache = (key, x, y)
+        return x, y
+
+    def _frame_limit(self, src_w, src_h, dev):
+        """``(src_w - 1, src_h - 1)`` as a ``[2, 1, 1]`` tensor, cached."""
+        key = (src_w, src_h, str(dev))
+        cached = self._limit_cache
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        limit = torch.tensor([src_w - 1.0, src_h - 1.0], dtype=torch.float32,
+                             device=dev).view(2, 1, 1)
+        self._limit_cache = (key, limit)
+        return limit
+
+    @staticmethod
+    def _view_rois(H_out, src_w, src_h, out_w, out_h, pad=2):
+        """
+        ``(y0, y1, x0, x1)`` per view: the output pixels it can possibly cover.
+
+        The image is a rectangle and a homography takes it to a convex quadrilateral, so
+        the bounding box of its four projected corners contains every pixel the view
+        reaches -- provided all four corners actually land on the plane in front of the
+        camera.  ``H_out^-1 (u, v, 1)`` is ``(X, Y, 1) / depth``, so that is one sign
+        test on its third component; a view that fails it (the horizon is in frame)
+        simply gets the whole raster, which is what every view used to get.
+        """
+        n = len(H_out)
+        whole = (0, out_h, 0, out_w)
+        corners = np.array([[0.0, src_w - 1.0, src_w - 1.0, 0.0],
+                            [0.0, 0.0, src_h - 1.0, src_h - 1.0],
+                            [1.0, 1.0, 1.0, 1.0]])
+        try:
+            p = np.linalg.solve(H_out, np.broadcast_to(corners, (n, 3, 4)))
+        except np.linalg.LinAlgError:
+            return [whole] * n
+        with np.errstate(divide="ignore", invalid="ignore"):
+            xy = p[:, :2] / p[:, 2:3]
+        good = (np.isfinite(p).all(axis=(1, 2)) & (p[:, 2] > 1e-12).all(axis=1)
+                & np.isfinite(xy).all(axis=(1, 2)))
+        xy = np.where(good[:, None, None], xy, 0.0)
+        lo = np.floor(xy.min(axis=2)) - pad
+        hi = np.ceil(xy.max(axis=2)) + pad + 1
+        x0, x1 = np.clip(lo[:, 0], 0, out_w).astype(int), np.clip(hi[:, 0], 0, out_w).astype(int)
+        y0, y1 = np.clip(lo[:, 1], 0, out_h).astype(int), np.clip(hi[:, 1], 0, out_h).astype(int)
+        return [(int(y0[i]), int(y1[i]), int(x0[i]), int(x1[i])) if good[i] else whole
+                for i in range(n)]
+
+    @staticmethod
+    def _lattice_terms(H, x, y):
+        """
+        ``(rows [N,3,1,W], cols [N,3,H,1])`` whose sum is, for every view, the homogeneous
+        source pixel ``(u w, v w, w)`` of every point of the lattice ``x`` (a row of
+        abscissae) by ``y`` (a column of ordinates).  ``H`` is ``[N,3,3]``, lattice ->
+        source.  The two terms are a few thousand numbers; a view's full-size field is
+        one add of a slice of each.
+        """
+        return (H[:, :, 0, None, None] * x + H[:, :, 2, None, None],
+                H[:, :, 1, None, None] * y)
+
+    @staticmethod
+    def _view_fields(uvd, limit, max_range):
+        """
+        Where a lattice's points fall in a view.  Returns ``(uv, f, ok)``.
+
+        ``uvd`` ``[..., 3, H, W]`` is the sum of :meth:`_lattice_terms` and is consumed.
+        ``uv`` ``[..., 2, H, W]`` are source pixel coordinates, ``f`` the distance in
+        source pixels to the nearest image border (negative outside the frame) and ``ok``
+        whether the point is in front of the camera and within ``max_range`` -- the
+        third component of the homography is camera depth in metres, so both tests are
+        on that one number.  Where ``ok`` is false ``uv`` is finite but meaningless.
+        """
+        depth = uvd[..., 2, :, :]
+        ok = depth > 1e-6
+        if np.isfinite(max_range):
+            ok &= depth < max_range
+        uv = uvd[..., :2, :, :].mul_(torch.where(ok, depth, 1.0).reciprocal_().unsqueeze(-3))
+        f = torch.minimum(uv, limit - uv).amin(dim=-3)
+        return uv, f, ok
+
+    def _plane_geometry(self, cams, dev):
+        """
+        ``[N, 4]``: each camera's footprint ``(a, b)`` on the plane, its standoff ``h``,
+        and ``h`` times its priority -- the four scalars a view's score is made of.
+        """
+        return torch.tensor(
+            [[c["plane_ab"][0], c["plane_ab"][1], c["plane_h"],
+              c["plane_h"] * (self.WEAK_VIEW_PRIORITY if c.get("weak") else 1.0)]
+             for c in cams], dtype=torch.float32, device=dev)
+
+    @staticmethod
+    def _plane_terms(M, x, y, geo):
+        """
+        ``(rows [N,1,W], cols [N,H,1])`` whose sum is the squared distance from each
+        view's camera to each lattice point, the latter being on the plane.  ``M`` takes
+        the lattice to plane coordinates and is axis-aligned (``canvas_to_plane_matrix``),
+        which is what splits the distance into a row and a column.
+        """
+        if abs(M[0, 1]) > 1e-12 or abs(M[1, 0]) > 1e-12:
+            raise ValueError("the canvas matrix is expected to be axis-aligned")
+        rows = (x * float(M[0, 0]) + float(M[0, 2]) - geo[:, 0, None, None]).square()
+        cols = (y * float(M[1, 1]) + float(M[1, 2]) - geo[:, 1, None, None]).square()
+        return rows, cols + geo[:, 2, None, None].square()
+
+    @staticmethod
+    def _score(f, ok, feather_px, cos):
+        """
+        Winner-take-all score: how face-on a view sees a point, faded toward its border.
+
+        Each covered pixel goes to the view seeing that plane point closest to the plane
+        normal -- the least foreshortened look at it.  Because every pixel lies *on* the
+        plane, that obliquity has a closed form in three per-view scalars: with the
+        camera at in-plane footprint ``(a_v, b_v)`` and perpendicular standoff ``h_v``,
+        the incidence cosine at plane point ``(a, b)`` is
 
             cos = h_v / sqrt((a - a_v)^2 + (b - b_v)^2 + h_v^2)
 
         (the numerator is constant per view precisely because ``n . X == d`` everywhere
-        on the canvas). Maximising it is a Voronoi partition of the plane by camera
+        on the canvas).  Maximising it is a Voronoi partition of the plane by camera
         footprint, so each drone renders the patch of facade it is parked in front of.
+        ``cos`` arrives already multiplied by the view's priority.
 
         The border falloff multiplies the score rather than gating it, which keeps seams
         off the source-image edges: a view running out of frame fades below a
         neighbour's score before it runs out of pixels, so the winner changes over solid
         image on both sides instead of at a hard image boundary.
         """
-        M_t = torch.as_tensor(np.asarray(M, dtype=np.float32), device=grid.device)
-        ab = torch.matmul(M_t, grid)                       # [3,HW]; M's last row is [0,0,1]
+        s = (f * (1.0 / feather_px)).clamp_(max=1.0).mul_(cos)
+        return torch.where(ok & (f > 0), s, 0.0)
 
-        cam_a = torch.tensor([c["plane_ab"][0] for c in cams],
-                             dtype=torch.float32, device=grid.device).unsqueeze(1)
-        cam_b = torch.tensor([c["plane_ab"][1] for c in cams],
-                             dtype=torch.float32, device=grid.device).unsqueeze(1)
-        cam_h = torch.tensor([c["plane_h"] for c in cams],
-                             dtype=torch.float32, device=grid.device).unsqueeze(1)
+    def _upload_sources(self, cams):
+        """
+        The views' frames as one ``[N, H, W, 3]`` uint8 tensor on the render device.
 
-        # In-place after the first subtraction: these are [N, H*W] float32 temporaries,
-        # 30 MB apiece at a 1200x800 canvas and 8 views, and the render loop shares its
-        # GPU with the warp thread.
-        da = ab[0].unsqueeze(0) - cam_a
-        db = ab[1].unsqueeze(0) - cam_b
-        d2 = da.mul_(da).add_(db.mul_(db)).add_(cam_h * cam_h)
-        score = d2.sqrt_().clamp_min_(1e-6).reciprocal_().mul_(cam_h).mul_(border)
+        uint8 across PCIe and converted on the GPU: a quarter of the bytes of a float
+        upload.  Each frame goes through a pinned staging buffer (a DMA instead of a
+        pageable copy), and only when it has changed -- ``read_block_memory`` re-serves
+        the array it already handed out for a block the producer has not rewritten, and
+        on the real fleet the feeds arrive slower than the render is woken.  A frame is
+        recognised by being the same array; the few sampled pixels summed beside it
+        catch one rewritten in place.
+        """
+        images = [c["view"]["image"] for c in cams]
+        n = len(images)
+        h, w = images[0].shape[:2]
+        dev = self.render_device
+        if dev.type != "cuda":
+            return torch.from_numpy(np.stack(images)).to(dev)
 
-        best_score, best = score.max(dim=0)
-        weight = torch.zeros_like(score)
-        weight.scatter_(0, best.unsqueeze(0),
-                        (best_score > 0).to(score.dtype).unsqueeze(0))
-        return weight
+        cache = self._src_cache
+        if cache is None or cache["shape"] != (n, h, w) or cache["dev"].device != dev:
+            host = torch.empty((n, h, w, 3), dtype=torch.uint8).pin_memory()
+            cache = {"shape": (n, h, w), "host": host, "np": host.numpy(),
+                     "dev": torch.empty((n, h, w, 3), dtype=torch.uint8, device=dev),
+                     "keys": [None] * n}
+            self._src_cache = cache
+
+        synced = False
+        for k, image in enumerate(images):
+            mark = int(image[::61, ::67].sum())
+            key = cache["keys"][k]
+            if key is not None and key[0] is image and key[1] == mark:
+                continue
+            if not synced:
+                # A copy out of the staging buffer may still be in flight if the last
+                # render ended early; it must land before the buffer is written again.
+                torch.cuda.current_stream().synchronize()
+                synced = True
+            np.copyto(cache["np"][k], image)
+            cache["dev"][k].copy_(cache["host"][k], non_blocking=True)
+            cache["keys"][k] = (image, mark)
+        return cache["dev"]
+
+    def _out_buffer(self, shape):
+        """
+        Next output buffer of the given shape from a small ring, pinned on CUDA.
+
+        A ring because the buffer is handed to ``first_thread`` by reference and written
+        to shared memory a few milliseconds later, while this thread may already be
+        rendering the next frame; three is two more than that needs.
+        """
+        ring = self._out_ring
+        if not ring or tuple(ring[0].shape) != tuple(shape):
+            ring = []
+            for _ in range(3):
+                t = torch.empty(shape, dtype=torch.uint8)
+                if self.render_device.type == "cuda":
+                    t = t.pin_memory()
+                ring.append(t)
+            self._out_ring, self._out_idx = ring, 0
+        buf = ring[self._out_idx]
+        self._out_idx = (self._out_idx + 1) % len(ring)
+        return buf
+
+    def _render(self, cams, canvas_w, canvas_h, config, M, out_size=None, seam=None):
+        """
+        Draw the mosaic.
+
+        ``M`` is the canvas-pixel -> plane-coordinate matrix and each ``cam["H"]`` the
+        canvas-pixel -> source-pixel homography, both in *canvas* pixels.  ``out_size``
+        is ``(height, width)`` of the output raster; with it the result is a
+        :class:`WireReadyPanorama` (RGB, bottom-up rows), without it a BGR top-down
+        array of the canvas size.
+
+        ``seam`` is ``(soft [N,1,h,w], G)`` from :meth:`_seam_for_render`, or ``None``.
+
+        Returns ``(panorama uint8 [H, W, 3], coverage, worst pairwise overlap PSNR)``.
+        """
+        started = time.perf_counter()
+        dev = self.render_device
+        wire = out_size is not None
+        out_h, out_w = (int(out_size[0]), int(out_size[1])) if wire else (canvas_h, canvas_w)
+        src_h, src_w = cams[0]["view"]["image"].shape[:2]
+        max_range = float(config.get("max_range", 0.0)) or float("inf")
+        feather_px = max(1.0, float(config.get("feather_px", 1)))
+        blend_mode = int(config.get("blend_mode", BLEND_NEAREST))
+        debug_view = int(config.get("debug_view", DEBUG_OFF))
+        sampling = config.get("sampling", SAMPLING)
+        if sampling not in ("bilinear", "bicubic"):
+            sampling = "bicubic"
+
+        # Output pixel -> canvas pixel, and through it to each view and to the plane.
+        # Composed in float64; only the finished coefficients go to the device.
+        H_canvas = np.stack([np.asarray(c["H"], dtype=np.float64) for c in cams])
+        S = self._raster_matrix(canvas_w, canvas_h, out_w, out_h, bottom_up=wire)
+        centre = np.array([[1.0, 0.0, 0.5 * out_w], [0.0, 1.0, 0.5 * out_h], [0.0, 0.0, 1.0]])
+        H_out = H_canvas @ S
+        rois = self._view_rois(H_out, src_w, src_h, out_w, out_h)
+        S_c = S @ centre
+        M_c = np.asarray(M, dtype=np.float64) @ S_c
+        x, y = self._lattice(out_w, out_h)
+        limit = self._frame_limit(src_w, src_h, dev)
+        # The frame's few small tensors go to the device BEFORE its images do. A copy from
+        # pageable memory waits for whatever is queued ahead of it, and behind six frames
+        # of pixels each of these is 0.4 ms of the render thread standing still.
+        H_c = torch.as_tensor(H_out @ centre, dtype=torch.float32, device=dev)
+        H_t = torch.as_tensor(H_canvas, dtype=torch.float32, device=dev)
+        geo = self._plane_geometry(cams, dev)
+
+        src = self._upload_sources(cams).permute(0, 3, 1, 2).float()       # [N,3,Hs,Ws] BGR
+
+        # Always measured: this is the number that quantifies pose error. Taken from the
+        # frames as they arrived -- before the debug overlay, which would otherwise be
+        # measured instead of the imagery, and before the exposure gains.
+        overlap_psnr = self._measure_overlap(cams, src, H_t, canvas_w, canvas_h,
+                                             config, max_range)
+
+        if wire:
+            src = src.flip(1)                                             # RGB on the wire
+        if debug_view != DEBUG_OFF:
+            # A colour is the same colour wherever it is resampled to, so the overlay is
+            # applied to the frames and every blend mode shows it its own way: NEAREST
+            # flat and hard-edged (that *is* the partition), FEATHER as blends of two
+            # colours over the overlaps -- a direct picture of how much is being averaged.
+            colours = self._debug_colours(cams, src, rgb=wire)
+            src = colours.expand_as(src).contiguous() if debug_view == DEBUG_FLAT \
+                else torch.lerp(src, colours.expand_as(src), DEBUG_TINT_STRENGTH)
+
+        if blend_mode == BLEND_FEATHER:
+            pano, covered = self._compose_feather(H_c, x, y, rois, src, limit, max_range,
+                                                  feather_px, sampling)
+        else:
+            low = None
+            if blend_mode == BLEND_MULTIBAND:
+                step = int(max(2, round(feather_px / 3.0)))
+                # Not under the overlay: it replaces or tints the imagery, and gains
+                # fitted to a colour wash would be fitted to the palette.
+                corr, gains = self._low_bands(cams, src, H_canvas, H_t, geo, M, canvas_w,
+                                              canvas_h, step, limit, max_range, feather_px,
+                                              exposure=debug_view == DEBUG_OFF, seam=seam)
+                if gains is not None:
+                    src = src * gains
+                low = (corr, step, S_c)
+            pano, covered = self._compose_partition(cams, H_c, geo, M_c, x, y, rois, src,
+                                                    limit, max_range, feather_px, sampling,
+                                                    low, seam, S_c)
+
+        # No mask needed: a pixel nothing covers was sampled from nowhere and is already
+        # black. Rounded, not truncated -- a flat patch interpolates to 199.99998 as
+        # often as to 200.00002, and truncation turns that into a grey level of noise and
+        # half a level of darkening. Bilinear NEAREST and FEATHER are convex combinations
+        # of pixels and cannot leave [0, 255]; a bicubic kernel overshoots at an edge, and
+        # MULTIBAND adds gains and a correction of either sign.
+        coverage_t = covered.float().mean()
+        pano = pano.add_(0.5)
+        if blend_mode == BLEND_MULTIBAND or sampling == "bicubic":
+            pano = pano.clamp_(0.0, 255.0)
+        out_u8 = pano.to(torch.uint8).permute(1, 2, 0).contiguous()
+
+        if wire:
+            buf = self._out_buffer(out_u8.shape)
+            buf.copy_(out_u8, non_blocking=True)
+            coverage = float(coverage_t.item())
+            if dev.type == "cuda":
+                torch.cuda.current_stream().synchronize()
+            out = buf.numpy().view(WireReadyPanorama)
+        else:
+            out = out_u8.cpu().numpy()
+            coverage = float(coverage_t.item())
+
+        ms = 1e3 * (time.perf_counter() - started)
+        self._render_ms = ms if self._render_ms is None else 0.9 * self._render_ms + 0.1 * ms
+        return out, coverage, overlap_psnr
+
+    def _compose_partition(self, cams, H_c, geo, M_c, x, y, rois, src, limit, max_range,
+                           feather_px, sampling, low=None, seam=None, S_c=None):
+        """
+        NEAREST and MULTIBAND: one view per pixel.  Returns ``(pano [3,H,W], covered)``.
+
+        The winner and where it samples are kept as running bests while the views are
+        visited one at a time over their own bounding boxes; the image is then read in a
+        single ``grid_sample`` out of all the frames stacked into one tall texture.
+        ``low`` is ``(correction, step, S_c)`` from :meth:`_low_bands`, or ``None``;
+        ``seam`` as in :meth:`_render`, with ``S_c`` the output lattice -> canvas map.
+        """
+        dev = src.device
+        n, _, src_h, src_w = src.shape
+        out_h, out_w = y.shape[0], x.shape[1]
+        rows, cols = self._lattice_terms(H_c, x, y)
+        prow, pcol = self._plane_terms(M_c, x, y, geo)
+        gain = [c["plane_h"] * (self.WEAK_VIEW_PRIORITY if c.get("weak") else 1.0)
+                for c in cams]
+
+        best = torch.zeros((out_h, out_w), dtype=torch.float32, device=dev)
+        best_uv = torch.zeros((2, out_h, out_w), dtype=torch.float32, device=dev)
+        best_uv[0].fill_(self._NOWHERE)
+        label = torch.full((out_h, out_w), self._NO_VIEW, dtype=torch.uint8, device=dev)
+        if seam is not None:
+            soft, G = seam
+            G = G @ S_c                                  # output lattice -> seam grid
+        for i in range(n):
+            y0, y1, x0, x1 = rois[i]
+            if y1 <= y0 or x1 <= x0 or cams[i]["plane_h"] <= 1e-9:
+                continue
+            uv, f, ok = self._view_fields(rows[i, :, :, x0:x1] + cols[i, :, y0:y1],
+                                          limit, max_range)
+            score = self._score(f, ok, feather_px,
+                                torch.rsqrt(prow[i, :, x0:x1] + pcol[i, y0:y1]).mul_(gain[i]))
+            if seam is not None:
+                score.mul_(self._seam_bias(soft[i:i + 1], G, x[:, x0:x1], y[y0:y1])[0])
+            held = best[y0:y1, x0:x1]
+            better = score > held
+            torch.maximum(held, score, out=held)
+            label[y0:y1, x0:x1].masked_fill_(better, i)
+            held_uv = best_uv[:, y0:y1, x0:x1]
+            torch.where(better, uv, held_uv, out=held_uv)
+        covered = best > 0
+
+        # Every frame in one texture, one above the other, each with its border repeated
+        # as far out as the sampling kernel reaches: a sample on a frame's edge then
+        # interpolates with copies of that edge, never with the next frame nor with the
+        # black beyond the texture.
+        pad = 2 if sampling == "bicubic" else 1
+        pitch, wide = src_h + 2 * pad, src_w + 2 * pad
+        atlas = F.pad(src, (pad, pad, pad, pad), mode="replicate").permute(1, 0, 2, 3) \
+            .reshape(1, 3, n * pitch, wide)
+        tile = label.to(torch.float32)
+        # float32 throughout. Half precision resolves a normalised coordinate to 1/2048
+        # of the image -- a fifth of a source pixel at 800 wide, a third at 1280 -- which
+        # is invisible on a canvas that shrinks the feeds and is exactly the detail a
+        # full-resolution one is there to keep. With one sample a pixel it buys no time.
+        k = 2.0 / (n * pitch - 1)
+        best_uv[0].add_(float(pad)).mul_(2.0 / (wide - 1)).sub_(1.0)
+        best_uv[1].mul_(k).add_(tile, alpha=pitch * k).add_(pad * k - 1.0)
+        pano = F.grid_sample(atlas, best_uv.permute(1, 2, 0).unsqueeze(0), mode=sampling,
+                             padding_mode="zeros", align_corners=True)[0]
+
+        if low is not None:
+            # pano = winner's pixels + (blended low band - winner's own low band). The
+            # bracket is what _low_bands returns per view, on its coarse grid; it is
+            # looked up here the way the frames were, by label.
+            corr, step, S_c = low
+            _, _, low_h, low_w = corr.shape
+            low_pitch = low_h + 2
+            low_atlas = F.pad(corr, (0, 0, 1, 1), mode="replicate").permute(1, 0, 2, 3) \
+                .reshape(1, 3, n * low_pitch, low_w)
+            # Canvas pixel of each output column and row, then its place on the coarse
+            # grid, whose cell j is centred on canvas pixel (j + 0.5) * step - 0.5.
+            col = ((x * float(S_c[0, 0]) + (float(S_c[0, 2]) + 0.5)) / step - 0.5) \
+                .clamp_(0.0, low_w - 1.0)
+            row = ((y * float(S_c[1, 1]) + (float(S_c[1, 2]) + 0.5)) / step - 0.5) \
+                .clamp_(0.0, low_h - 1.0)
+            k = 2.0 / (n * low_pitch - 1)
+            grid = torch.stack(((col * (2.0 / (low_w - 1)) - 1.0).expand(out_h, out_w),
+                                tile.mul_(low_pitch * k).add_(row * k + (k - 1.0))), dim=-1)
+            # Zero padding, so a pixel no view covers (its label is past the last tile)
+            # stays black here too.
+            pano = pano.add_(F.grid_sample(low_atlas, grid.unsqueeze(0), mode="bilinear",
+                                           padding_mode="zeros", align_corners=True)[0])
+        return pano, covered
+
+    def _compose_feather(self, H_c, x, y, rois, src, limit, max_range, feather_px, sampling):
+        """
+        FEATHER: every view that covers a pixel, weighted by its distance to its own
+        image border.  Returns ``(pano [3,H,W], covered)``.
+
+        A homography's alpha mask has a closed form, so the weight needs no convolution
+        at all -- unlike a TPS mesh's, which is why StabStitcher blurs and erodes instead.
+        It is measured in SOURCE pixels, so the cross-fade's width in output pixels
+        scales with each view's local magnification.  Normalising by the per-pixel weight
+        sum is what generalises this to any N; a reference-based or pairwise scheme does
+        not.  Accumulated a view at a time over its own bounding box: this is the one
+        blend whose cost has to grow with the number of views, since it reads them all.
+        """
+        dev = src.device
+        out_h, out_w = y.shape[0], x.shape[1]
+        rows, cols = self._lattice_terms(H_c, x, y)
+        to_grid = 2.0 / limit
+        acc = torch.zeros((3, out_h, out_w), dtype=torch.float32, device=dev)
+        wsum = torch.zeros((out_h, out_w), dtype=torch.float32, device=dev)
+        for i in range(src.shape[0]):
+            y0, y1, x0, x1 = rois[i]
+            if y1 <= y0 or x1 <= x0:
+                continue
+            uv, f, ok = self._view_fields(rows[i, :, :, x0:x1] + cols[i, :, y0:y1],
+                                          limit, max_range)
+            weight = torch.where(ok, (f * (1.0 / feather_px)).clamp_(0.0, 1.0), 0.0)
+            # Border padding: a bicubic sample just inside the frame reaches a pixel or
+            # two outside it, and should find the edge there rather than black. A sample
+            # that is itself outside has no weight either way.
+            warped = F.grid_sample(src[i:i + 1],
+                                   uv.mul_(to_grid).sub_(1.0).permute(1, 2, 0).unsqueeze(0),
+                                   mode=sampling, padding_mode="border",
+                                   align_corners=True)[0]
+            acc[:, y0:y1, x0:x1].addcmul_(warped, weight)
+            wsum[y0:y1, x0:x1].add_(weight)
+        return acc.div_(wsum.clamp_min(1e-6)), wsum > 1e-6
+
+    # ---- seams --------------------------------------------------------------------------
+    #
+    # The winner-take-all partition is drawn where two views see the plane equally face-on:
+    # a Voronoi diagram of the camera footprints. On the plane that is the best place for a
+    # seam, and off it it can be the worst: whatever stands in front of or behind the plane
+    # is drawn from two viewpoints either side of the line, and a straight line through a
+    # building, a canopy or a car breaks it in two (the MED clip's bisector runs up through
+    # the block behind the facade and splits its roofline and chimneys by a storey's
+    # parallax). Every stitcher worth the name moves the seam to where the two views agree.
+    #
+    # Here that is a graph cut (OpenCV's, on colour and gradient difference), solved on the
+    # warp thread on a canvas half the size, and only inside a band either side of the
+    # Voronoi line: a seam may detour round what the views disagree about, not wander off
+    # across a view's whole footprint, and nothing moves where they agree. Its answer
+    # reaches the render as a per-view preference that multiplies the score, kept on the
+    # plane (_seam["frame"]) so it stays on the same ground as the formation moves between
+    # solves; the full-resolution boundary follows it smoothly.
+    #
+    # PLANAR_SEAMS=0 restores the plain partition. FEATHER has no partition and ignores it.
+    SEAMS = os.environ.get("PLANAR_SEAMS", "1") not in ("", "0")
+    SEAM_SCALE = 0.4            # seam grid, relative to the canvas
+    SEAM_BAND = 0.05            # how far a seam may move, as a share of the grid's longer side
+    SEAM_PERIOD_S = 0.25
+    SEAM_MAX_AGE_S = 2.0
+    SEAM_FLOOR = 0.1            # preference left to a view outside its seam region
+    SEAM_RAMP = 2               # half-width of the preference's ramp, seam-grid cells
+    # Each solve is eased in from what is on screen over this long, so the cells it moves
+    # change views a little on every frame rather than all on one.
+    SEAM_BLEND_S = 0.25
+    # How far one solve may move a seam from where the last one left it, seam-grid cells.
+    # A cut is free to jump to another path every solve; held to a step, a seam follows the
+    # content continuously and stays on a path while it remains a good one.
+    SEAM_STEP = 4
+    _seam = None
+    _seam_at = 0.0
+    _seam_stats = {}
+    _seam_finder = None
+
+    def _solve_seams(self, views, K, plane, config):
+        """
+        Solve the seams for the frame in the snapshot.  Warp thread.
+
+        Leaves ``_seam`` = ``{"ids", "soft" [N,1,h,w], "frame", "to_grid", "size", "time"}``
+        (``soft`` is each drone's preference on the grid, ``to_grid`` takes plane
+        coordinates in ``frame`` to grid pixels) or ``None``.
+        """
+        if (not self.SEAMS or cv2 is None or not hasattr(cv2, "detail")
+                or int(config.get("blend_mode", BLEND_NEAREST)) == BLEND_FEATHER):
+            self._seam = None
+            return
+        now = time.monotonic()
+        if now - self._seam_at < self.SEAM_PERIOD_S:
+            return
+        self._seam_at = now
+        started = time.perf_counter()
+
+        canvas_w, canvas_h = config["canvas"]
+        mpp = float(config.get("metres_per_pixel", 0.0))
+        if canvas_w <= 0 or canvas_h <= 0 or mpp <= 0.0:
+            return
+        autofit = int(config.get("canvas_mode", CANVAS_MODE_FIXED)) == CANVAS_MODE_AUTOFIT
+        if autofit and self._fit_mpp:
+            mpp = float(self._fit_mpp)
+        frame, cams = self._build_geometry(views, K, plane, config)
+        if frame is None or len(cams) < 2:
+            self._seam = None
+            return
+        cw = max(16, int(round(canvas_w * self.SEAM_SCALE)))
+        ch = max(16, int(round(canvas_h * self.SEAM_SCALE)))
+        M_s = self._canvas_matrix(mpp * canvas_w / float(cw), cw, ch,
+                                  self._centre_in_frame(frame) if autofit else (0.0, 0.0))
+
+        dev = self.render_device
+        n = len(cams)
+        src_h, src_w = cams[0]["view"]["image"].shape[:2]
+        max_range = float(config.get("max_range", 0.0)) or float("inf")
+        feather_px = max(1.0, float(config.get("feather_px", 1)))
+        H = torch.as_tensor(np.stack([np.asarray(c["G"], dtype=np.float64) for c in cams]) @ M_s,
+                            dtype=torch.float32, device=dev)
+        xs = torch.arange(cw, dtype=torch.float32, device=dev).view(1, -1)
+        ys = torch.arange(ch, dtype=torch.float32, device=dev).view(-1, 1)
+        limit = torch.tensor([src_w - 1.0, src_h - 1.0], dtype=torch.float32,
+                             device=dev).view(2, 1, 1)
+        rows, cols = self._lattice_terms(H, xs, ys)
+        uv, f, ok = self._view_fields(rows + cols, limit, max_range)
+        geo = self._plane_geometry(cams, dev)
+        prow, pcol = self._plane_terms(M_s, xs, ys, geo)
+        top, label = self._score(f, ok, feather_px,
+                                 torch.rsqrt(prow + pcol).mul_(geo[:, 3, None, None])).max(dim=0)
+        covered = top > 0
+        # Where a view may be given ground: inside its frame by half a feather, so a seam
+        # cannot be drawn on top of an image edge.
+        usable = ok & (f >= 0.5 * feather_px)
+        frames = torch.from_numpy(np.stack([c["view"]["image"] for c in cams])).to(dev)
+        frames = frames.permute(0, 3, 1, 2).float()
+        warped = F.grid_sample(frames, uv.mul_(2.0 / limit).sub_(1.0).permute(0, 2, 3, 1),
+                               mode="bilinear", padding_mode="border", align_corners=True)
+        warped = warped.permute(0, 2, 3, 1).contiguous().cpu().numpy()          # [N,h,w,3]
+        label = label.cpu().numpy()
+        covered = covered.cpu().numpy()
+        usable = usable.cpu().numpy()
+
+        ids = tuple(c["view"]["drone_id"] for c in cams)
+        carried = None
+        previous = self._seam
+        if previous is not None and previous["ids"] == ids \
+                and now - previous["time"] <= self.SEAM_MAX_AGE_S:
+            # The last answer, carried onto this grid through the plane: it stays on the
+            # ground it was solved on however the canvas has moved since.
+            pw, ph = previous["size"]
+            unit = np.array([[2.0 / (pw - 1), 0.0, -1.0], [0.0, 2.0 / (ph - 1), -1.0],
+                             [0.0, 0.0, 1.0]])
+            G = unit @ previous["to_grid"] @ self._plane_change(frame, previous["frame"]) @ M_s
+            carried = (self._seam_bias(self._seam_shown(previous), G, xs, ys)
+                       - self.SEAM_FLOOR)
+        held = None
+        if carried is not None:
+            best_prev, held = carried.max(dim=0)
+            held = torch.where(best_prev > 0.5, held, torch.full_like(held, -1)).cpu().numpy()
+
+        band = max(2, int(round(self.SEAM_BAND * max(cw, ch))))
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * band + 1, 2 * band + 1))
+        step = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,
+                                         (2 * self.SEAM_STEP + 1, 2 * self.SEAM_STEP + 1))
+        masks = []
+        for i in range(n):
+            own = ((label == i) & covered).astype(np.uint8)
+            near = cv2.dilate(own, kernel).astype(bool)
+            allowed = (near & usable[i]) | own.astype(bool)
+            if held is not None:
+                was = (held == i).astype(np.uint8)
+                if was.any():
+                    allowed &= cv2.dilate(was, step).astype(bool) | (held < 0)
+            masks.append(allowed.astype(np.uint8) * 255)
+        if self._seam_finder is None:
+            # Plain colour difference. The gradient-normalised cost OpenCV's stitcher
+            # defaults to makes a seam along any strong edge look cheap, and on the MED
+            # facade it drew the background block's dark face down over the parapet.
+            self._seam_finder = cv2.detail_GraphCutSeamFinder("COST_COLOR")
+        # Each view cropped to where it may be given ground. OpenCV builds a pair's graph
+        # over the whole rectangle the two images share, so full-canvas images cost a
+        # full-canvas graph per pair: 4.5 s for six views at this size, 0.4 s cropped.
+        boxes = []
+        for i in range(n):
+            ys_i, xs_i = np.nonzero(masks[i])
+            if len(xs_i) == 0:
+                boxes.append((0, 1, 0, 1))
+                continue
+            boxes.append((int(ys_i.min()), int(ys_i.max()) + 1,
+                          int(xs_i.min()), int(xs_i.max()) + 1))
+        found = self._seam_finder.find(
+            [np.ascontiguousarray(warped[i, y0:y1, x0:x1]) for i, (y0, y1, x0, x1) in enumerate(boxes)],
+            [(x0, y0) for (y0, y1, x0, x1) in boxes],
+            [np.ascontiguousarray(masks[i][y0:y1, x0:x1]) for i, (y0, y1, x0, x1) in enumerate(boxes)])
+        claim = np.zeros((n, ch, cw), dtype=bool)
+        for i, (m, (y0, y1, x0, x1)) in enumerate(zip(found, boxes)):
+            claim[i, y0:y1, x0:x1] = (m.get() if hasattr(m, "get") else np.asarray(m)) > 0
+        # Only where exactly two views compete. OpenCV cuts the overlaps a pair at a time,
+        # and where three bands meet those cuts need not agree: on the MED facade they
+        # handed the low drone's view of the block behind a strip above the parapet the two
+        # high drones see 5 px lower. Junctions keep the plain partition.
+        contested = np.stack(masks).astype(bool).sum(axis=0)
+        cut = np.where((claim.sum(axis=0) == 1) & (contested == 2), claim.argmax(axis=0), label)
+        cut = np.where(covered, cut, label)
+        # A view's ground has to stay in one piece with what it had: a pairwise cut can
+        # leave a few cells of it stranded inside a neighbour's, which draws as a little
+        # closed seam round nothing.
+        for i in range(n):
+            mine = (cut == i).astype(np.uint8)
+            count_i, parts = cv2.connectedComponents(mine, connectivity=4)
+            if count_i <= 2:
+                continue
+            anchored = np.unique(parts[(label == i) & (mine > 0)])
+            stray = (mine > 0) & ~np.isin(parts, anchored)
+            cut[stray] = label[stray]
+
+        ramp = 2 * self.SEAM_RAMP + 1
+        soft = np.stack([cv2.blur(((cut == i) & covered).astype(np.float32), (ramp, ramp))
+                         for i in range(n)])
+        moved = float(((cut != label) & covered).mean() / max(covered.mean(), 1e-9))
+        self._seam = {
+            "ids": ids, "soft": torch.from_numpy(soft[:, None]).to(dev),
+            "from": None if carried is None else carried.unsqueeze(1).contiguous(),
+            "eased_at": float(self._clock()),
+            "frame": frame, "to_grid": np.linalg.inv(M_s), "size": (cw, ch), "time": now,
+        }
+        self._seam_stats = {"ms": 1e3 * (time.perf_counter() - started), "moved": moved,
+                            "grid": (cw, ch), "views": n}
+
+    def _seam_shown(self, seam):
+        """The preference on screen now: the latest solve, part-way eased in from the last."""
+        if seam.get("from") is None or self.SEAM_BLEND_S <= 0.0:
+            return seam["soft"]
+        b = (float(self._clock()) - seam["eased_at"]) / self.SEAM_BLEND_S
+        if b >= 1.0:
+            return seam["soft"]
+        b = max(0.0, b)
+        b = b * b * (3.0 - 2.0 * b)
+        return torch.lerp(seam["from"], seam["soft"], b)
+
+    def _seam_for_render(self, cams, frame, M, config):
+        """
+        ``(soft [N,1,h,w], G)`` for this frame's views in their order, ``G`` taking canvas
+        pixels to the seam grid's normalised coordinates -- or ``None`` when there is no
+        seam to apply (off, stale, or solved for another set of views).  Render thread.
+        """
+        seam = self._seam
+        if (seam is None or frame is None
+                or int(config.get("blend_mode", BLEND_NEAREST)) == BLEND_FEATHER
+                or time.monotonic() - seam["time"] > self.SEAM_MAX_AGE_S):
+            return None
+        ids = seam["ids"]
+        try:
+            index = [ids.index(c["view"]["drone_id"]) for c in cams]
+        except ValueError:
+            return None
+        cw, ch = seam["size"]
+        unit = np.array([[2.0 / (cw - 1), 0.0, -1.0], [0.0, 2.0 / (ch - 1), -1.0],
+                         [0.0, 0.0, 1.0]])
+        G = unit @ seam["to_grid"] @ self._plane_change(frame, seam["frame"]) \
+            @ np.asarray(M, dtype=np.float64)
+        soft = self._seam_shown(seam)
+        if index != list(range(len(ids))):
+            soft = soft[torch.as_tensor(index, device=soft.device)]
+        return soft, G
+
+    def _seam_bias(self, soft, G, x, y):
+        """
+        The multiplier the seams put on each view's score, ``[n, H, W]``, at the points
+        ``(x, y)`` (a row and a column) of the space ``G`` maps to the seam grid.
+        """
+        gx = x * float(G[0, 0]) + (y * float(G[0, 1]) + float(G[0, 2]))
+        gy = x * float(G[1, 0]) + (y * float(G[1, 1]) + float(G[1, 2]))
+        grid = torch.stack((gx, gy), dim=-1).unsqueeze(0).expand(soft.shape[0], -1, -1, -1)
+        pref = F.grid_sample(soft, grid, mode="bilinear", padding_mode="zeros",
+                             align_corners=True)[:, 0]
+        return pref.add_(self.SEAM_FLOOR)
+
+    # ---- two-band blend and exposure -------------------------------------------------
+
+    # Brown & Lowe's gain compensation, per colour channel. sigma_n is how far two
+    # views' mean intensities over a shared patch may differ for reasons other than
+    # exposure (0-255); sigma_g how far a gain is expected to sit from 1.
+    GAIN_SIGMA_N = 10.0
+    GAIN_SIGMA_G = 0.1
+    GAIN_LIMITS = (0.6, 1.6)
+    # Per-frame low-pass on the gains. Auto-exposure moves over seconds; the estimate
+    # moves with every frame's noise.
+    GAIN_RATE = 0.15
+    _gain_state = None                 # (drone id tuple, gains [N,3] float64)
+
+    def _low_bands(self, cams, src, H_canvas, H_t, geo, M, canvas_w, canvas_h, step, limit,
+                   max_range, feather_px, exposure, seam=None):
+        """
+        What MULTIBAND adds to the winner-take-all partition.  Returns
+        ``(correction [N,3,h,w], gains [N,3,1,1] | None)``.
+
+        Each view is split into a low band -- a blur about ``3 * step`` canvas pixels
+        wide -- and the residual.  The low bands are cross-faded with the *blurred*
+        partition; the residuals are taken from the winning view alone:
+
+            pano = sum_i W~_i low_i / sum_i W~_i  +  sum_i W_i (I_i - low_i)
+                 = I_w + (mix - low_w)                       with w the winner
+
+        Exposure and vignetting differences live in the low band and fade across the
+        seam; edges and texture live in the residual and are never averaged, so a
+        residual misalignment still cannot double anything.  ``correction`` is the
+        bracket for every view; where one view is alone within the blur radius it is
+        zero and the mosaic is that view exactly.
+
+        All of it lives on a grid ``step`` canvas pixels coarse, whatever the output
+        size, because none of it has finer structure than that.  The views are sampled
+        there directly, out of a box-reduced copy of the frames so that one sample
+        stands for about the area between it and the next, at four samples a cell: the
+        cell's value is their mean and its coverage the fraction that landed in frame.
+        The old route to the same grid was to warp every view at full resolution and
+        average that down.
+
+        The low band is a *normalised* blur (blur(I * cover) / blur(cover)): a plain one
+        would pull every footprint's rim toward the black outside it.
+
+        ``gains`` are the exposure gains (see :meth:`_solve_gains`), already applied to
+        the low bands here; the caller applies them to the frames.
+        """
+        dev = src.device
+        n, _, src_h, src_w = src.shape
+        low_w = max(2, -(-int(canvas_w) // step))
+        low_h = max(2, -(-int(canvas_h) // step))
+        half = 0.5 * step
+        xs = ((torch.arange(2 * low_w, dtype=torch.float32, device=dev) + 0.5) * half - 0.5) \
+            .view(1, -1)
+        ys = ((torch.arange(2 * low_h, dtype=torch.float32, device=dev) + 0.5) * half - 0.5) \
+            .view(-1, 1)
+
+        rows, cols = self._lattice_terms(H_t, xs, ys)
+        uv, f, ok = self._view_fields(rows + cols, limit, max_range)        # [N,2,2h,2w]
+        inside = ok & (f >= 0)
+        prow, pcol = self._plane_terms(M, xs, ys, geo)
+        score = self._score(f, ok, feather_px,
+                            torch.rsqrt(prow + pcol).mul_(geo[:, 3, None, None]))
+        if seam is not None:
+            # The same partition the render draws, or the low bands fade across a seam
+            # that is not there.
+            score = score * self._seam_bias(seam[0], seam[1], xs, ys)
+        top, winner = score.max(dim=0)
+        hard = F.one_hot(winner, n).permute(2, 0, 1) * (top > 0)            # [N,2h,2w]
+
+        # How many source pixels lie between two neighbouring samples, and so how far the
+        # frames are box-reduced before they are read. A power of two, from the median
+        # view, so it only changes with the zoom or the standoff.
+        p = H_canvas @ np.array([0.5 * canvas_w, 0.5 * canvas_h, 1.0])      # [N,3]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            J = (H_canvas[:, :2, :2] - (p[:, :2] / p[:, 2:3])[:, :, None]
+                 * H_canvas[:, 2:3, :2]) / p[:, 2, None, None]
+            scale = np.sqrt(np.abs(np.linalg.det(J)))
+        scale = scale[(p[:, 2] > 0.0) & np.isfinite(scale)]
+        spacing = (float(np.median(scale)) if len(scale) else 1.0) * half
+        pool = int(2 ** int(np.clip(np.round(np.log2(max(spacing, 1.0))), 0, 4)))
+        pool = max(1, min(pool, src_h // 8, src_w // 8))
+        small = F.avg_pool2d(src, pool) if pool > 1 else src
+        small_h, small_w = small.shape[2:]
+        # Reduced pixel p is the mean of source pixels [p * pool, (p + 1) * pool), so
+        # source pixel u sits at (u + 0.5) / pool - 0.5 in the reduced frame.
+        uv[:, 0].mul_(2.0 / (pool * (small_w - 1))) \
+            .add_((0.5 / pool - 0.5) * 2.0 / (small_w - 1) - 1.0)
+        uv[:, 1].mul_(2.0 / (pool * (small_h - 1))) \
+            .add_((0.5 / pool - 0.5) * 2.0 / (small_h - 1) - 1.0)
+        samples = F.grid_sample(small, uv.permute(0, 2, 3, 1), mode="bilinear",
+                                padding_mode="border", align_corners=True)  # [N,3,2h,2w]
+
+        gains = None
+        if exposure:
+            # Compared only where a sample holds no pixel from outside its frame. The
+            # pair sums come back in one small copy and the 3 x N x N solve is numpy's:
+            # a couple of dozen device ops and a GPU LU for six unknowns cost more.
+            whole = (inside & (f >= float(pool))).flatten(1).to(samples.dtype)   # [N,P]
+            stats = torch.cat(((whole @ whole.T).unsqueeze(-1),
+                               torch.einsum("icp,jp->ijc",
+                                            samples.flatten(2) * whole.unsqueeze(1), whole)),
+                              dim=-1).cpu().numpy()
+            gains = torch.as_tensor(self._solve_gains(cams, stats), dtype=torch.float32,
+                                    device=dev).view(n, 3, 1, 1)
+            samples = samples * gains
+
+        # One blur for the coverage, the views and the partition: [N, 1 + 3 + 1, ...].
+        cover = inside.unsqueeze(1).to(samples.dtype)
+        bands = self._binomial_blur(self._binomial_blur(F.avg_pool2d(
+            torch.cat((cover, samples * cover, hard.unsqueeze(1).to(samples.dtype)), dim=1), 2)))
+        den = bands[:, :1]
+        low_img = bands[:, 1:4] / den.clamp_min(1e-3)                      # [N,3,h,w]
+        # A view's low band is an extrapolation once most of the blur's support is
+        # outside its footprint; fade its say out there rather than trust it.
+        soft = bands[:, 4:5] * (den * 2.0).clamp_(0.0, 1.0)
+        mix = (low_img * soft).sum(dim=0, keepdim=True) / soft.sum(dim=0, keepdim=True) \
+            .clamp_min(1e-4)
+        # ... and where next to none of it is inside, the view's own low band is not
+        # known well enough to subtract: leave such a pixel as its view drew it.
+        return (mix - low_img) * (den * 50.0).clamp_(0.0, 1.0), gains
+
+    def _solve_gains(self, cams, stats):
+        """
+        One gain per view and channel, ``[N, 3]``, that makes the views agree where they
+        overlap.
+
+        ``stats[i, j]`` is ``(N_ij, sum over that overlap of view i's B, G, R)``, with
+        ``N_ij`` the number of coarse samples views *i* and *j* both hold.  Minimises,
+        per channel,
+        ``sum_ij N_ij ((g_i m_ij - g_j m_ji)^2 / sigma_n^2 + (1 - g_i)^2 / sigma_g^2)``
+        with ``m_ij`` view *i*'s mean over its overlap with *j*.  The second term is what
+        stops the trivial answer (all gains zero) and keeps the whole mosaic from
+        drifting dark.
+        """
+        stats = np.asarray(stats, dtype=np.float64)
+        n = stats.shape[0]
+        npix = stats[..., 0]
+        mean = stats[..., 1:] / np.maximum(npix, 1.0)[:, :, None]     # m_ij per channel
+        npix = npix * (1.0 - np.eye(n)) * (npix >= 16.0)
+
+        sn, sg = self.GAIN_SIGMA_N ** -2, self.GAIN_SIGMA_G ** -2
+        m_ij = mean.transpose(2, 0, 1)                                 # [3,N,N]
+        m_ji = m_ij.transpose(0, 2, 1)
+        w = npix[None]
+        A = -(w * m_ij * m_ji * sn)
+        idx = np.arange(n)
+        A[:, idx, idx] += (w * (m_ij * m_ij * sn + sg)).sum(axis=2)
+        b = np.broadcast_to((w * sg).sum(axis=2), (3, n)).copy()
+        # A view with no overlap at all has an all-zero row; pin its gain to 1.
+        lonely = npix.sum(axis=1) <= 0.0
+        A[:, idx[lonely], idx[lonely]] += 1.0
+        b[:, lonely] += 1.0
+        gains = np.clip(np.linalg.solve(A, b[..., None])[..., 0].T, *self.GAIN_LIMITS)
+
+        ids = tuple(c["view"]["drone_id"] for c in cams)
+        state = self._gain_state
+        if state is not None and state[0] == ids:
+            gains = state[1] + self.GAIN_RATE * (gains - state[1])
+        self._gain_state = (ids, gains)
+        return gains
+
+    _blur_kernels = {}                 # (device, dtype) -> the 5-tap binomial
+
+    @classmethod
+    def _binomial_blur(cls, x):
+        """Separable 5-tap binomial, replicate-padded.  ``[B,C,h,w]``."""
+        key = (str(x.device), x.dtype)
+        k = cls._blur_kernels.get(key)
+        if k is None:
+            k = torch.tensor([1.0, 4.0, 6.0, 4.0, 1.0], dtype=x.dtype, device=x.device) / 16.0
+            cls._blur_kernels[key] = k
+        c = x.shape[1]
+        x = F.conv2d(F.pad(x, (2, 2, 0, 0), mode="replicate"),
+                     k.view(1, 1, 1, 5).expand(c, 1, 1, 5), groups=c)
+        return F.conv2d(F.pad(x, (0, 0, 2, 2), mode="replicate"),
+                        k.view(1, 1, 5, 1).expand(c, 1, 5, 1), groups=c)
 
     @staticmethod
-    def _overlap_psnr(warped, wgt):
-        """Worst pairwise PSNR over the region two views both cover."""
-        n = warped.shape[0]
-        worst = float("inf")
+    def _debug_colours(cams, src, rgb):
+        """``[N,3,1,1]`` palette colour of each view, in ``src``'s channel order."""
+        table = [debug_colour(c["view"]["drone_id"])[1] for c in cams]       # BGR
+        if rgb:
+            table = [colour[::-1] for colour in table]
+        return torch.tensor(table, dtype=src.dtype, device=src.device).view(len(cams), 3, 1, 1)
+
+    # ---- overlap PSNR ----------------------------------------------------------------
+
+    def _measure_overlap(self, cams, src, H_t, canvas_w, canvas_h, config, max_range):
+        """
+        The overlap PSNR, measured at most every ``config["psnr_period_s"]`` seconds.
+
+        It is a diagnostic: it reads every view over the whole canvas, which is exactly
+        the work the render no longer does, and nothing consumes it faster than the log
+        line is printed.  The live stitcher therefore asks for it twice a second.  A
+        config without the key -- every tool and test -- measures it on every call, and
+        so does one that gates the panorama on it.
+        """
+        period = float(config.get("psnr_period_s", 0.0) or 0.0)
+        ids = tuple(c["view"]["drone_id"] for c in cams)
+        now = time.monotonic()
+        cached = self._psnr_cache
+        if (period > 0.0 and not config.get("psnr_gate", False) and cached is not None
+                and cached[0] == ids and now - cached[1] < period):
+            return cached[2]
+        value = self._overlap_psnr(src, H_t, canvas_w, canvas_h, max_range)
+        self._psnr_cache = (ids, now, value)
+        return value
+
+    def _overlap_psnr(self, src, H_t, canvas_w, canvas_h, max_range):
+        """
+        Worst pairwise PSNR over the region two views both cover, on the canvas.
+
+        Measured over geometric *coverage*, not over the blend weights: winner-take-all
+        makes the weights one-hot, so a weight-based overlap test would find no
+        overlapping pixels at all and silently retire the one diagnostic that quantifies
+        pose error.  Two views still see the same ground there whether or not both are
+        drawn.  On the canvas rather than the output raster, so the number does not
+        move when the output resolution does.
+        """
+        dev = src.device
+        n, _, src_h, src_w = src.shape
+        limit = self._frame_limit(src_w, src_h, dev)
+        rows, cols = self._lattice_terms(
+            H_t,
+            torch.arange(canvas_w, dtype=torch.float32, device=dev).view(1, -1),
+            torch.arange(canvas_h, dtype=torch.float32, device=dev).view(-1, 1))
+        uv, f, ok = self._view_fields(rows + cols, limit, max_range)
+        valid = ok & (f >= 0)
+        warped = F.grid_sample(src, uv.mul_(2.0 / limit).sub_(1.0).permute(0, 2, 3, 1),
+                               mode="bilinear", padding_mode="zeros",
+                               align_corners=True)                         # [N,3,Hc,Wc]
+
+        # Every pair's sums stay on the device and come back in one copy: a count and a
+        # squared error fetched pair by pair was ninety host syncs a frame at ten views.
+        counts, errors = [], []
         for i in range(n):
             for j in range(i + 1, n):
-                both = (wgt[i] > 1e-3) & (wgt[j] > 1e-3)
-                count = int(both.sum().item())
-                if count < 1024:
-                    continue
+                both = valid[i] & valid[j]
                 diff = (warped[i] - warped[j]) * both
-                mse = float((diff ** 2).sum().item()) / (count * warped.shape[1])
-                if mse > 1e-9:
-                    worst = min(worst, 10.0 * np.log10(255.0 ** 2 / mse))
+                counts.append(both.sum())
+                errors.append((diff * diff).sum())
+        if not counts:
+            return float("inf")
+        sums = torch.stack([torch.stack(counts).double(), torch.stack(errors).double()]).cpu()
+
+        worst = float("inf")
+        for count, error in zip(sums[0].tolist(), sums[1].tolist()):
+            if count < 1024:
+                continue
+            mse = error / (count * 3)
+            if mse > 1e-9:
+                worst = min(worst, 10.0 * np.log10(255.0 ** 2 / mse))
         return worst
 
     def _maybe_log_estimators(self, period=5.0):
@@ -1892,8 +3563,28 @@ class PlanarStitcher(BaseStitcher):
         self._last_est_log = now
 
         sweep, refine = self._sweep_stats, self._refine_stats
-        if sweep or refine:
+        align = self._align_stats
+        if sweep or refine or align:
             print(stamp())
+        if align:
+            if "skipped" in align:
+                print(f"[PLANAR] align idle: {align['skipped']}")
+            elif "held" in align:
+                print(f"[PLANAR] align holding [{align.get('mode', '?')}]: {align['held']}")
+            else:
+                ms = align.get("ms", {})
+                unsup = align.get("unsupported") or []
+                print(f"[PLANAR] align [{align['mode']}, {align.get('matcher', '?')}]: "
+                      f"{align['inliers']}/{align['matches']} inliers over "
+                      f"{align['pairs']} pairs, median {align['median_px']:.2f} px | "
+                      f"worst correction {align['worst_shift']:.2f} m / "
+                      f"{align['worst_rot_deg']:.2f} deg | plane tilt "
+                      f"{align['plane_tilt_deg']:.1f} deg, offset "
+                      f"{align['plane_offset']:+.2f} m | {ms.get('total', 0.0):.0f} ms"
+                      + (f" | {align['far']} far-field matches set aside"
+                         if align.get("far") else "")
+                      + (f" | no support: drones {unsup}" if unsup else "")
+                      + (f" | {align['note']}" if align.get("note") else ""))
         if sweep:
             if "skipped" in sweep:
                 print(f"[PLANAR] plane sweep idle: {sweep['skipped']}")
@@ -1945,24 +3636,36 @@ class PlanarStitcher(BaseStitcher):
               # to a row and the normal now follows the gimbal.
               + (f" | plane from {self._plane_source}" if self._plane_source else ""))
 
-        # Framing, and where zoom stops buying detail. Printed as the canvas extent in
-        # metres rather than as metres-per-pixel because the extent is the thing an
-        # operator can check against the scene in front of them. "empty" flags a canvas
-        # sampled finer than the sharpest view's ground sample distance: past that point
-        # the mosaic is interpolating source pixels, not resolving new detail, which no
-        # other number on this line would reveal.
-        mpp_view = s.get("mpp_view", 0.0)
-        if mpp_view > 0.0:
+        # Framing, and whether the output resolves the feeds. Printed as the canvas extent
+        # in metres rather than as metres-per-pixel because the extent is the thing an
+        # operator can check against the scene in front of them. The detail figure is
+        # output pixels per source pixel of the sharpest view: below 1 the mosaic is
+        # coarser than the feeds it is made of, which is said in so many words because no
+        # other number on this line would reveal it; "empty" is the other end, a zoom
+        # past the point where it is interpolating source pixels, not resolving new ones.
+        mpp_out = s.get("mpp_out", 0.0)
+        if mpp_out > 0.0:
             gsd = s.get("best_gsd", 0.0)
             zoom = s.get("zoom", 1.0)
             ext_a, ext_b = s.get("canvas_extent", (0.0, 0.0))
+            out_w, out_h = s.get("out_size", (0, 0))
+            detail = gsd / mpp_out if gsd > 0.0 else 0.0
+            verdict = ""
+            if 0.0 < detail < 0.95:
+                verdict = (f" (BELOW feed resolution: raise planarMaxRenderScale "
+                           f"by {1.0 / detail:.1f}x, or zoom in)")
+            elif zoom > 1.0 + 1e-3 and detail > 2.0:
+                verdict = " (EMPTY magnification)"
+            times = ""
+            if self._frame_ms is not None and self._render_ms is not None:
+                times = f" | {self._frame_ms:.1f} ms a frame (render {self._render_ms:.1f})"
             print(f"[PLANAR] canvas [{s.get('canvas_mode', '?')}] "
-                  f"{ext_a:.1f} x {ext_b:.1f} m "
-                  f"@ {mpp_view * 100.0:.1f} cm/px"
+                  f"{ext_a:.1f} x {ext_b:.1f} m drawn at {out_w}x{out_h}, "
+                  f"{mpp_out * 100.0:.1f} cm/px"
                   + (f" | zoom {zoom:.2f}x" if abs(zoom - 1.0) > 1e-3 else "")
-                  + (f" | source GSD {gsd * 100.0:.1f} cm/px"
-                     f"{' (EMPTY magnification)' if mpp_view < gsd else ''}"
-                     if gsd > 0.0 else ""))
+                  + (f" | source GSD {gsd * 100.0:.1f} cm/px, {detail:.1f} px per "
+                     f"source px{verdict}" if gsd > 0.0 else "")
+                  + times)
 
         # A colour map is useless without the key, and the selection changes as drones
         # join, die or fall out of range -- so reprint it alongside the stats rather

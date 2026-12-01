@@ -80,6 +80,11 @@ PAIRS = [
     # never updates (or one that uploads every read, which is merely the old cost).
     ("panoramaSeqShift",               "PANORAMA_SEQ_SHIFT"),
     ("panoramaSeqMask",                "PANORAMA_SEQ_MASK"),
+    # The size of the panorama that follows, in its header. Unity reads each panorama at
+    # the size written beside it, so a disagreement about where those two ints sit reads
+    # as a panorama that never appears (or one uploaded at a garbage stride).
+    ("panoramaWidthPosition",          "PANORAMA_WIDTH_OFFSET"),
+    ("panoramaHeightPosition",         "PANORAMA_HEIGHT_OFFSET"),
     # Not an offset: Python switches on the plane-mode byte by number, so the enum value
     # itself is part of the contract. C# mirrors it as a const because this parser reads
     # `const int` and cannot evaluate an enum member.
@@ -253,6 +258,14 @@ def main():
 
     dyn_end = cs.get("metaCentreDroneIdOffset", 0) + 4
     print(f"  dynamic block spans {cs.get('metaDynSeqOffset')}..{dyn_end}")
+
+    # The panorama header: flag, quality word, width, height, then the pixels.
+    header = [cs.get("FlagPosition"), cs.get("panoramaQualityPosition"),
+              cs.get("panoramaWidthPosition"), cs.get("panoramaHeightPosition"),
+              cs.get("panoramaDataPosition")]
+    print(f"  panorama header fields at {header[:4]}, pixels from {header[4]}")
+    if header != [0, 4, 8, 12, 16]:
+        failures.append(f"panorama header is {header}, expected [0, 4, 8, 12, 16]")
 
     # DroneFeedSharedMemory: the PC produces it, ImageSharing.cs consumes it. Unlike the
     # stitch section this one is grown by a trailer, so its geometry is now load-bearing

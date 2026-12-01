@@ -1,0 +1,1872 @@
+{
+ "cap_s": 1800.0,
+ "levels": [
+  {
+   "id": "s0.45",
+   "kind": "scale",
+   "value": 0.45
+  },
+  {
+   "id": "s0.60",
+   "kind": "scale",
+   "value": 0.6
+  },
+  {
+   "id": "s0.75",
+   "kind": "scale",
+   "value": 0.75
+  },
+  {
+   "id": "s0.90",
+   "kind": "scale",
+   "value": 0.9
+  },
+  {
+   "id": "base",
+   "kind": "base",
+   "value": 1.0
+  },
+  {
+   "id": "w2.80",
+   "kind": "inset",
+   "value": 2.8
+  },
+  {
+   "id": "w2.15",
+   "kind": "inset",
+   "value": 2.15
+  },
+  {
+   "id": "w1.50",
+   "kind": "inset",
+   "value": 1.5
+  }
+ ],
+ "variants": {
+  "smoke:smoke": {
+   "1": {
+    "alphas": {
+     "s0.45": 0.0348,
+     "s0.60": 0.0618,
+     "s0.75": 0.0966,
+     "s0.90": 0.1391,
+     "base": 0.1717,
+     "w2.80": 0.1993,
+     "w2.15": 0.2268,
+     "w1.50": 0.2559
+    },
+    "cells": {
+     "single": {
+      "s0.45": {
+       "n": 1,
+       "rmst": 663.9,
+       "done": 1.0,
+       "task_median": 663.9,
+       "between_gm": 21.35216281657762,
+       "at_gm": 155.07833455210348,
+       "between_mean": 23.62,
+       "at_mean": 197.67999999999998,
+       "notice_d_med": 228.8,
+       "rec_d_med": 38.5,
+       "speed_between": 6.773662551440329,
+       "seen_per_min": 0.025931513048725294,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.0348
+      },
+      "s0.60": {
+       "n": 1,
+       "rmst": 862.3,
+       "done": 1.0,
+       "task_median": 862.3,
+       "between_gm": 18.858179134314565,
+       "at_gm": 240.20729462920573,
+       "between_mean": 20.16,
+       "at_mean": 267.2733333333333,
+       "notice_d_med": 192.6,
+       "rec_d_med": 26.4,
+       "speed_between": 7.001600000000001,
+       "seen_per_min": 0.01756879136189481,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.0618
+      },
+      "s0.75": {
+       "n": 1,
+       "rmst": 536.9,
+       "done": 1.0,
+       "task_median": 536.9,
+       "between_gm": 20.005464859962615,
+       "at_gm": 144.85220362942073,
+       "between_mean": 21.673333333333332,
+       "at_mean": 157.29333333333332,
+       "notice_d_med": 160.0,
+       "rec_d_med": 24.2,
+       "speed_between": 6.764179104477612,
+       "seen_per_min": 0.02553834670647509,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.0966
+      },
+      "s0.90": {
+       "n": 1,
+       "rmst": 484.09999999999997,
+       "done": 1.0,
+       "task_median": 484.09999999999997,
+       "between_gm": 30.407065578371924,
+       "at_gm": 117.85718975383682,
+       "between_mean": 40.70666666666667,
+       "at_mean": 120.65999999999998,
+       "notice_d_med": 136.4,
+       "rec_d_med": 25.9,
+       "speed_between": 6.876712328767123,
+       "seen_per_min": 0.033322293521010134,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.1391
+      },
+      "base": {
+       "n": 1,
+       "rmst": 610.1,
+       "done": 1.0,
+       "task_median": 610.1,
+       "between_gm": 20.467551231749784,
+       "at_gm": 110.67749112195007,
+       "between_mean": 22.22,
+       "at_mean": 181.14666666666665,
+       "notice_d_med": 137.2,
+       "rec_d_med": 21.4,
+       "speed_between": 6.662299854439592,
+       "seen_per_min": 0.018775242160564767,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.1717
+      },
+      "w2.80": {
+       "n": 1,
+       "rmst": 655.5,
+       "done": 1.0,
+       "task_median": 655.5,
+       "between_gm": 35.22935241088531,
+       "at_gm": 109.20734151646404,
+       "between_mean": 75.28666666666668,
+       "at_mean": 143.21333333333334,
+       "notice_d_med": 142.3,
+       "rec_d_med": 22.5,
+       "speed_between": 6.713470820535322,
+       "seen_per_min": 0.029912910618792973,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.1993
+      },
+      "w2.15": {
+       "n": 1,
+       "rmst": 503.09999999999997,
+       "done": 1.0,
+       "task_median": 503.09999999999997,
+       "between_gm": 36.024620966137306,
+       "at_gm": 89.68014909298293,
+       "between_mean": 64.96666666666667,
+       "at_mean": 102.73333333333333,
+       "notice_d_med": 164.8,
+       "rec_d_med": 30.0,
+       "speed_between": 6.746063991874047,
+       "seen_per_min": 0.03501294562836088,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.2268
+      },
+      "w1.50": {
+       "n": 1,
+       "rmst": 419.7,
+       "done": 1.0,
+       "task_median": 419.7,
+       "between_gm": 20.981134403884585,
+       "at_gm": 108.30781400028998,
+       "between_mean": 22.626666666666665,
+       "at_mean": 117.27333333333333,
+       "notice_d_med": 142.4,
+       "rec_d_med": 23.3,
+       "speed_between": 6.582260371959943,
+       "seen_per_min": 0.023315022689276335,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.2559
+      }
+     },
+     "single_i4": {
+      "s0.45": {
+       "n": 1,
+       "rmst": 348.09999999999997,
+       "done": 1.0,
+       "task_median": 348.09999999999997,
+       "between_gm": 19.579954982345427,
+       "at_gm": 88.095485417642,
+       "between_mean": 21.419999999999998,
+       "at_mean": 94.61333333333333,
+       "notice_d_med": 220.3,
+       "rec_d_med": 18.5,
+       "speed_between": 7.03318250377074,
+       "seen_per_min": 0.0665514261019879,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.0348
+      },
+      "s0.60": {
+       "n": 1,
+       "rmst": 637.7,
+       "done": 1.0,
+       "task_median": 637.7,
+       "between_gm": 19.92495159240286,
+       "at_gm": 156.80654486772536,
+       "between_mean": 21.833333333333332,
+       "at_mean": 190.73333333333332,
+       "notice_d_med": 171.0,
+       "rec_d_med": 19.2,
+       "speed_between": 7.1392592592592585,
+       "seen_per_min": 0.03686508559761269,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.0618
+      },
+      "s0.75": {
+       "n": 1,
+       "rmst": 633.7,
+       "done": 1.0,
+       "task_median": 633.7,
+       "between_gm": 17.42743258951423,
+       "at_gm": 158.1885275936741,
+       "between_mean": 18.286666666666665,
+       "at_mean": 192.9466666666667,
+       "notice_d_med": 163.0,
+       "rec_d_med": 14.5,
+       "speed_between": 7.050966608084359,
+       "seen_per_min": 0.03414888572783309,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.0966
+      },
+      "s0.90": {
+       "n": 1,
+       "rmst": 533.7,
+       "done": 1.0,
+       "task_median": 533.7,
+       "between_gm": 18.830944300366674,
+       "at_gm": 152.58045687223338,
+       "between_mean": 20.05333333333333,
+       "at_mean": 157.84666666666666,
+       "notice_d_med": 153.8,
+       "rec_d_med": 20.3,
+       "speed_between": 6.913183279742765,
+       "seen_per_min": 0.0374957762342782,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.1391
+      },
+      "base": {
+       "n": 1,
+       "rmst": 388.3,
+       "done": 1.0,
+       "task_median": 388.3,
+       "between_gm": 18.935390011101834,
+       "at_gm": 103.61673036282103,
+       "between_mean": 20.866666666666667,
+       "at_mean": 108.56666666666666,
+       "notice_d_med": 149.9,
+       "rec_d_med": 15.7,
+       "speed_between": 6.787925696594428,
+       "seen_per_min": 0.04401239349341596,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.1717
+      },
+      "w2.80": {
+       "n": 1,
+       "rmst": 943.1,
+       "done": 1.0,
+       "task_median": 943.1,
+       "between_gm": 19.36161581805497,
+       "at_gm": 232.33986149945633,
+       "between_mean": 20.66,
+       "at_mean": 293.70666666666665,
+       "notice_d_med": 116.0,
+       "rec_d_med": 15.8,
+       "speed_between": 6.7859375,
+       "seen_per_min": 0.021201570958496972,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.1993
+      },
+      "w2.15": {
+       "n": 1,
+       "rmst": 902.1,
+       "done": 1.0,
+       "task_median": 902.1,
+       "between_gm": 20.73338364516235,
+       "at_gm": 228.92610170976843,
+       "between_mean": 22.513333333333335,
+       "at_mean": 278.18666666666667,
+       "notice_d_med": 112.5,
+       "rec_d_med": 17.2,
+       "speed_between": 6.807471264367817,
+       "seen_per_min": 0.022106314504494507,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.2268
+      },
+      "w1.50": {
+       "n": 1,
+       "rmst": 481.09999999999997,
+       "done": 1.0,
+       "task_median": 481.09999999999997,
+       "between_gm": 23.750096883076623,
+       "at_gm": 107.67236764431374,
+       "between_mean": 26.353333333333335,
+       "at_mean": 134.01333333333332,
+       "notice_d_med": 119.5,
+       "rec_d_med": 22.0,
+       "speed_between": 6.522811344019729,
+       "seen_per_min": 0.030281191418454482,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.2559
+      }
+     },
+     "sphere": {
+      "s0.45": {
+       "n": 1,
+       "rmst": 455.9,
+       "done": 1.0,
+       "task_median": 455.9,
+       "between_gm": 19.749920375687104,
+       "at_gm": 110.60645072667673,
+       "between_mean": 21.48,
+       "at_mean": 130.48666666666668,
+       "notice_d_med": 222.0,
+       "rec_d_med": 31.3,
+       "speed_between": 7.254135338345864,
+       "seen_per_min": 0.0440800175862827,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.0348
+      },
+      "s0.60": {
+       "n": 1,
+       "rmst": 386.09999999999997,
+       "done": 1.0,
+       "task_median": 386.09999999999997,
+       "between_gm": 19.12331192664655,
+       "at_gm": 85.96674023481614,
+       "between_mean": 20.53333333333333,
+       "at_mean": 108.16666666666667,
+       "notice_d_med": 166.5,
+       "rec_d_med": 26.7,
+       "speed_between": 7.221698113207547,
+       "seen_per_min": 0.04886003635419371,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.0618
+      },
+      "s0.75": {
+       "n": 1,
+       "rmst": 757.3,
+       "done": 1.0,
+       "task_median": 757.3,
+       "between_gm": 22.935575426036834,
+       "at_gm": 191.67360513939084,
+       "between_mean": 25.706666666666667,
+       "at_mean": 226.7266666666667,
+       "notice_d_med": 162.8,
+       "rec_d_med": 39.5,
+       "speed_between": 6.911504424778762,
+       "seen_per_min": 0.02473621578738596,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.0966
+      },
+      "s0.90": {
+       "n": 1,
+       "rmst": 363.3,
+       "done": 1.0,
+       "task_median": 363.3,
+       "between_gm": 38.541172064466295,
+       "at_gm": 50.13995666961884,
+       "between_mean": 70.81333333333333,
+       "at_mean": 50.28666666666667,
+       "notice_d_med": 146.5,
+       "rec_d_med": 20.0,
+       "speed_between": 6.9393939393939394,
+       "seen_per_min": 0.07406017112889869,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.1391
+      },
+      "base": {
+       "n": 1,
+       "rmst": 244.9,
+       "done": 1.0,
+       "task_median": 244.9,
+       "between_gm": 19.605201146402692,
+       "at_gm": 51.72713689360838,
+       "between_mean": 21.05333333333333,
+       "at_mean": 60.580000000000005,
+       "notice_d_med": 157.55,
+       "rec_d_med": 20.8,
+       "speed_between": 6.993865030674846,
+       "seen_per_min": 0.06063960639606395,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.1717
+      },
+      "w2.80": {
+       "n": 1,
+       "rmst": 692.9,
+       "done": 1.0,
+       "task_median": 692.9,
+       "between_gm": 22.76071367280613,
+       "at_gm": 72.17916228537514,
+       "between_mean": 25.24666666666667,
+       "at_mean": 205.71999999999994,
+       "notice_d_med": 161.0,
+       "rec_d_med": 16.9,
+       "speed_between": 6.708226221079691,
+       "seen_per_min": 0.020474056944645182,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.1993
+      },
+      "w2.15": {
+       "n": 1,
+       "rmst": 550.1,
+       "done": 1.0,
+       "task_median": 550.1,
+       "between_gm": 28.83077060376023,
+       "at_gm": 76.03489727554114,
+       "between_mean": 35.28,
+       "at_mean": 148.08666666666667,
+       "notice_d_med": 142.8,
+       "rec_d_med": 16.8,
+       "speed_between": 6.679332715477294,
+       "seen_per_min": 0.02761245674740484,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.2268
+      },
+      "w1.50": {
+       "n": 1,
+       "rmst": 465.09999999999997,
+       "done": 1.0,
+       "task_median": 465.09999999999997,
+       "between_gm": 39.10482276620344,
+       "at_gm": 59.944509836516566,
+       "between_mean": 79.26666666666667,
+       "at_mean": 75.76666666666667,
+       "notice_d_med": 167.4,
+       "rec_d_med": 14.1,
+       "speed_between": 6.757714762301918,
+       "seen_per_min": 0.04709760827407886,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.2559
+      }
+     },
+     "sphere2k": {
+      "s0.45": {
+       "n": 1,
+       "rmst": 1800.0,
+       "done": 0.0,
+       "task_median": 1800.0,
+       "between_gm": 11.02,
+       "at_gm": NaN,
+       "between_mean": 11.02,
+       "at_mean": null,
+       "notice_d_med": 32.4,
+       "rec_d_med": null,
+       "speed_between": 7.663636363636363,
+       "seen_per_min": 0.003533333333333333,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.0348
+      },
+      "s0.60": {
+       "n": 1,
+       "rmst": 1800.0,
+       "done": 0.0,
+       "task_median": 1800.0,
+       "between_gm": 11.02,
+       "at_gm": NaN,
+       "between_mean": 11.02,
+       "at_mean": null,
+       "notice_d_med": 21.3,
+       "rec_d_med": null,
+       "speed_between": 7.654545454545455,
+       "seen_per_min": 0.003266666666666667,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.0618
+      },
+      "s0.75": {
+       "n": 1,
+       "rmst": 1800.0,
+       "done": 0.0,
+       "task_median": 1800.0,
+       "between_gm": 11.060000000000002,
+       "at_gm": NaN,
+       "between_mean": 11.06,
+       "at_mean": null,
+       "notice_d_med": 21.5,
+       "rec_d_med": null,
+       "speed_between": 7.585585585585586,
+       "seen_per_min": 0.0030666666666666663,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.0966
+      },
+      "s0.90": {
+       "n": 1,
+       "rmst": 1800.0,
+       "done": 0.0,
+       "task_median": 1800.0,
+       "between_gm": 11.16,
+       "at_gm": NaN,
+       "between_mean": 11.16,
+       "at_mean": null,
+       "notice_d_med": 25.1,
+       "rec_d_med": null,
+       "speed_between": 7.517857142857143,
+       "seen_per_min": 0.00285,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.1391
+      },
+      "base": {
+       "n": 1,
+       "rmst": 1800.0,
+       "done": 0.0,
+       "task_median": 1800.0,
+       "between_gm": 11.28,
+       "at_gm": NaN,
+       "between_mean": 11.28,
+       "at_mean": null,
+       "notice_d_med": 27.5,
+       "rec_d_med": null,
+       "speed_between": 7.442477876106194,
+       "seen_per_min": 0.002693333333333333,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.1717
+      },
+      "w2.80": {
+       "n": 1,
+       "rmst": 1800.0,
+       "done": 0.0,
+       "task_median": 1800.0,
+       "between_gm": 11.44,
+       "at_gm": NaN,
+       "between_mean": 11.44,
+       "at_mean": null,
+       "notice_d_med": 25.6,
+       "rec_d_med": null,
+       "speed_between": 7.321739130434783,
+       "seen_per_min": 0.0024866666666666665,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.1993
+      },
+      "w2.15": {
+       "n": 1,
+       "rmst": 1800.0,
+       "done": 0.0,
+       "task_median": 1800.0,
+       "between_gm": 11.620000000000001,
+       "at_gm": NaN,
+       "between_mean": 11.62,
+       "at_mean": null,
+       "notice_d_med": 34.3,
+       "rec_d_med": null,
+       "speed_between": 7.25,
+       "seen_per_min": 0.0024433333333333334,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.2268
+      },
+      "w1.50": {
+       "n": 1,
+       "rmst": 1800.0,
+       "done": 0.0,
+       "task_median": 1800.0,
+       "between_gm": 27.856805272679775,
+       "at_gm": 1686.2199999999998,
+       "between_mean": 38.599999999999994,
+       "at_mean": 1686.22,
+       "notice_d_med": 32.349999999999994,
+       "rec_d_med": 11.4,
+       "speed_between": 6.5115089514066495,
+       "seen_per_min": 0.006326666666666666,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": null,
+       "alpha": 0.2559
+      }
+     },
+     "split": {
+      "s0.45": {
+       "n": 1,
+       "rmst": 226.26000000000002,
+       "done": 1.0,
+       "task_median": 226.26000000000002,
+       "between_gm": 18.777784533011378,
+       "at_gm": 54.72030268405236,
+       "between_mean": 19.753333333333334,
+       "at_mean": 55.666666666666664,
+       "notice_d_med": 238.3,
+       "rec_d_med": 26.7,
+       "speed_between": 6.636215334420881,
+       "seen_per_min": 0.07794940079893475,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 1.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.8,
+       "alpha": 0.0348
+      },
+      "s0.60": {
+       "n": 1,
+       "rmst": 238.26000000000002,
+       "done": 1.0,
+       "task_median": 238.26000000000002,
+       "between_gm": 19.140505069933536,
+       "at_gm": 59.06662941419573,
+       "between_mean": 20.133333333333336,
+       "at_mean": 59.28666666666667,
+       "notice_d_med": 228.6,
+       "rec_d_med": 27.5,
+       "speed_between": 6.522435897435898,
+       "seen_per_min": 0.07658659924146649,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.809,
+       "alpha": 0.0618
+      },
+      "s0.75": {
+       "n": 1,
+       "rmst": 373.26,
+       "done": 1.0,
+       "task_median": 373.26,
+       "between_gm": 19.593160240108148,
+       "at_gm": 96.90925814534596,
+       "between_mean": 20.606666666666666,
+       "at_mean": 103.81333333333333,
+       "notice_d_med": 201.1,
+       "rec_d_med": 27.6,
+       "speed_between": 6.380877742946709,
+       "seen_per_min": 0.04462530217566478,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 1.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.889,
+       "alpha": 0.0966
+      },
+      "s0.90": {
+       "n": 1,
+       "rmst": 325.46000000000004,
+       "done": 1.0,
+       "task_median": 325.46000000000004,
+       "between_gm": 22.45471401514058,
+       "at_gm": 53.80196304109866,
+       "between_mean": 23.72,
+       "at_mean": 84.76666666666667,
+       "notice_d_med": 155.1,
+       "rec_d_med": 24.3,
+       "speed_between": 6.03551912568306,
+       "seen_per_min": 0.04568875192604006,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 1.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.86,
+       "alpha": 0.1391
+      },
+      "base": {
+       "n": 1,
+       "rmst": 444.66,
+       "done": 1.0,
+       "task_median": 444.66,
+       "between_gm": 23.8843436194349,
+       "at_gm": 104.43852004089247,
+       "between_mean": 25.439999999999998,
+       "at_mean": 122.77999999999999,
+       "notice_d_med": 115.2,
+       "rec_d_med": 20.1,
+       "speed_between": 5.886334610472542,
+       "seen_per_min": 0.03325219743069641,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 1.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.902,
+       "alpha": 0.1717
+      },
+      "w2.80": {
+       "n": 1,
+       "rmst": 344.26,
+       "done": 1.0,
+       "task_median": 344.26,
+       "between_gm": 22.759008525888124,
+       "at_gm": 65.43985121807066,
+       "between_mean": 24.013333333333332,
+       "at_mean": 90.74,
+       "notice_d_med": 130.2,
+       "rec_d_med": 17.7,
+       "speed_between": 5.820512820512821,
+       "seen_per_min": 0.0385202446839499,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.864,
+       "alpha": 0.1993
+      },
+      "w2.15": {
+       "n": 1,
+       "rmst": 492.06,
+       "done": 1.0,
+       "task_median": 492.06,
+       "between_gm": 33.9901118188587,
+       "at_gm": 99.38891461973921,
+       "between_mean": 43.24666666666667,
+       "at_mean": 120.77333333333333,
+       "notice_d_med": 158.0,
+       "rec_d_med": 23.7,
+       "speed_between": 5.490895295902883,
+       "seen_per_min": 0.03293830177153329,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 1.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.897,
+       "alpha": 0.2268
+      },
+      "w1.50": {
+       "n": 1,
+       "rmst": 523.4599999999999,
+       "done": 1.0,
+       "task_median": 523.4599999999999,
+       "between_gm": 24.712499015853066,
+       "at_gm": 124.41512380323125,
+       "between_mean": 26.200000000000003,
+       "at_mean": 148.28666666666666,
+       "notice_d_med": 149.6,
+       "rec_d_med": 19.0,
+       "speed_between": 5.495037220843672,
+       "seen_per_min": 0.022794258373205742,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.913,
+       "alpha": 0.2559
+      }
+     },
+     "street": {
+      "s0.45": {
+       "n": 1,
+       "rmst": 207.26000000000002,
+       "done": 1.0,
+       "task_median": 207.26000000000002,
+       "between_gm": 23.57728034688112,
+       "at_gm": 33.21949549317587,
+       "between_mean": 25.45333333333333,
+       "at_mean": 43.633333333333326,
+       "notice_d_med": 232.2,
+       "rec_d_med": 18.7,
+       "speed_between": 6.5522959183673475,
+       "seen_per_min": 0.09821619001454192,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.0,
+       "alpha": 0.0348
+      },
+      "s0.60": {
+       "n": 1,
+       "rmst": 233.26000000000002,
+       "done": 1.0,
+       "task_median": 233.26000000000002,
+       "between_gm": 23.670084350267505,
+       "at_gm": 38.38094848494848,
+       "between_mean": 25.53333333333333,
+       "at_mean": 52.22,
+       "notice_d_med": 215.8,
+       "rec_d_med": 23.2,
+       "speed_between": 6.4058524173028,
+       "seen_per_min": 0.08063710718897976,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.0,
+       "alpha": 0.0618
+      },
+      "s0.75": {
+       "n": 1,
+       "rmst": 352.06,
+       "done": 1.0,
+       "task_median": 352.06,
+       "between_gm": 23.876881994860174,
+       "at_gm": 88.95664133857605,
+       "between_mean": 25.686666666666667,
+       "at_mean": 91.66666666666667,
+       "notice_d_med": 152.8,
+       "rec_d_med": 25.4,
+       "speed_between": 6.211125158027813,
+       "seen_per_min": 0.05998291085160922,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.0,
+       "alpha": 0.0966
+      },
+      "s0.90": {
+       "n": 1,
+       "rmst": 221.46,
+       "done": 1.0,
+       "task_median": 221.46,
+       "between_gm": 22.59470699654844,
+       "at_gm": 39.54185675971795,
+       "between_mean": 23.893333333333334,
+       "at_mean": 49.92666666666667,
+       "notice_d_med": 154.5,
+       "rec_d_med": 18.5,
+       "speed_between": 6.055630936227951,
+       "seen_per_min": 0.07515646258503401,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 1.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.0,
+       "alpha": 0.1391
+      },
+      "base": {
+       "n": 1,
+       "rmst": 167.46,
+       "done": 1.0,
+       "task_median": 167.46,
+       "between_gm": 22.92385135288041,
+       "at_gm": 28.585753903888385,
+       "between_mean": 24.22666666666667,
+       "at_mean": 31.593333333333334,
+       "notice_d_med": 155.65,
+       "rec_d_med": 20.8,
+       "speed_between": 5.862115127175367,
+       "seen_per_min": 0.08018018018018018,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 2.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.078,
+       "alpha": 0.1717
+      },
+      "w2.80": {
+       "n": 1,
+       "rmst": 466.46000000000004,
+       "done": 1.0,
+       "task_median": 466.46000000000004,
+       "between_gm": 42.207784061572035,
+       "at_gm": 63.924296354965946,
+       "between_mean": 78.52,
+       "at_mean": 76.96666666666665,
+       "notice_d_med": 168.45,
+       "rec_d_med": 18.9,
+       "speed_between": 5.54503367003367,
+       "seen_per_min": 0.054947368421052634,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.017,
+       "alpha": 0.1993
+      },
+      "w2.15": {
+       "n": 1,
+       "rmst": 251.86,
+       "done": 1.0,
+       "task_median": 251.86,
+       "between_gm": 23.632579804180207,
+       "at_gm": 53.31295679335863,
+       "between_mean": 25.006666666666664,
+       "at_mean": 58.94666666666666,
+       "notice_d_med": 137.55,
+       "rec_d_med": 15.3,
+       "speed_between": 5.484415584415585,
+       "seen_per_min": 0.058517337584695094,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 4.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.111,
+       "alpha": 0.2268
+      },
+      "w1.50": {
+       "n": 1,
+       "rmst": 280.46000000000004,
+       "done": 1.0,
+       "task_median": 280.46000000000004,
+       "between_gm": 26.92115224312949,
+       "at_gm": 42.30122819825616,
+       "between_mean": 29.146666666666665,
+       "at_mean": 64.34,
+       "notice_d_med": 112.8,
+       "rec_d_med": 17.5,
+       "speed_between": 5.278212290502793,
+       "seen_per_min": 0.042933810375670844,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 1.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.016,
+       "alpha": 0.2559
+      }
+     },
+     "wrap": {
+      "s0.45": {
+       "n": 1,
+       "rmst": 452.26,
+       "done": 1.0,
+       "task_median": 452.26,
+       "between_gm": 22.428909102867948,
+       "at_gm": 103.36721061914695,
+       "between_mean": 23.873333333333335,
+       "at_mean": 126.88000000000001,
+       "notice_d_med": 213.0,
+       "rec_d_med": 27.5,
+       "speed_between": 6.468750000000001,
+       "seen_per_min": 0.043793485486372706,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.913,
+       "alpha": 0.0348
+      },
+      "s0.60": {
+       "n": 1,
+       "rmst": 338.06,
+       "done": 1.0,
+       "task_median": 338.06,
+       "between_gm": 22.713993713342262,
+       "at_gm": 68.53787977185073,
+       "between_mean": 24.206666666666667,
+       "at_mean": 88.48,
+       "notice_d_med": 215.5,
+       "rec_d_med": 28.2,
+       "speed_between": 6.3525469168900806,
+       "seen_per_min": 0.05341441708691782,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.869,
+       "alpha": 0.0618
+      },
+      "s0.75": {
+       "n": 1,
+       "rmst": 408.06,
+       "done": 1.0,
+       "task_median": 408.06,
+       "between_gm": 23.099885773689774,
+       "at_gm": 91.95276215639494,
+       "between_mean": 24.653333333333336,
+       "at_mean": 111.36666666666667,
+       "notice_d_med": 196.7,
+       "rec_d_med": 29.4,
+       "speed_between": 6.182894736842105,
+       "seen_per_min": 0.04249078850405306,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.895,
+       "alpha": 0.0966
+      },
+      "s0.90": {
+       "n": 1,
+       "rmst": 331.26,
+       "done": 1.0,
+       "task_median": 331.26,
+       "between_gm": 24.153734468715708,
+       "at_gm": 77.13081541698216,
+       "between_mean": 25.933333333333334,
+       "at_mean": 84.48666666666666,
+       "notice_d_med": 145.8,
+       "rec_d_med": 21.0,
+       "speed_between": 5.830827067669174,
+       "seen_per_min": 0.04544959128065394,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 1.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.857,
+       "alpha": 0.1391
+      },
+      "base": {
+       "n": 1,
+       "rmst": 406.66,
+       "done": 1.0,
+       "task_median": 406.66,
+       "between_gm": 40.651640514818475,
+       "at_gm": 48.67400643744382,
+       "between_mean": 62.53333333333333,
+       "at_mean": 73.02000000000001,
+       "notice_d_med": 188.1,
+       "rec_d_med": 24.5,
+       "speed_between": 5.786392405063291,
+       "seen_per_min": 0.04917426669953168,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 5.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.83,
+       "alpha": 0.1717
+      },
+      "w2.80": {
+       "n": 1,
+       "rmst": 291.46000000000004,
+       "done": 1.0,
+       "task_median": 291.46000000000004,
+       "between_gm": 27.52734134072758,
+       "at_gm": 42.67934942897418,
+       "between_mean": 30.953333333333333,
+       "at_mean": 66.2,
+       "notice_d_med": 153.0,
+       "rec_d_med": 22.3,
+       "speed_between": 5.60063224446786,
+       "seen_per_min": 0.045273666092943206,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 0.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.803,
+       "alpha": 0.1993
+      },
+      "w2.15": {
+       "n": 1,
+       "rmst": 406.06,
+       "done": 1.0,
+       "task_median": 406.06,
+       "between_gm": 38.22711586627221,
+       "at_gm": 52.847137485122396,
+       "between_mean": 52.946666666666665,
+       "at_mean": 82.40666666666667,
+       "notice_d_med": 128.2,
+       "rec_d_med": 16.8,
+       "speed_between": 5.499067743940335,
+       "seen_per_min": 0.043574426067637624,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 3.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.843,
+       "alpha": 0.2268
+      },
+      "w1.50": {
+       "n": 1,
+       "rmst": 578.66,
+       "done": 1.0,
+       "task_median": 578.66,
+       "between_gm": 54.66524189452104,
+       "at_gm": 43.36767132099254,
+       "between_mean": 118.5,
+       "at_mean": 74.38666666666667,
+       "notice_d_med": 177.4,
+       "rec_d_med": 21.8,
+       "speed_between": 5.251468531468531,
+       "seen_per_min": 0.03588367664877964,
+       "lost": 0.0,
+       "loss_events": {
+        "drone": 0,
+        "building": 0,
+        "isolated": 0
+       },
+       "loss_events_per_session": 0.0,
+       "loss_ci": [
+        0.0,
+        3.6888794541139354
+       ],
+       "contacts": 5.0,
+       "lost_sessions": 0.0,
+       "wrapped": 0.823,
+       "alpha": 0.2559
+      }
+     }
+    },
+    "ratios": {
+     "single_i4": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "sphere": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "sphere2k": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "split": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "street": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "wrap": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     }
+    },
+    "slopes": {
+     "single": null,
+     "single_i4": null,
+     "sphere": null,
+     "sphere2k": null,
+     "split": null,
+     "street": null,
+     "wrap": null
+    },
+    "slope_ratios": {
+     "single_i4": null,
+     "sphere": null,
+     "sphere2k": null,
+     "split": null,
+     "street": null,
+     "wrap": null
+    },
+    "pairs": {
+     "sphere/single": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "street/single": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "split/street": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "split/sphere": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "street/sphere": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "wrap/street": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "split/wrap": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "single_i4/single": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     },
+     "sphere2k/sphere": {
+      "s0.45": null,
+      "s0.60": null,
+      "s0.75": null,
+      "s0.90": null,
+      "base": null,
+      "w2.80": null,
+      "w2.15": null,
+      "w1.50": null
+     }
+    }
+   }
+  }
+ }
+}

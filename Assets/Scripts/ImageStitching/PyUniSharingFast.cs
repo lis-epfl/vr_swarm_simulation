@@ -48,7 +48,10 @@ public class PyUniSharingFast : MonoBehaviour
              "most face-on view, so nothing is averaged and pose error shows as a seam " +
              "rather than ghosting; Feather cross-fades the overlap, which is only clean " +
              "while the geometry is exact. In a facade wall the views overlap almost " +
-             "everywhere, so Feather ghosts across the whole mosaic. PLANAR only.")]
+             "everywhere, so Feather ghosts across the whole mosaic. Multiband keeps " +
+             "Nearest's partition for the detail and cross-fades only the low " +
+             "frequencies, after matching the views' exposure: the choice for real " +
+             "drones, whose cameras each expose for themselves. PLANAR only.")]
     [SerializeField]
     private PlanarBlendMode planarBlendMode = PlanarBlendMode.Nearest;
 
@@ -146,7 +149,8 @@ public class PyUniSharingFast : MonoBehaviour
         [Tooltip("Panorama width Python renders and Unity uploads to the curved screen. The stitch " +
                  "canvas holds ~1.8x blockImageWidth of detail and the curved screen shows angleRange " +
                  "(90 deg) at ~22 px/deg on a Quest Pro, so 1920 pairs with 1024-wide blocks; larger " +
-                 "only adds upload time (PyUniSharingFast.PanoramaApply in the Profiler).")]
+                 "only adds upload time (PyUniSharingFast.PanoramaApply in the Profiler). " +
+                 "Not used by PLANAR, whose panorama is its own canvas at planarMaxRenderScale.")]
         public int panoramaImageWidth = 600;
 
         [Tooltip("Panorama height Python renders and Unity uploads to the curved screen. Keep " +
@@ -182,6 +186,16 @@ public class PyUniSharingFast : MonoBehaviour
                  "converting into a scratch buffer and copying it in twice. Same bytes; two fewer " +
                  "full-image passes on the main thread per block.")]
         public bool inPlaceReadback = true;
+
+        [Tooltip("Upload the panorama's RGB24 bytes as an R8 texture three times as wide and " +
+                 "unpack them on the GPU (Hidden/Swarm/PanoramaUnpack) into a mipmapped sRGB " +
+                 "render texture, which is what the curved screen shows. Same pixels, byte for " +
+                 "byte. Two reasons: D3D11 has no 24-bit format, so an RGB24 texture is " +
+                 "converted to RGBA32 on the main thread at every upload (the cost grows with " +
+                 "the panorama, which PLANAR now draws at up to 3600x2400); and without mipmaps " +
+                 "a panorama with more pixels than the screen shows aliases instead of looking " +
+                 "sharper. Off is the old path: an RGB24 texture with no mipmaps.")]
+        public bool packedPanoramaUpload = true;
     }
 
     /// <summary>
@@ -378,20 +392,50 @@ public class PyUniSharingFast : MonoBehaviour
         public float manualVerticalFovDeg = 46.4f;
 
         [Header("Canvas & gates")]
+        [Tooltip("The canvas: the frame the mosaic is composed in, and the units of everything " +
+                 "framed against it (the fit, the pan, the estimators' working canvas). Its " +
+                 "aspect is the curved screen's in PLANAR. It is NOT the mosaic's resolution: " +
+                 "Python draws the canvas with as many pixels as the feeds in it need, up to " +
+                 "this times planarMaxRenderScale.")]
         public int planarCanvasWidth = 1200;
+        [Tooltip("See planarCanvasWidth.")]
         public int planarCanvasHeight = 800;
 
-        [Tooltip("How the canvas gets its scale and centre. Fixed uses planarMetresPerPixel " +
-                 "centred on the centre drone — the same patch of plane every frame, so " +
-                 "measurements stay comparable across runs, but correctly framed at only one " +
-                 "standoff. AutoFit fits both to where the views actually land, in quantised " +
-                 "steps so the canvas does not breathe. Zoom and pan apply on top of either.")]
-        public PlanarCanvasMode planarCanvasMode = PlanarCanvasMode.Fixed;
+        [Range(1f, 3.3f)]
+        [Tooltip("The most pixels the mosaic may be drawn with, as a multiple of the canvas: 2.5 " +
+                 "allows the 1200x800 canvas up to 3000x2000. A ceiling, not a setting -- " +
+                 "Python sizes each panorama to hold 1.6 pixels per pixel of the sharpest feed " +
+                 "in it (measured: that keeps 98-99% of a feed's contrast at every scale of " +
+                 "detail; 1.0 keeps two thirds of the finest), and never below the ~2000 px the " +
+                 "headset resolves across the curved screen. Three feeds side by side come out " +
+                 "about 2100 wide, ten of the simulator's at the ceiling. Each panorama carries " +
+                 "its size, and the texture here follows it.\n\n" +
+                 "Why 2.5: it is 1.5x what the headset can show of the screen, which the mipmaps " +
+                 "turn into clean supersampling; past it the pixels cost upload time and cannot " +
+                 "be seen. Zoom (planarZoom) is how to see more of a feed's detail, and keeps " +
+                 "it whole. Unity's upload is main-thread time that grows with the pixel count " +
+                 "(packed: about 0.8 ms a panorama at 2160x810, 5 ms at 3600x2400, thirty " +
+                 "times a second). Python's [PLANAR] line prints the size in use and says BELOW " +
+                 "feed resolution when this ceiling is what holds it under one pixel per feed " +
+                 "pixel. Clamped so neither side exceeds the 4000 px panorama section.")]
+        public float planarMaxRenderScale = 2.5f;
+
+        [Tooltip("How the canvas gets its scale and centre. AutoFit (the default) frames it " +
+                 "on where the views actually land, so the mosaic is never drawn past the " +
+                 "canvas and fills it: it zooms out as soon as the formation needs the room and " +
+                 "back in only once the mosaic has stayed clearly smaller for a second and a " +
+                 "half, so pose noise or a feed dropping out does not make it breathe. Fixed " +
+                 "uses planarMetresPerPixel centred on the centre drone — the same patch of " +
+                 "plane every frame, so measurements stay comparable across runs, but right " +
+                 "at only one standoff and formation: at the defaults (60 x 40 m) every " +
+                 "recorded flight overflowed it. Zoom and pan apply on top of either.")]
+        public PlanarCanvasMode planarCanvasMode = PlanarCanvasMode.AutoFit;
 
         [Tooltip("Canvas scale: how much of the plane fits in the canvas. The output resolution " +
                  "never changes per solve (that would flicker), so this is the lever. Under " +
-                 "Fixed it IS the scale; under AutoFit it is the rest scale the fit is " +
-                 "quantised about and clamped to (+/- 3 octaves).")]
+                 "Fixed it IS the scale; under AutoFit it is only the scale the fit is " +
+                 "bounded by (+/- 3 octaves) and falls back to. In metres per CANVAS pixel: " +
+                 "the mosaic is drawn finer than this, see planarMaxRenderScale.")]
         public float planarMetresPerPixel = 0.05f;
 
         [Header("Canvas zoom & pan (operator view)")]
@@ -399,9 +443,10 @@ public class PyUniSharingFast : MonoBehaviour
         [Tooltip("Magnification on top of the canvas mode's rest scale. A viewing transform " +
                  "only — it never reaches the warp-thread estimators, so zooming in to inspect " +
                  "cannot cost the plane sweep its lock. Real magnification, not pixel " +
-                 "stretching: the source frames are resampled finer. Past roughly 1:1 with the " +
-                 "sharpest view's ground sample distance it stops adding detail, which Python's " +
-                 "periodic [PLANAR] line flags as EMPTY magnification.")]
+                 "stretching: the source frames are resampled finer. Once the mosaic already " +
+                 "holds a couple of pixels per feed pixel it stops adding detail, which Python's " +
+                 "periodic [PLANAR] line flags as EMPTY magnification (the same line prints the " +
+                 "ratio, and BELOW feed resolution when it is under one).")]
         public float planarZoom = 1f;
 
         [Tooltip("Canvas centre offset, as a fraction of the canvas — so half a screen is half " +
@@ -451,20 +496,24 @@ public class PyUniSharingFast : MonoBehaviour
         public bool planarPsnrGateEnabled = false;
 
         [Header("Warp-thread estimators")]
-        [Tooltip("Plane sweep: correct the published plane DISTANCE by scanning candidate " +
-                 "offsets and keeping the one where the views agree best. Fixes the one error " +
-                 "no per-view translation can absorb — a wrong plane distance appears in each " +
-                 "view as a scale about its own footprint. Being a single global number it " +
-                 "cannot fix per-drone error; that is what the pose refiner is for. " +
-                 "Independent of it: either, both or neither may be on.")]
+        [Tooltip("Plane estimate: solve the scene plane from the images — its ORIENTATION as " +
+                 "well as its distance — from learned matches between the views " +
+                 "(planar_align.py). A plane fitted through a handful of GNSS positions is " +
+                 "good to about ten degrees, and that tilt is the largest single error on " +
+                 "real drones. Solved jointly with the pose refiner when both are on; " +
+                 "either, both or neither may be. Set PLANAR_LEGACY_ESTIMATORS=1 for the " +
+                 "older photometric sweep, which scans the distance alone.")]
         public bool planarPlaneSweep = false;
 
-        [Tooltip("Pose refiner: correct each drone's camera position by phase-correlating its " +
-                 "view against the consensus of the others. Absorbs differential GNSS error " +
-                 "and compass bias, which both show up at a facade as a lateral shift of that " +
-                 "view's footprint. Cannot represent scale (use the plane sweep) or the " +
-                 "keystone from a gimbal-pitch bias. Views whose correlation peak is not " +
-                 "clearly dominant are left uncorrected rather than guessed at.")]
+        [Tooltip("Pose refiner: solve a rotation and a position correction per drone from " +
+                 "learned matches between the views (SuperPoint + LightGlue, then a bundle " +
+                 "adjustment through the plane; planar_align.py). Absorbs differential " +
+                 "GNSS error, compass bias and gimbal bias. On a facade of repeating panels " +
+                 "it first picks one consistent alignment across the whole formation, so " +
+                 "no pair can lock on a panel out. A drone it cannot anchor keeps its " +
+                 "published pose and yields to the others where they overlap. Turn both " +
+                 "estimators on for real drones; leave them off with exact simulated " +
+                 "poses, where there is nothing to correct.")]
         public bool planarPoseRefine = false;
 
         [Range(0.5f, 50f)]
@@ -483,15 +532,18 @@ public class PyUniSharingFast : MonoBehaviour
         public int planarSweepSteps = 9;
 
         [Range(0.01f, 1f)]
-        [Tooltip("Low-pass rate applied to both estimators, per warp update. The corrections " +
+        [Tooltip("Low-pass rate applied to both estimators, per warp update (the learned " +
+                 "aligner updates about 3-5 times a second and snaps on its first lock). The corrections " +
                  "are slowly-varying by premise (GNSS bias, plane distance), so heavy smoothing " +
                  "costs nothing and keeps a single bad measurement from reaching the mosaic. " +
                  "1.0 snaps to the raw estimate — useful for seeing what it actually measured.")]
         public float planarRefineRate = 0.25f;
 
-        [Tooltip("Largest per-view correction the refiner may apply, metres. A correlation " +
-                 "peak further out than the pose could plausibly be wrong is a mismatch, not a " +
-                 "measurement. 0 disables the clamp.")]
+        [Tooltip("Largest per-view correction the refiner may apply, metres. Under the " +
+                 "learned aligner this is a plausibility bound, not a clamp: a solution that " +
+                 "moves any drone further than this (and further than 10 m) is discarded " +
+                 "whole and the previous alignment held. Under PLANAR_LEGACY_ESTIMATORS it " +
+                 "clamps each view's shift; 0 disables that clamp.")]
         public float planarRefineMaxShift = 3f;
     }
 
@@ -523,10 +575,9 @@ public class PyUniSharingFast : MonoBehaviour
                  "'height', so a canvas pixel is square on the screen. The arc is ~2.6:1 " +
                  "(radius x angleRange against a 3 m height) while the canvas is ~3:2, and the " +
                  "panorama fills the screen either way — so the mosaic is otherwise stretched " +
-                 "horizontally, which reads as 'not tall enough'. It is the *canvas* aspect that " +
-                 "matters, not panoramaImageWidth/Height: Python resizes the whole canvas into " +
-                 "that buffer, which then fills the whole screen, so the buffer's own aspect " +
-                 "cancels out. Off falls back to planarHeight.")]
+                 "horizontally, which reads as 'not tall enough'. The panorama texture is the " +
+                 "canvas in PLANAR (at planarMaxRenderScale), so this is also what makes a " +
+                 "texel square. Off falls back to planarHeight.")]
         public bool planarMatchCanvasAspect = true;
 
         [Tooltip("Curved screen height in PLANAR when planarMatchCanvasAspect is off, metres. " +
@@ -621,6 +672,7 @@ public class PyUniSharingFast : MonoBehaviour
     private float readInterval { get => bridge.readInterval; set => bridge.readInterval = value; }
     private int maxCapturesPerFrame => bridge.maxCapturesPerFrame;
     private bool inPlaceReadback => bridge.inPlaceReadback;
+    private bool packedPanoramaUpload => bridge.packedPanoramaUpload;
 
     private bool cylindrical { get => classic.cylindrical; set => classic.cylindrical = value; }
     private matcherType typeOfMatcher { get => classic.typeOfMatcher; set => classic.typeOfMatcher = value; }
@@ -651,6 +703,7 @@ public class PyUniSharingFast : MonoBehaviour
     private float manualVerticalFovDeg { get => planar.manualVerticalFovDeg; set => planar.manualVerticalFovDeg = value; }
     private int planarCanvasWidth { get => planar.planarCanvasWidth; set => planar.planarCanvasWidth = value; }
     private int planarCanvasHeight { get => planar.planarCanvasHeight; set => planar.planarCanvasHeight = value; }
+    private float planarMaxRenderScale { get => planar.planarMaxRenderScale; set => planar.planarMaxRenderScale = value; }
     private PlanarCanvasMode planarCanvasMode { get => planar.planarCanvasMode; set => planar.planarCanvasMode = value; }
     private float planarMetresPerPixel { get => planar.planarMetresPerPixel; set => planar.planarMetresPerPixel = value; }
     private float planarZoom { get => planar.planarZoom; set => planar.planarZoom = value; }
@@ -720,6 +773,13 @@ public class PyUniSharingFast : MonoBehaviour
 
     private string panoramaMapName = "PanoramaSharedMemory" + shmNameSuffix;
     private int panoramaImageSize = 0;
+    // The panorama size published to Python: what every stitcher but PLANAR draws (the
+    // bridge's panoramaImageWidth/Height), and the ceiling PLANAR sizes its own canvas under
+    // (canvas x planarMaxRenderScale) -- see ResolvePanoramaWireSize. The panorama textures are
+    // whatever size the last panorama arrived at (panoWidth x panoHeight).
+    private int panoramaWireWidth = 0;
+    private int panoramaWireHeight = 0;
+    private bool planarScaleClampWarned;
 
     private string metadataMapName = "MetadataSharedMemory" + shmNameSuffix;
     // Total bytes WriteMetadata actually writes, including the trailing reserved gap.
@@ -917,7 +977,16 @@ public class PyUniSharingFast : MonoBehaviour
     private const int ERROR_ACCESS_DENIED = 5;
     private const int FlagPosition = 0;             // panorama flag (int32) at region start
     private const int panoramaQualityPosition = 4;  // packed quality word (int32) — see masks below
-    private const int panoramaDataPosition = 8;      // RGB24 panorama data
+    // The size of the panorama that follows, written with it by Python. It is in the header,
+    // not taken from metadata as it used to be, because it is no longer one number a session:
+    // PLANAR draws its canvas with as many pixels as its feeds need, under the size metadata
+    // publishes as a ceiling (ResolvePanoramaWireSize). Each panorama is read at the size
+    // written beside it -- which is also what keeps one rendered for a size this side has
+    // since left (every STABSTITCH <-> PLANAR switch changes it) off the screen: see
+    // PanoramaSizeAcceptable. Mirrors StitcherThreading.py (tools/check_wire_layout.py).
+    private const int panoramaWidthPosition = 8;     // int32
+    private const int panoramaHeightPosition = 12;   // int32
+    private const int panoramaDataPosition = 16;     // RGB24 panorama data
 
     // Packed quality word (PanoramaSharedMemory [4:8]), written by Python's
     // write_panorama_memory. bit 0 = panorama good; bits 1-3 = failing-gate
@@ -1179,6 +1248,12 @@ public class PyUniSharingFast : MonoBehaviour
         // Nothing is averaged, so residual pose error shows as a seam rather than a
         // doubled image.
         Nearest,
+        // Nearest's partition for the detail, cross-faded for the low frequencies, after
+        // matching each view's exposure and white balance to its neighbours'. Fine
+        // structure still comes from exactly one view, so nothing can ghost; what fades
+        // is the brightness step every aircraft's own auto-exposure leaves along a hard
+        // seam. The choice for real drones. planarFeatherPixels sets the fade width.
+        Multiband,
     }
 
     /// <summary>
@@ -1373,7 +1448,16 @@ public class PyUniSharingFast : MonoBehaviour
     // Curved-screen runtime objects; the geometry itself lives in VrDisplaySettings.
     private Material curvedScreenMaterial;
     private MeshRenderer panoramaRenderer;
+    // The texture each panorama is uploaded into: RGB24 on the plain path, the same bytes as
+    // R8 three times as wide on the packed one (packedPanoramaUpload).
     private Texture2D panoTexture;
+    // What the curved screen shows on the packed path: panoTexture unpacked into sRGB RGBA
+    // with a mip chain. Null on the plain path, which shows panoTexture itself.
+    private RenderTexture panoTarget;
+    private Material panoUnpackMaterial;
+    private bool panoUnpackMissingWarned;
+    // Width and height of the panorama panoTexture holds, whichever layout it is in.
+    private int panoWidth, panoHeight;
 
     // Height the current mesh was built with, so Update can notice when the stitcher (or the
     // inspector) asks for a different one. NaN until the first build, which never compares equal.
@@ -1394,6 +1478,13 @@ public class PyUniSharingFast : MonoBehaviour
     private Camera bodyLockCamera;
     private float previousDroneYaw;
     private bool bodyLockInitialized = false;
+    // Lone-drone lock: the drone followed, the frame and physics step last read, and the heading setpoint at
+    // the last two physics steps, in degrees. See InterpolatedLoneHeading.
+    private VelocityControl loneLockVelocity;
+    private int loneLockFrame = -1;
+    private float loneLockFixedTime;
+    private float lonePreviousStepYaw;
+    private float loneCurrentStepYaw;
     // Set when the calibrate key is pressed; consumed the same frame once the centre-drone yaw
     // is known, so the recentre snaps the view onto the (discrete) panorama centre.
     private bool calibrationRequested = false;
@@ -1615,11 +1706,7 @@ public class PyUniSharingFast : MonoBehaviour
             curvedScreenMaterial.SetColor("_EmissionColor", Color.white);
             curvedScreenMaterial.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
             curvedScreenMaterial.EnableKeyword("_EMISSION");
-            panoTexture = new Texture2D(panoramaImageWidth, panoramaImageHeight, TextureFormat.RGB24, false);
-            // The texture object is stable (only its bytes change on each read),
-            // so bind it to the curved-screen material once here.
-            curvedScreenMaterial.mainTexture = panoTexture;
-            curvedScreenMaterial.SetTexture("_EmissionMap", panoTexture);
+            EnsurePanoramaTexture(panoramaWireWidth, panoramaWireHeight, true);
 
             // ScreenSpawn drives the per-drone feed fallback when the panorama is bad.
             if (screenSpawn == null)
@@ -1847,7 +1934,13 @@ public class PyUniSharingFast : MonoBehaviour
                 // Only a panorama that is not already on screen is worth uploading (see
                 // panoramaSeqShift). Sequence 0 is a producer without the counter: upload.
                 int panoramaSeq = (qualityWord >> panoramaSeqShift) & panoramaSeqMask;
-                bool upload = panoramaGood && (panoramaSeq == 0 || panoramaSeq != lastPanoramaSeq);
+                // ... and only at a size this stitcher can have drawn (PanoramaSizeAcceptable).
+                // Anything else is a panorama from before a size change; it is left where it
+                // is, exactly as one already on screen is, and the next frame looks again.
+                int frameWidth = Marshal.ReadInt32(panoramaPtr, panoramaWidthPosition);
+                int frameHeight = Marshal.ReadInt32(panoramaPtr, panoramaHeightPosition);
+                bool upload = panoramaGood && PanoramaSizeAcceptable(frameWidth, frameHeight)
+                              && (panoramaSeq == 0 || panoramaSeq != lastPanoramaSeq);
                 PanoramaQualityWord = qualityWord;
                 if (panoramaSeq != 0 && panoramaSeq != lastSeenPanoramaSeq)
                 {
@@ -1862,7 +1955,14 @@ public class PyUniSharingFast : MonoBehaviour
                     // copy, no per-pixel conversion.
                     using (panoramaLoadMarker.Auto())
                     {
-                        panoTexture.LoadRawTextureData(IntPtr.Add(panoramaPtr, panoramaDataPosition), panoramaImageSize);
+                        // The texture is whatever size this panorama is. It changes a few
+                        // times a flight under PLANAR (Python sizes the mosaic to its feeds on
+                        // a ladder, with a dwell), and at every stitcher switch.
+                        EnsurePanoramaTexture(frameWidth, frameHeight, false);
+                        // The bytes as they are, either way: an RGB24 texture's layout, or an
+                        // R8 texture's three times as wide.
+                        panoTexture.LoadRawTextureData(IntPtr.Add(panoramaPtr, panoramaDataPosition),
+                                                       frameWidth * frameHeight * 3);
                     }
                     lastPanoramaSeq = panoramaSeq;
                 }
@@ -1874,6 +1974,9 @@ public class PyUniSharingFast : MonoBehaviour
                     using (panoramaApplyMarker.Auto())
                     {
                         panoTexture.Apply(false);
+                        // Packed: unpack into the screen's texture, whose mips are generated
+                        // after the blit (autoGenerateMips).
+                        if (panoTarget != null) Graphics.Blit(panoTexture, panoTarget, panoUnpackMaterial);
                     }
                 }
 
@@ -2598,9 +2701,10 @@ public class PyUniSharingFast : MonoBehaviour
     // the stick 1:1 instead of trailing the airframe, and the hold keeps the nose within
     // maxHeadingHoldErrorDeg of it. Absolute like that lock too, so whatever offset the hull modes'
     // stick-steered view had built up when the swarm dwindled to one drone is cleared at once.
+    // Interpolated between physics steps (InterpolatedLoneHeading), so the rig turns every frame.
     private void UpdateBodyYawFromLoneDrone(VelocityControl vc)
     {
-        float commandedYaw = vc.HeadingSetpointRad * Mathf.Rad2Deg;
+        float commandedYaw = InterpolatedLoneHeading(vc);
         float deltaYaw = Mathf.DeltaAngle(bodyYaw, commandedYaw);
         if (deltaYaw == 0f) return;
 
@@ -2611,6 +2715,55 @@ public class PyUniSharingFast : MonoBehaviour
         {
             cameraRigTransform.Rotate(0f, deltaYaw, 0f, Space.World);
         }
+    }
+
+    // The lone drone's heading setpoint in degrees, one physics step behind and interpolated between the last
+    // two steps, as Rigidbody interpolation would place a body (and Sphere360Display places its camera).
+    //
+    // The setpoint only advances in VelocityControl's FixedUpdate, at 50 Hz, so read raw it holds still on
+    // three headset frames in ten at 72 Hz: the rig stopped and caught up all through a turn, and the feed
+    // screen, which is placed from a filtered heading that moves every frame, jerked against the CockpitRoom
+    // (which turns with the rig) by ~0.7 deg peak to peak at the full 40 deg/s. Behind rather than
+    // extrapolated, so the rig never turns past a heading the drone has been given; that costs 20 ms of
+    // latency at the rig, against 10 ms on average before.
+    //
+    // The previous step's value is recovered here rather than recorded in a FixedUpdate ahead of
+    // VelocityControl's, as Sphere360Display records it: that needs an earlier execution order, which would also
+    // move this component's Update ahead of the input and the FPV cameras it reads. The setpoint does not
+    // change between steps, so last frame's reading IS the previous step's whenever one step has passed since,
+    // which at 72 fps is every step. When more have (36 fps, a hitch), the change is split evenly across them,
+    // exact for a steady turn.
+    private float InterpolatedLoneHeading(VelocityControl vc)
+    {
+        float live = vc.HeadingSetpointRad * Mathf.Rad2Deg;
+        float step = Time.fixedDeltaTime;
+        bool continuous = vc == loneLockVelocity && loneLockFrame >= Time.frameCount - 1 && step > 0f;
+        loneLockVelocity = vc;
+        loneLockFrame = Time.frameCount;
+
+        if (!continuous)
+        {
+            // A new lock, or a gap in this one: nothing to interpolate from, and the lock is absolute anyway.
+            lonePreviousStepYaw = loneCurrentStepYaw = live;
+            loneLockFixedTime = Time.fixedTime;
+            return live;
+        }
+
+        if (Time.fixedTime != loneLockFixedTime)
+        {
+            int steps = Mathf.Max(1, Mathf.RoundToInt((Time.fixedTime - loneLockFixedTime) / step));
+            lonePreviousStepYaw = loneCurrentStepYaw + Mathf.DeltaAngle(loneCurrentStepYaw, live) * (steps - 1) / steps;
+            loneCurrentStepYaw = live;
+            loneLockFixedTime = Time.fixedTime;
+        }
+        else if (live != loneCurrentStepYaw)
+        {
+            // Moved without a physics step: a reset (VelocityControl.ResetToPos seeds it from the transform).
+            lonePreviousStepYaw = loneCurrentStepYaw = live;
+        }
+
+        float a = Mathf.Clamp01((Time.time - Time.fixedTime) / step);
+        return Mathf.LerpAngle(lonePreviousStepYaw, loneCurrentStepYaw, a);
     }
 
     // True in the non-hull attitude modes, where the yaw stick spins the drone(s)
@@ -3883,7 +4036,179 @@ public class PyUniSharingFast : MonoBehaviour
         // for the same reason the block section is -- Python now requests that same
         // constant instead of the live size, which is what stopped the two sides denying
         // each other whenever the panorama resolution differed from 4000x4000.
-        panoramaImageSize = panoramaImageWidth * panoramaImageHeight * 3;
+        ResolvePanoramaWireSize(out panoramaWireWidth, out panoramaWireHeight);
+        panoramaImageSize = panoramaWireWidth * panoramaWireHeight * 3;
+    }
+
+    /// <summary>
+    /// The panorama size published to Python: the size every stitcher but PLANAR draws at, and
+    /// the ceiling PLANAR draws under.
+    ///
+    /// Every stitcher but PLANAR draws <c>panoramaImageWidth x Height</c>. PLANAR used to as
+    /// well: its 1200x800 canvas was resized into that buffer -- 2160x810 in the sim scenes,
+    /// another aspect altogether -- and the screen then took the canvas' aspect back, so the
+    /// feeds were resampled twice and shown with fewer rows than they arrived with. Its
+    /// panorama is now the canvas itself, drawn by Python with as many pixels as the feeds in
+    /// it need, and this is the most it may use: <c>planarMaxRenderScale</c> times the canvas.
+    ///
+    /// One scale for both axes, so a canvas pixel stays square on a screen that takes the
+    /// canvas' aspect; brought down together if either side would leave the section.
+    /// </summary>
+    private void ResolvePanoramaWireSize(out int width, out int height)
+    {
+        width = panoramaImageWidth;
+        height = panoramaImageHeight;
+        if (typeOfStitcher != stitcherType.PLANAR || planarCanvasWidth <= 0 || planarCanvasHeight <= 0)
+        {
+            return;
+        }
+
+        float wanted = Mathf.Max(planarMaxRenderScale, 1f);
+        float scale = Mathf.Min(wanted,
+                                (float)maxPanoramaWidth / planarCanvasWidth,
+                                (float)maxPanoramaHeight / planarCanvasHeight);
+        if (scale < wanted && !planarScaleClampWarned)
+        {
+            planarScaleClampWarned = true;
+            Debug.LogWarning($"PyUniSharingFast: planarMaxRenderScale {wanted:0.##} would draw the " +
+                             $"{planarCanvasWidth}x{planarCanvasHeight} canvas past the " +
+                             $"{maxPanoramaWidth}x{maxPanoramaHeight} panorama section; using {scale:0.##}.");
+        }
+        width = Mathf.Max(2, Mathf.RoundToInt(planarCanvasWidth * scale));
+        height = Mathf.Max(2, Mathf.RoundToInt(planarCanvasHeight * scale));
+    }
+
+    /// <summary>
+    /// Whether a panorama of this size is one the running stitcher can have drawn.
+    ///
+    /// Every stitcher but PLANAR draws exactly the published size. PLANAR draws its canvas at
+    /// a scale of its own choosing, so its panoramas have the canvas' aspect (to the pixel that
+    /// rounding costs) and fit under the published ceiling. A panorama that fails this was
+    /// written for another stitcher or another inspector setting, moments before this side
+    /// changed; uploading it would stretch one mode's picture over the other's screen.
+    /// </summary>
+    private bool PanoramaSizeAcceptable(int width, int height)
+    {
+        if (width < 2 || height < 2 || width > panoramaWireWidth || height > panoramaWireHeight)
+        {
+            return false;
+        }
+        if (typeOfStitcher != stitcherType.PLANAR)
+        {
+            return width == panoramaWireWidth && height == panoramaWireHeight;
+        }
+        long skew = (long)width * planarCanvasHeight - (long)height * planarCanvasWidth;
+        return Math.Abs(skew) <= Math.Max(planarCanvasWidth, planarCanvasHeight);
+    }
+
+    /// <summary>
+    /// Makes the panorama textures the given size, and binds the one the screen shows.
+    ///
+    /// A no-op while the size stands. When it has moved the old textures are released. With
+    /// <paramref name="blank"/> the screen's texture starts black, and so does one that is
+    /// kept: that is for a stitcher switch, where the next panorama is a few frames away and
+    /// the alternative is whatever the previous stitcher last drew, on a screen that has just
+    /// changed shape. A texture made for a panorama that is about to be loaded into it needs
+    /// no clearing.
+    ///
+    /// The packed path (<c>packedPanoramaUpload</c>) needs the unpack shader; without it the
+    /// plain path is used, with a warning, rather than showing nothing.
+    /// </summary>
+    private void EnsurePanoramaTexture(int width, int height, bool blank)
+    {
+        if (!enablePanoramaReading || width <= 0 || height <= 0) return;
+
+        bool packed = packedPanoramaUpload;
+        if (packed && panoUnpackMaterial == null)
+        {
+            Shader unpack = Shader.Find("Hidden/Swarm/PanoramaUnpack");
+            if (unpack != null && unpack.isSupported)
+            {
+                panoUnpackMaterial = new Material(unpack) { hideFlags = HideFlags.DontSave };
+            }
+            else
+            {
+                if (!panoUnpackMissingWarned)
+                {
+                    panoUnpackMissingWarned = true;
+                    Debug.LogWarning("PyUniSharingFast: Hidden/Swarm/PanoramaUnpack is missing or " +
+                                     "unsupported; uploading the panorama as RGB24 with no mipmaps.");
+                }
+                packed = false;
+            }
+        }
+
+        bool remake = panoTexture == null || panoWidth != width || panoHeight != height
+                      || packed != (panoTarget != null);
+        if (remake)
+        {
+            ReleasePanoramaTextures();
+            if (packed)
+            {
+                // linear: the bytes are raw channel values, decoded to sRGB by the shader.
+                panoTexture = new Texture2D(3 * width, height, TextureFormat.R8, false, true)
+                {
+                    filterMode = FilterMode.Point,
+                    wrapMode = TextureWrapMode.Clamp,
+                };
+                panoTarget = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32,
+                                               RenderTextureReadWrite.sRGB)
+                {
+                    useMipMap = true,
+                    autoGenerateMips = true,
+                    filterMode = FilterMode.Trilinear,
+                    // The screen curves away from the pilot, so its edges are seen obliquely.
+                    anisoLevel = 4,
+                    wrapMode = TextureWrapMode.Clamp,
+                };
+                panoTarget.Create();
+            }
+            else
+            {
+                panoTexture = new Texture2D(width, height, TextureFormat.RGB24, false);
+            }
+            panoWidth = width;
+            panoHeight = height;
+            // Whatever is in the section next is new to this texture, whatever its number.
+            lastPanoramaSeq = 0;
+        }
+        if (blank)
+        {
+            if (panoTarget != null)
+            {
+                Graphics.Blit(Texture2D.blackTexture, panoTarget);
+            }
+            else
+            {
+                var black = new NativeArray<byte>(width * height * 3, Allocator.Temp,
+                                                  NativeArrayOptions.ClearMemory);
+                panoTexture.LoadRawTextureData(black);
+                panoTexture.Apply(false);
+                black.Dispose();
+            }
+            lastPanoramaSeq = 0;
+        }
+
+        // The texture objects are stable between size changes (only their contents change on
+        // each read), so binding here is binding once.
+        Texture shown = panoTarget != null ? (Texture)panoTarget : panoTexture;
+        if (curvedScreenMaterial != null && curvedScreenMaterial.mainTexture != shown)
+        {
+            curvedScreenMaterial.mainTexture = shown;
+            curvedScreenMaterial.SetTexture("_EmissionMap", shown);
+        }
+    }
+
+    private void ReleasePanoramaTextures()
+    {
+        if (panoTexture != null) Destroy(panoTexture);
+        panoTexture = null;
+        if (panoTarget != null)
+        {
+            panoTarget.Release();
+            Destroy(panoTarget);
+        }
+        panoTarget = null;
     }
 
     private void CreateMemoryMaps()
@@ -4073,16 +4398,9 @@ public class PyUniSharingFast : MonoBehaviour
                 EnsureConvertedBlockBuffer();
             }
 
-            // Update reusable resources for panorama reading
-            if (enablePanoramaReading)
-            {
-                panoTexture = new Texture2D(panoramaImageWidth, panoramaImageHeight, TextureFormat.RGB24, false);
-                if (curvedScreenMaterial != null)
-                {
-                    curvedScreenMaterial.mainTexture = panoTexture;
-                    curvedScreenMaterial.SetTexture("_EmissionMap", panoTexture);
-                }
-            }
+            // Nothing to do for the panorama texture: it follows the size each panorama
+            // arrives with. (This used to make a new texture on every inspector change,
+            // whether or not the size had moved, and never released the old one.)
         }
     }
 
@@ -4164,8 +4482,14 @@ public class PyUniSharingFast : MonoBehaviour
         {
             WriteMetadata();
         }
+        // PLANAR's panorama is its own canvas, so the switch moves the panorama size. That is
+        // a payload length inside PanoramaSharedMemory, not the section, which stays as it
+        // was created; the texture follows the first panorama of the new stitcher, and is
+        // blanked until then.
+        if (panoTexture != null) EnsurePanoramaTexture(panoWidth, panoHeight, true);
 
-        Debug.Log($"PyUniSharingFast: stitcher switched to {typeOfStitcher}.");
+        Debug.Log($"PyUniSharingFast: stitcher switched to {typeOfStitcher} " +
+                  $"(panorama up to {panoramaWireWidth}x{panoramaWireHeight}).");
     }
 
     private void WriteMetadata()
@@ -4186,9 +4510,11 @@ public class PyUniSharingFast : MonoBehaviour
         // stride, so this no longer sizes anything on either side.
         Marshal.WriteInt32(metadataPtr, offset, blockImageCount);
         offset += 4;
-        Marshal.WriteInt32(metadataPtr, offset, panoramaImageWidth);
+        // The size the panorama travels at -- under PLANAR the most it may: its canvas times
+        // planarMaxRenderScale, rather than the bridge's panoramaImageWidth/Height.
+        Marshal.WriteInt32(metadataPtr, offset, panoramaWireWidth);
         offset += 4;
-        Marshal.WriteInt32(metadataPtr, offset, panoramaImageHeight);
+        Marshal.WriteInt32(metadataPtr, offset, panoramaWireHeight);
         offset += 4;
 
         byte[] stringBytes = Encoding.UTF8.GetBytes(typeOfStitcher.ToString());
@@ -4381,6 +4707,8 @@ public class PyUniSharingFast : MonoBehaviour
         AsyncGPUReadback.WaitAllRequests();
         DestroyMemoryMaps();
         if (convertedBlock.IsCreated) convertedBlock.Dispose();
+        ReleasePanoramaTextures();
+        if (panoUnpackMaterial != null) Destroy(panoUnpackMaterial);
     }
 
     void OnApplicationQuit()

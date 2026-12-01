@@ -1,0 +1,622 @@
+<title>Pooled trial results</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* The study pages' family: S4's page's styles, inlined at build (trials_concise via swarmtune_report.s4_style), then the
+   trial pages' additions. The text of this page follows ASD-STE100 (Simplified Technical English). */
+/*__S4_STYLE__*/
+:root { --k-swarm: var(--c-street); --k-single: var(--c-single); --k-sphere: var(--c-pass); }
+.backs { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+table.dt td.l, table.dt th.l { text-align: left; white-space: normal; min-width: 90px; font-family: var(--font-body); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 16px; }
+.cards > .box { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.cards > .box.wide { grid-column: 1 / -1; }
+.cards .cap p, .cards .cap li { font-size: 0.92rem; color: var(--ink-2); }
+.keyline { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; font-size: 0.88rem; color: var(--ink-2); padding-block: 0 18px; }
+.keyline b { color: var(--ink); }
+.dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.qfig { display: grid; gap: 12px; min-width: 0; }
+.qfig > h4 { font: 600 0.82rem/1.3 var(--font-body); color: var(--ink); margin: 0 0 4px; }
+.notes ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 7px; }
+.notes li { font-size: 0.93rem; color: var(--ink-2); }
+.notes li b { color: var(--ink); }
+.notes li .code { white-space: normal; }
+.ste { font-size: 0.82rem; color: var(--muted); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.pair > div { min-width: 0; }
+.pair h4 { font: 600 0.82rem/1.3 var(--font-body); color: var(--ink); margin: 0 0 4px; }
+.stack { display: grid; gap: 14px; min-width: 0; }
+.banner { border: 1px solid var(--warn); background: var(--warn-bg); border-radius: var(--r); padding: 12px 16px; font-size: 0.94rem; }
+.banner b { color: var(--ink); }
+table.dt tr.prac td { color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <div class="backs"><a class="back" id="back-index" href="#" target="_blank" rel="noopener" hidden>← User Trial Index</a>
+        <a class="back" id="nav-prev" href="#" target="_blank" rel="noopener" hidden></a><a class="back" id="nav-next" href="#" target="_blank" rel="noopener" hidden></a></div>
+      <p class="eyebrow" id="eyebrow"></p>
+      <h1 id="h1"></h1>
+      <div class="lead" id="lead"></div>
+    </div>
+    <div class="answer-box" id="answer-box"></div>
+  </header>
+  <div class="keyline" id="keyline"></div>
+  <nav class="tabs" role="tablist" aria-label="Sections" id="tabs"></nav>
+  <main id="main"></main>
+</div>
+
+<!--__RV_INLINE__-->
+<script>/*__REPLAY_VIEW__*/</script>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+try { const el = document.getElementById("rv-inline"); if (el) window.RV_INLINE = JSON.parse(el.textContent); } catch (e) { /* none */ }
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const ok = x => x !== null && x !== undefined && !Number.isNaN(x);
+const fmt = (x, nd = 2) => ok(x) ? Number(x).toFixed(nd) : "–";
+const secs = x => ok(x) ? `${Math.round(x)} s` : "–";
+const mmss = x => ok(x) ? `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}` : "–";
+const times = r => ok(r) ? `×${r.toFixed(2)}` : "–";
+const pv = p => !ok(p) ? "–" : p < 0.001 ? "< 0.001" : p.toFixed(p < 0.1 ? 3 : 2);
+const N = D.notes, ST = D.stats, RUNS = D.runs, PILOTS = D.pilots;
+const CONDS = {single: "Single drone", swarm: "Swarm", sphere: "360 sphere"};
+const cname = c => CONDS[c].toLowerCase();
+const COND_ORDER = ["single", "swarm", "sphere"];
+const kCol = c => `var(--k-${c || "single"})`;
+const TITLE = r => `${r.pid}, flight ${r.order}: ${CONDS[r.cond]} t${r.trial}`;
+const BY_ANSWER = D.phase_rule === "answer";
+const MEAS = {
+  total: D.timed ? {name: "Total time", def: D.total_def || "The total time is the time from the start line to the last answer."}
+                 : {name: "Recording length", def: "The recording length is the time from Play to the end of the recording. It is not a task time."},
+  search: {name: "Time at the goals", def: BY_ANSWER ? "The time at the goals is the sum, for the three goals, of the time from the entry into the goal zone to the answer."
+                                                      : "The time at the goals is the sum, for the three goals, of the time from the entry into the goal zone to the last exit before the next goal zone."},
+  transit: {name: "Time between the goals", def: BY_ANSWER ? "The time between the goals is the sum, for the three goals, of the time from the previous answer to the entry into the goal zone. The first part starts at the start line."
+                                                            : "The time between the goals is the sum, for the three goals, of the time from the exit from the previous goal zone to the entry into the goal zone. The first part starts at the start line."}};
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const andList = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+const includes1 = (lo, hi) => ok(lo) && ok(hi) && lo < 1 && hi > 1;
+
+// ---------------------------------------------------------------- tooltip and chart helpers (the family's)
+const TIP = document.createElement("div");
+TIP.className = "tip"; TIP.hidden = true; TIP.setAttribute("role", "status");
+document.body.appendChild(TIP);
+function tipShow(x, y, title, rows) {
+  TIP.replaceChildren();
+  const t = document.createElement("div"); t.className = "t"; t.textContent = title; TIP.appendChild(t);
+  for (const [col, val, lab] of rows) {
+    const r = document.createElement("div"); r.className = "tr";
+    const k = document.createElement("span"); k.className = "k"; k.style.borderColor = col;
+    const b = document.createElement("b"); b.textContent = val;
+    const l = document.createElement("span"); l.textContent = lab;
+    r.append(k, b, l); TIP.appendChild(r);
+  }
+  TIP.hidden = false;
+  const pad = 14, w = TIP.offsetWidth, h = TIP.offsetHeight;
+  let px = x + pad, py = y + pad;
+  if (px + w > innerWidth - 8) px = x - w - pad;
+  if (py + h > innerHeight - 8) py = y - h - pad;
+  TIP.style.left = Math.max(8, px) + "px"; TIP.style.top = Math.max(8, py) + "px";
+}
+function tipHide() { TIP.hidden = true; }
+function hoverMarks(root, rowsFor) {
+  root.querySelectorAll("[data-i]").forEach(m => {
+    const i = +m.dataset.i;
+    m.addEventListener("pointermove", ev => { const [t, rows] = rowsFor(i); tipShow(ev.clientX, ev.clientY, t, rows); });
+    m.addEventListener("pointerleave", tipHide);
+    m.addEventListener("focus", () => { const b = m.getBoundingClientRect(), [t, rows] = rowsFor(i); tipShow(b.right, b.top, t, rows); });
+    m.addEventListener("blur", tipHide);
+  });
+}
+const cw = (el, lo = 260, hi = 1080) => Math.max(lo, Math.min(hi, Math.round(el.clientWidth || 640)));
+function observe(el, draw) {
+  let w = 0;
+  new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && Math.abs(n - w) > 24) { w = n; requestAnimationFrame(draw); } }).observe(el);
+}
+const svgOf = (Wd, H, label, g) => `<svg viewBox="0 0 ${Wd} ${H}" style="max-width:${Wd}px" role="img" aria-label="${esc(label)}">${g}</svg>`;
+function niceMax(v) { const s = [10, 20, 25, 50, 100, 120, 150, 200, 250, 300, 400, 500, 600, 750, 900, 1000, 1200]; const step = s.find(x => v / x <= 5) || 300; return {step, top: Math.ceil(v / step) * step}; }
+const quant = (v, q) => { const s = v.slice().sort((a, b) => a - b), h = (s.length - 1) * q, lo = Math.floor(h);
+  return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (h - lo); };
+
+// All the runs of each condition: a box over the runs (two or three runs: the median only), each run a dot, the dots of
+// one pilot in one vertical line, and ◆ the geometric mean, which the ratios use.
+function boxChart(el, m) {
+  const col = ST[m].col, cols = COND_ORDER.filter(c => RUNS.some(r => r.cond === c && ok(r[col])));
+  const Wd = Math.min(620, cw(el, 280)), H = 280, mg = {l: 46, r: 8, t: 14, b: 46};
+  const {step, top} = niceMax(Math.max(1, ...RUNS.map(r => r[col]).filter(ok)) * 1.05);
+  const yy = v => mg.t + (H - mg.t - mg.b) * (1 - v / top);
+  const w = (Wd - mg.l - mg.r) / cols.length, marks = [];
+  let g = "", hits = "";
+  for (let v = 0; v <= top + 1e-9; v += step) g += `<line class="gridl" x1="${mg.l}" x2="${Wd - mg.r}" y1="${yy(v)}" y2="${yy(v)}"/><text x="${mg.l - 6}" y="${yy(v) + 4}" text-anchor="end">${v}</text>`;
+  g += `<text x="${mg.l - 34}" y="${mg.t + 2}" text-anchor="start" style="font-size:10px">s</text>`;
+  cols.forEach((c, i) => {
+    const cx = mg.l + w * (i + 0.5), rs = RUNS.filter(r => r.cond === c && ok(r[col])), v = rs.map(r => r[col]);
+    const pids = PILOTS.filter(p => rs.some(r => r.pid === p)), bw = Math.min(w * 0.62, 140), colr = kCol(c);
+    const lane = pid => cx + ((pids.indexOf(pid) + 0.5) / pids.length - 0.5) * bw * 0.8;
+    g += `<text class="lbl" x="${cx}" y="${H - mg.b + 18}" text-anchor="middle">${esc(CONDS[c])}</text>`;
+    g += `<text x="${cx}" y="${H - mg.b + 33}" text-anchor="middle">${plural(rs.length, "run", "runs")} · ${plural(pids.length, "pilot", "pilots")}</text>`;
+    const med = quant(v, 0.5), bx = cx - bw / 2;
+    if (v.length >= 4) {
+      const q1 = quant(v, 0.25), q3 = quant(v, 0.75), iqr = q3 - q1, cap = bw * 0.22;
+      const wlo = Math.min(...v.filter(x => x >= q1 - 1.5 * iqr)), whi = Math.max(...v.filter(x => x <= q3 + 1.5 * iqr));
+      g += `<rect x="${bx}" y="${yy(q3)}" width="${bw}" height="${Math.max(1, yy(q1) - yy(q3))}" rx="3" fill="${colr}" fill-opacity="0.16" stroke="${colr}" stroke-width="1.5"/>`;
+      for (const [a, b] of [[q3, whi], [q1, wlo]]) g += `<line x1="${cx}" x2="${cx}" y1="${yy(a)}" y2="${yy(b)}" stroke="var(--ink-2)" stroke-width="1.2"/><line x1="${cx - cap}" x2="${cx + cap}" y1="${yy(b)}" y2="${yy(b)}" stroke="var(--ink-2)" stroke-width="1.2"/>`;
+      const k = marks.length; marks.push({kind: "box", c, n: v.length, q1, med, q3, wlo, whi});
+      hits += `<rect class="hit" data-i="${k}" tabindex="0" x="${bx}" y="${yy(whi) - 4}" width="${bw}" height="${yy(wlo) - yy(whi) + 8}"/>`;
+    }
+    g += `<line x1="${bx}" x2="${bx + bw}" y1="${yy(med)}" y2="${yy(med)}" stroke="var(--ink)" stroke-width="2.5"/>`;
+    pids.forEach(pid => {
+      const pr = rs.filter(r => r.pid === pid).sort((a, b) => a.order - b.order);
+      pr.forEach((r, j) => {
+        const x = (lane(pid) + (j - (pr.length - 1) / 2) * 4).toFixed(1), y = yy(r[col]).toFixed(1);
+        g += `<circle cx="${x}" cy="${y}" r="4.3" fill="${colr}" stroke="var(--panel)" stroke-width="1.4"/>`;
+        const k = marks.length; marks.push({kind: "run", r});
+        hits += `<circle class="hit" data-i="${k}" tabindex="0" cx="${x}" cy="${y}" r="7"/>`;
+      });
+    });
+    const p = ST[m].per[c], gx = bx + bw + 10, gy = yy(p.gm);
+    g += `<path d="M${gx} ${gy - 6} L${gx + 6} ${gy} L${gx} ${gy + 6} L${gx - 6} ${gy} Z" fill="var(--ink)"/>`;
+    const k = marks.length; marks.push({kind: "gm", c, p});
+    hits += `<circle class="hit" data-i="${k}" tabindex="0" cx="${gx}" cy="${gy}" r="8"/>`;
+  });
+  el.innerHTML = `<h4>All runs, pooled</h4>` + svgOf(Wd, H, `${MEAS[m].name}: all runs of each condition`, g + hits) +
+    `<p class="small muted">Each dot is one run. In each condition, the dots of one pilot are in one vertical line, and the pilots are in the order of the Setup tab. The box contains the middle half of the runs, and the thick line is the median. ◆ is the geometric mean.${cols.some(c => RUNS.filter(r => r.cond === c && ok(r[col])).length < 4) ? " A condition with less than four runs has no box." : ""}</p>`;
+  hoverMarks(el, i => {
+    const x = marks[i];
+    if (x.kind === "run") return [TITLE(x.r), [[kCol(x.r.cond), secs(x.r[col]), MEAS[m].name.toLowerCase()]]];
+    if (x.kind === "gm") return [`${CONDS[x.c]}: geometric mean`, [[kCol(x.c), secs(x.p.gm), `${plural(x.p.n, "run", "runs")}, mean ${secs(x.p.mean)}`]]];
+    return [`${CONDS[x.c]}: ${plural(x.n, "run", "runs")}`, [[kCol(x.c), secs(x.med), "median"], [kCol(x.c), `${secs(x.q1)} to ${secs(x.q3)}`, "middle half"],
+      [kCol(x.c), `${secs(x.wlo)} to ${secs(x.whi)}`, "whiskers"]]];
+  });
+}
+
+// The ratios on a log scale: swarm ÷ single drone with its two intervals, swarm ÷ 360 sphere as a point only.
+function ratioChart(el, m) {
+  const rows = [["single", "Swarm ÷ single drone"], ["sphere", "Swarm ÷ 360 sphere"]].map(([b, label]) => ({b, label, c: ST[m].cmp[b]})).filter(x => x.c);
+  const vals = rows.flatMap(x => [x.c.ratio, x.c.lo, x.c.hi, x.c.boot_lo, x.c.boot_hi]).filter(ok);
+  let lo = 0.25, hi = 4; while (Math.min(...vals) < lo) lo /= 2; while (Math.max(...vals) > hi) hi *= 2;
+  const Wd = Math.min(620, cw(el, 280)), rh = 46, mg = {l: 14, r: 14, t: 18, b: 22}, H = mg.t + rows.length * rh + mg.b;
+  const xx = r => mg.l + (Wd - mg.l - mg.r) * (Math.log(r) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
+  let g = "", hits = "";
+  for (let r = lo; r <= hi * 1.0001; r *= 2) {
+    const one = Math.abs(r - 1) < 1e-9;
+    g += `<line x1="${xx(r)}" x2="${xx(r)}" y1="${mg.t - 4}" y2="${H - mg.b}" stroke="${one ? "var(--ink)" : "var(--grid)"}" stroke-width="${one ? 1.4 : 1}"/>`;
+    g += `<text x="${xx(r)}" y="${H - 6}" text-anchor="middle">×${r >= 1 ? r : r.toFixed(r < 0.25 ? 3 : 2)}</text>`;
+  }
+  g += `<text x="${mg.l}" y="10" style="font-size:10px">← less time with the swarm</text><text x="${Wd - mg.r}" y="10" text-anchor="end" style="font-size:10px">more time with the swarm →</text>`;
+  rows.forEach((x, i) => {
+    const y = mg.t + i * rh + 24, c = x.c;
+    g += `<text class="lbl" x="${mg.l}" y="${y - 12}">${esc(x.label)}</text>`;
+    if (c.tested) {
+      g += `<line x1="${xx(c.lo)}" x2="${xx(c.hi)}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/>`;
+      if (ok(c.boot_lo)) {
+        g += `<line x1="${xx(c.boot_lo)}" x2="${xx(c.boot_hi)}" y1="${y + 9}" y2="${y + 9}" stroke="var(--ink-2)" stroke-width="1.5"/>`;
+        for (const v of [c.boot_lo, c.boot_hi]) g += `<line x1="${xx(v)}" x2="${xx(v)}" y1="${y + 5}" y2="${y + 13}" stroke="var(--ink-2)" stroke-width="1.5"/>`;
+      }
+      g += `<path d="M${xx(c.ratio)} ${y - 7} L${xx(c.ratio) + 7} ${y} L${xx(c.ratio)} ${y + 7} L${xx(c.ratio) - 7} ${y} Z" fill="var(--ink)"/>`;
+    } else {
+      g += `<path d="M${xx(c.ratio)} ${y - 7} L${xx(c.ratio) + 7} ${y} L${xx(c.ratio)} ${y + 7} L${xx(c.ratio) - 7} ${y} Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6"/>`;
+      g += `<text x="${Wd - mg.r}" y="${y - 12}" text-anchor="end" style="font-size:11px">no test: ${plural(c.pilots_b.length, "pilot", "pilots")}, ${plural(c.n_b, "run", "runs")}</text>`;
+    }
+    hits += `<circle class="hit" data-i="${i}" tabindex="0" cx="${xx(c.ratio)}" cy="${y}" r="10"/>`;
+  });
+  el.innerHTML = svgOf(Wd, H, `${MEAS[m].name}: the swarm ratios`, g + hits) +
+    `<p class="small muted">◆ the ratio of the geometric means. Thick line: the 95% interval (Welch t test, each run one observation). Thin line: the pilot bootstrap interval. ◇ a ratio with no test. The scale is logarithmic.</p>`;
+  hoverMarks(el, i => { const x = rows[i], c = x.c;
+    const r = [["var(--ink)", times(c.ratio), `swarm ${secs(c.gm_a)} against ${secs(c.gm_b)} (geometric means)`]];
+    if (c.tested) r.push(["var(--ink)", `${times(c.lo)} to ${times(c.hi)}`, `95% interval, p ${pv(c.p)}`]);
+    if (c.tested && ok(c.boot_lo)) r.push(["var(--ink-2)", `${times(c.boot_lo)} to ${times(c.boot_hi)}`, "pilot bootstrap interval"]);
+    else r.push(["var(--ink-2)", "no test", `only ${andList(c.pilots_b)} flew the ${cname(x.b)}`]);
+    return [x.label, r]; });
+}
+
+// ---------------------------------------------------------------- the words the numbers give
+function clearText(c) {
+  if (!c.tested) return "";
+  const a = includes1(c.lo, c.hi), b = ok(c.boot_lo) ? includes1(c.boot_lo, c.boot_hi) : a;     // no bootstrap under 4 pilots
+  if (!a && !b) return "The difference is clear.";
+  if (a && b) return "The difference is not clear.";
+  return "The two intervals do not agree: the difference is not clear.";
+}
+function verdict(c) {
+  if (!c || !c.tested) return ["na", "No test"];
+  const t = clearText(c);
+  if (t === "The difference is clear.") return c.ratio < 1 ? ["yes", "Swarm: less time"] : ["no", "Swarm: more time"];
+  return ["part", "No clear difference"];
+}
+function pctText(c, other) {
+  const pct = Math.round(100 * Math.abs(1 - c.ratio));
+  return `The swarm used ${pct}% ${c.ratio < 1 ? "less" : "more"} time than the ${other}`;
+}
+function answerLine(m, n) {
+  const c = ST[m].cmp.single;
+  if (!c) return `<li><b>${MEAS[m].name}:</b> no comparison.</li>`;
+  return `<li><b>${MEAS[m].name}: ${times(c.ratio)}.</b> ${pctText(c, "single drone")} (geometric means ${secs(c.gm_a)} and ${secs(c.gm_b)}).
+    ${c.tested ? `The 95% interval is ${times(c.lo)} to ${times(c.hi)} (p ${pv(c.p)}). ${clearText(c)}` : noTest(c)} <a href="#q${n}">More</a></li>`;
+}
+const noTest = c => `There is no statistical test, because there is only ${esc(c.why || "one pilot")}.`;
+function sphereLine() {
+  const c = ST.total.cmp.sphere;
+  if (!c) return "";
+  return `<li><b>Against the 360 sphere: ${times(c.ratio)}.</b> ${pctText(c, "360 sphere")}. Only ${esc(andList(c.pilots_b))} flew the 360 sphere (${plural(c.n_b, "run", "runs")}).
+    ${c.tested ? `The 95% interval is ${times(c.lo)} to ${times(c.hi)} (p ${pv(c.p)}).` : "There is no statistical test for this."}</li>`;
+}
+
+// ---------------------------------------------------------------- the masthead
+function MASTHEAD() {
+  if (D.index) { const a = $("#back-index"); a.href = D.index; a.hidden = false; }
+  for (const [id, t, label] of [["#nav-prev", D.nav.prev, `← ${D.nav.prev}`], ["#nav-next", D.nav.next, `${D.nav.next} →`]])
+    if (t && D.pages[t]) { const a = $(id); a.href = D.pages[t]; a.textContent = label; a.hidden = false; }
+  const dates = (D.dates || []).map(d => `${+d.slice(6, 8)}/${+d.slice(4, 6)}`).join(", ");
+  $("#eyebrow").textContent = `User trial · ${D.test} · ${dates} ${(D.dates[0] || "").slice(0, 4)} · ${(D.city || []).join(", ")} · ${plural(PILOTS.length, "pilot", "pilots")} · ${plural(D.n_runs, D.timed ? "run" : "recording", D.timed ? "runs" : "recordings")}`;
+  $("#h1").textContent = N.title.includes("·") ? N.title.split("·").slice(1).join("·").trim() : N.title;
+  $("#lead").innerHTML = (N.summary || "").replace(/<p>/g, '<p class="lead">');
+  $("#answer-box").innerHTML = `<p class="eyebrow">The short answer</p><ol>${answerLine("total", 1)}${answerLine("search", 2)}${answerLine("transit", 3)}${sphereLine()}</ol>`;
+  $("#keyline").innerHTML = COND_ORDER.filter(c => RUNS.some(r => r.cond === c)).map(c =>
+    `<span><span class="dot" style="background:${kCol(c)}"></span><b>${CONDS[c]}</b> (${plural(RUNS.filter(r => r.cond === c).length, "run", "runs")})</span>`).join("") +
+    `<span><b>Ratio</b>: swarm ÷ the other condition, from the geometric means</span>`;
+}
+
+// ---------------------------------------------------------------- tabs
+const TABS = [["results", "Results"], ["pilots", "Pilots"], ["setup", "Setup"], ["flights", "Flights"], ["data", "Data"], ["terms", "Terms"]];
+const RENDER = {}, KEEP = {};
+let CURRENT = null, PLAYER = null;
+const TABKEY = `trialconcise_${D.test}`;
+function show(id, anchor) {
+  for (const b of document.querySelectorAll(".tab-btn")) b.setAttribute("aria-selected", b.dataset.id === id);
+  if (CURRENT === "flights" && PLAYER && id !== "flights") PLAYER.hide();
+  const mm = $("#main");
+  mm.replaceChildren();
+  let sec = KEEP[id];
+  if (sec) { mm.appendChild(sec); if (id === "flights" && PLAYER) PLAYER.show(); }
+  else {
+    sec = document.createElement("section");
+    sec.className = "tab"; sec.id = `tab-${id}`; sec.setAttribute("role", "tabpanel");
+    mm.appendChild(sec);
+    RENDER[id](sec);
+    if (id === "flights") KEEP[id] = sec;
+  }
+  CURRENT = id;
+  try { localStorage.setItem(TABKEY, id); } catch (e) { /* private window */ }
+  const target = anchor && document.getElementById(anchor);
+  if (target) requestAnimationFrame(() => target.scrollIntoView({block: "start"}));
+}
+$("#tabs").innerHTML = TABS.map(([id, label]) => `<button class="tab-btn" role="tab" data-id="${id}" aria-selected="false">${label}</button>`).join("");
+for (const b of document.querySelectorAll(".tab-btn")) b.addEventListener("click", () => show(b.dataset.id));
+function route(h) {
+  if (/^q\d$/.test(h) || /^card-/.test(h)) { show("results", h); return true; }
+  if (/^pilot-/.test(h) || h === "learning" || h === "by-pilot") { show("pilots", h); return true; }
+  if (h.startsWith("watch:")) {
+    const stem = h.slice(6);
+    show("flights");
+    const gi = PLAYER ? D.replay.groups.findIndex(g => g.flights.some(f => f.id === stem)) : -1;
+    if (gi >= 0) PLAYER.selectGroup(gi, D.replay.groups[gi].flights.find(f => f.id === stem));
+    return true;
+  }
+  if (TABS.some(t => t[0] === h)) { show(h); return true; }
+  return false;
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const h = a.getAttribute("href").slice(1);
+  if (route(h)) { e.preventDefault(); if (TABS.some(t => t[0] === h)) $("#tabs").scrollIntoView({block: "start"}); }
+});
+const watch = (stem, text) => D.replay.groups.some(g => g.flights.some(f => f.id === stem)) ? `<a class="watch" href="#watch:${stem}">${esc(text)}</a>` : "";
+
+// ---------------------------------------------------------------- results
+function qCard(n, m) {
+  const S = ST[m], c = S.cmp.single, sp = S.cmp.sphere, [cls, txt] = verdict(c);
+  const conds = COND_ORDER.filter(k => S.per[k]);
+  const items = [
+    `<li><b>Runs:</b> ${conds.map(k => `${cname(k)} ${S.per[k].n} (${plural(S.per[k].pilots.length, "pilot", "pilots")})`).join(", ")}.</li>`,
+    `<li><b>Median:</b> ${conds.map(k => `${cname(k)} ${secs(S.per[k].median)}`).join(", ")}.</li>`];
+  if (c) {
+    items.push(`<li><b>Swarm ÷ single drone: ${times(c.ratio)}.</b> The geometric means are ${secs(c.gm_a)} and ${secs(c.gm_b)}.
+      ${c.tested ? `The 95% interval is ${times(c.lo)} to ${times(c.hi)}, with p ${pv(c.p)}. The interval ${includes1(c.lo, c.hi) ? "includes" : "does not include"} ×1.` : noTest(c)}</li>`);
+    if (c.tested) items.push(ok(c.boot_lo) ? `<li><b>Pilot bootstrap interval:</b> ${times(c.boot_lo)} to ${times(c.boot_hi)}. It ${includes1(c.boot_lo, c.boot_hi) ? "includes" : "does not include"} ×1.</li>`
+      : `<li><b>Pilot bootstrap interval:</b> none. Fewer than 4 pilots flew these conditions, and a bootstrap with so few pilots gives only the range of their own ratios.</li>`);
+  }
+  if (sp) items.push(`<li><b>Swarm ÷ 360 sphere: ${times(sp.ratio)}.</b> The geometric means are ${secs(sp.gm_a)} and ${secs(sp.gm_b)}.
+    ${sp.tested ? `The 95% interval is ${times(sp.lo)} to ${times(sp.hi)}, with p ${pv(sp.p)}.` : `Only ${esc(andList(sp.pilots_b))} flew the 360 sphere. There is no statistical test.`}</li>`);
+  items.push(`<li>${MEAS[m].def}</li>`);
+  return `<section class="q" id="q${n}">
+    <div class="qhead"><span class="qn">${n}</span><div><h2>${MEAS[m].name}</h2>
+      <p class="qa"><span class="vp ${cls}">${txt}</span>${c ? `Swarm ÷ single drone: ${times(c.ratio)}.` : ""}</p></div></div>
+    <div class="qbody"><div class="qfig"><div class="chart" id="c-${m}-b"></div><div class="chart" id="c-${m}-r"></div></div>
+      <div class="qtext"><ul>${items.join("")}</ul></div></div></section>`;
+}
+RENDER.results = el => {
+  const banner = D.timed ? "" : `<div class="banner"><b>This series has no task times.</b> The recorder did not record the answers, and the times from the trials are not on this computer.
+      This page shows the length of each recording, from Play to the end. It uses only the ${D.n_runs} recordings that reached all three goal zones (of ${D.n_recordings} recordings). See the Data tab.</div>`;
+  el.innerHTML = `<div class="ans">${banner}${qCard(1, "total")}${qCard(2, "search")}${qCard(3, "transit")}
+    <div class="intro"><h2>Other results</h2></div>
+    <div class="cards"><div class="box wide" id="card-answers">${answersCard()}</div><div class="box" id="card-losses">${lossesCard()}</div>
+      <div class="box" id="card-flying">${flyingCard()}</div>${D.panorama ? `<div class="box" id="card-panorama">${panoramaCard()}</div>` : ""}</div>
+    ${N.reading ? `<div class="box reading"><p class="eyebrow">What the results show</p>${N.reading}</div>` : ""}</div>`;
+  for (const m of ["total", "search", "transit"]) {
+    const b = $(`#c-${m}-b`, el), r = $(`#c-${m}-r`, el);
+    observe(b, () => boxChart(b, m));
+    observe(r, () => ratioChart(r, m));
+  }
+};
+const MODE_TEXT = {AutoScore: "The pilot pushed the C2 button. The recorder scored each push at that time.",
+  "presses, outcomes not keyed": "The pilot pushed the C2 button. Nobody recorded if each answer was correct.",
+  "entered afterwards": "The pilot said each answer. The experimenter entered the answers after the run.",
+  "none recorded": "The data contains no answers."};
+function answersCard() {
+  const A = D.answers, conds = COND_ORDER.filter(c => A[c]);
+  if (!conds.length) return `<h3>Answers</h3><p class="small notrun">The data contains no answers.</p>`;
+  const sum = k => conds.reduce((a, c) => a + A[c][k], 0);
+  const modes = [...new Set(conds.flatMap(c => A[c].modes))];
+  const keyed = modes.some(m => m === "AutoScore" || m === "entered afterwards"), scored = modes.includes("AutoScore");
+  const all = conds.every(c => A[c].correct === A[c].goals);
+  const s2p = conds.some(c => ok(A[c].sight_to_press)), pushes = sum("presses") > 0;
+  const cols = [["runs", a => a.runs, true], ["correct", a => `${a.correct} / ${a.goals}`, keyed], ["pushes", a => a.presses, pushes],
+    ["false alarms", a => a.false_alarms, scored], ["outside zones", a => a.out_of_zone, scored], ["overrides", a => a.overrides, scored && sum("overrides") > 0],
+    ["inferred", a => a.inferred, sum("inferred") > 0], ["first view → answer", a => secs(a.sight_to_press), s2p]].filter(c => c[2]);
+  const rows = conds.map(c => `<tr><td class="l"><span class="dot" style="background:${kCol(c)}"></span>${CONDS[c]}</td>${cols.map(([, f]) => `<td>${f(A[c])}</td>`).join("")}</tr>`).join("");
+  const parts = [sum("overrides") ? `${sum("overrides")} after an override` : "", sum("inferred") ? `${sum("inferred")} inferred` : ""].filter(Boolean);
+  const head = modes.every(m => m === "none recorded") ? "" : !keyed ? "The data does not show if the answers were correct."
+    : all ? `In all ${plural(sum("runs"), "run", "runs")}, the pilot found the three hats. All ${sum("goals")} answers are correct${parts.length ? `: ${parts.join(", and ")}` : ""}.`
+    : `${sum("correct")} of ${sum("goals")} answers are correct.`;
+  const notes = [pushes ? `"Pushes" are the C2 button pushes that the recorder logged.` : "", scored ? `"Outside zones" are pushes outside all goal zones.` : "",
+    s2p ? `"First view → answer" is the median, for all goals, of the time from the first view of the hat on a shown screen to the answer.` : "",
+    sum("inferred") ? "For an inferred answer, this time is less certain." : ""].filter(Boolean).join(" ");
+  return `<h3>Answers</h3>
+    <p class="small">${modes.map(m => esc(MODE_TEXT[m] || m)).join(" ")} ${head}</p>
+    <div class="tablewrap"><table class="dt"><thead><tr><th class="l"></th>${cols.map(([h]) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+    ${notes ? `<p class="small muted">${notes}</p>` : ""}`;
+}
+function panoramaCard() {
+  const rows = D.panorama.map(x => `<tr><td class="l">${esc(x.pid)}, flight ${x.order}</td><td>${fmt(x.lo, 0)}%</td><td>${fmt(x.hi, 0)}%</td><td>${watch(x.run, "watch")}</td></tr>`).join("");
+  return `<h3>Stitched panorama</h3>
+    <p class="small">The part of each swarm run with the stitched panorama on the screen, in place of the three front feeds.</p>
+    <div class="tablewrap"><table class="dt"><thead><tr><th class="l">run</th><th>lowest</th><th>highest</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="small muted">Where the record has gaps, the table gives the lowest and the highest possible part of the run.</p>`;
+}
+function causeText(x) {
+  const t = {CollidingWithAnotherDrone: "collision", ExternallyKilled: "collision", TooFarFromSwarm: "too far from the formation", Crashed: "crash, with no other drone"}[x.reason] || x.reason || "not recorded";
+  return ok(x.partner) && x.partner >= 0 ? `${t} with drone ${x.partner + 1}` : t;
+}
+function lossesCard() {
+  const L = D.losses, sw = RUNS.filter(r => r.cond === "swarm"), runsLost = new Set(L.map(x => x.run)).size;
+  const others = COND_ORDER.filter(c => c !== "swarm" && RUNS.some(r => r.cond === c));
+  const othersLost = RUNS.filter(r => r.cond !== "swarm" && r.drones_lost > 0).length;
+  const rows = L.map(x => `<tr><td class="l">${esc(x.pid)}, flight ${x.order}</td><td>${mmss(x.t_task)}</td><td>${x.drone + 1}</td><td class="l">${esc(causeText(x))}</td><td>${fmt(x.speed, 1)}</td><td>${watch(x.run, "watch")}</td></tr>`).join("");
+  return `<h3>Drones lost</h3>
+    <p class="small">The swarm lost ${plural(L.length, "drone", "drones")} in ${runsLost} of ${plural(sw.length, "swarm run", "swarm runs")}.
+      ${othersLost ? `${othersLost} runs of the other conditions lost their drone.` : `The ${andList(others.map(cname))} lost no drone.`}</p>
+    ${L.length ? `<div class="tablewrap"><table class="dt"><thead><tr><th class="l">run</th><th>task time</th><th>drone</th><th class="l">cause</th><th>m/s</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
+    <p class="small muted">"Task time" is the time from the start line (minutes:seconds). The cause comes from the recorder, or from the editor log of that day. In a collision, both drones of the pair are in the table.</p>`;
+}
+const FLY = [["stick_tv_per_min", "Stick movement per minute", 0, "The total travel of the stick per minute (full deflection = 1). Less is smoother."],
+             ["adj_per_min", "Stick adjustments per minute", 1, "The number of times per minute that the pilot moved the stick to a new position and held it there."],
+             ["mean_hold_s", "Time between adjustments (s)", 1, "The mean time that the pilot held one stick position."],
+             ["course_turn_per_min", "Course change per minute (°)", 0, "The total change of the commanded direction per minute."],
+             ["cmd_straightness", "Command straightness", 2, "1 is one commanded direction for the full leg."],
+             ["act_path_ratio", "Flown path ÷ straight line", 2, "The length of the flown path, divided by the straight distance to the goal zone."]];
+function flyingCard() {
+  const S = D.smooth, conds = COND_ORDER.filter(c => RUNS.some(r => r.cond === c));
+  const rows = FLY.filter(([k]) => S[k]).map(([k, name, nd]) => { const s = S[k], c = s.cmp;
+    return `<tr><td class="l">${name}</td>${conds.map(x => `<td>${fmt(s.mean[x], nd)}</td>`).join("")}<td>${c ? times(c.ratio) : "–"}</td><td>${c && c.tested ? pv(c.p) : "–"}</td></tr>`; }).join("");
+  return `<h3>How the pilots flew</h3>
+    <p class="small">These values come from the stick data, between the goals only. Each value is the mean of the runs.</p>
+    <div class="tablewrap"><table class="dt"><thead><tr><th class="l"></th>${conds.map(c => `<th>${CONDS[c]}</th>`).join("")}<th>swarm ÷ single</th><th>p</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="small muted">The ratio and p come from the same Welch t test as the times. ${FLY.map(([, n, , d]) => `${n}: ${d}`).join(" ")}</p>`;
+}
+
+// ---------------------------------------------------------------- pilots
+const PP = D.per_pilot, LR = D.learning;
+const MKEYS = [["total", "Total"], ["search", "At the goals"], ["transit", "Between the goals"]];
+// One pilot's runs in the order flown: a bar per run, the time at the goals solid and the time between the goals light on
+// top of it, so the bar's height is the total time. One scale for every pilot, so the cards compare.
+// Where the total is longer than the two parts (a series cut by zones, or a recording timed from Play), the rest of it is
+// an outline above them.
+const TOT = ST.total.col;
+const BAR_TOP = niceMax(Math.max(...RUNS.map(r => r[TOT])) * 1.04);
+const HAS_REST = RUNS.some(r => r[TOT] - (r.search_s || 0) - (r.transit_s || 0) > 1);
+function pilotBars(el, pid) {
+  const rs = RUNS.filter(r => r.pid === pid).sort((a, b) => a.order - b.order);
+  const Wd = Math.min(460, cw(el, 260)), H = 200, mg = {l: 44, r: 6, t: 10, b: 34}, {step, top} = BAR_TOP;
+  const yy = v => mg.t + (H - mg.t - mg.b) * (1 - v / top);
+  const slot = (Wd - mg.l - mg.r) / Math.max(4, rs.length), bw = Math.min(36, slot * 0.62);
+  let g = "", hits = "";
+  for (let v = 0; v <= top + 1e-9; v += step) g += `<line class="gridl" x1="${mg.l}" x2="${Wd - mg.r}" y1="${yy(v)}" y2="${yy(v)}"/><text x="${mg.l - 6}" y="${yy(v) + 4}" text-anchor="end">${v}</text>`;
+  g += `<text x="${mg.l - 34}" y="${mg.t + 2}" text-anchor="start" style="font-size:10px">s</text>`;
+  rs.forEach((r, i) => {
+    const cx = mg.l + slot * (i + 0.5), x = cx - bw / 2, col = kCol(r.cond);
+    const a = r.search_s || 0, b = a + (r.transit_s || 0), t = Math.max(b, r[TOT]);
+    g += `<rect x="${x}" y="${yy(a)}" width="${bw}" height="${yy(0) - yy(a)}" fill="${col}"/>`;
+    g += `<rect x="${x}" y="${yy(b)}" width="${bw}" height="${yy(a) - yy(b)}" fill="${col}" fill-opacity="0.32" stroke="${col}" stroke-width="1"/>`;
+    if (t - b > 1) g += `<rect x="${x}" y="${yy(t)}" width="${bw}" height="${yy(b) - yy(t)}" fill="none" stroke="${col}" stroke-width="1" stroke-dasharray="3 2"/>`;
+    g += `<text x="${cx}" y="${H - mg.b + 14}" text-anchor="middle">${r.order}</text><text x="${cx}" y="${H - mg.b + 27}" text-anchor="middle" style="font-size:10px">t${r.trial}</text>`;
+    hits += `<rect class="hit" data-i="${i}" tabindex="0" x="${x - 3}" y="${yy(t) - 3}" width="${bw + 6}" height="${yy(0) - yy(t) + 6}"/>`;
+  });
+  el.innerHTML = svgOf(Wd, H, `${pid}: the time of each run, in the order flown`, g + hits);
+  hoverMarks(el, i => { const r = rs[i];
+    return [TITLE(r), [[kCol(r.cond), secs(r[TOT]), MEAS.total.name.toLowerCase()], [kCol(r.cond), secs(r.search_s), "at the goals"], [kCol(r.cond), secs(r.transit_s), "between the goals"]]]; });
+}
+// Swarm ÷ single drone for each pilot who flew both, one panel per time, on a log scale; ◆ the geometric mean of the
+// pilots' ratios.
+function byPilotChart(el) {
+  const pids = PILOTS.filter(p => ok(PP[p].ratio.single.total));
+  const vals = pids.flatMap(p => MKEYS.map(([m]) => PP[p].ratio.single[m]));
+  let lo = 0.25, hi = 4; while (Math.min(...vals) < lo) lo /= 2; while (Math.max(...vals) > hi) hi *= 2;
+  const n = MKEYS.length, total = cw(el), pw = Math.max(240, Math.floor(total / Math.min(n, Math.max(1, Math.floor(total / 260)))) - 14);
+  const rh = 24, mg = {l: 52, r: 12, t: 22, b: 22}, H = mg.t + (pids.length + 1) * rh + mg.b;
+  const xx = r => mg.l + (pw - mg.l - mg.r) * (Math.log(r) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
+  const all = [];
+  const panel = ([m, label]) => {
+    let g = "";
+    for (let r = lo; r <= hi * 1.0001; r *= 2) {
+      const one = Math.abs(r - 1) < 1e-9;
+      g += `<line x1="${xx(r)}" x2="${xx(r)}" y1="${mg.t - 6}" y2="${H - mg.b}" stroke="${one ? "var(--ink)" : "var(--grid)"}" stroke-width="${one ? 1.4 : 1}"/><text x="${xx(r)}" y="${H - 6}" text-anchor="middle">×${r >= 1 ? r : r.toFixed(r < 0.25 ? 3 : 2)}</text>`;
+    }
+    g += `<text x="${mg.l}" y="11" style="font-size:10px">← less time with the swarm</text>`;
+    pids.forEach((p, i) => {
+      const y = mg.t + i * rh + rh / 2, v = PP[p].ratio.single[m], k = all.length;
+      all.push({p, m, v});
+      g += `<text class="lbl" x="${mg.l - 8}" y="${y + 4}" text-anchor="end">${esc(p)}</text><circle cx="${xx(v)}" cy="${y}" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.8"/>`;
+      g += `<circle class="hit" data-i="${k}" tabindex="0" cx="${xx(v)}" cy="${y}" r="9"/>`;
+    });
+    const gm = Math.exp(pids.reduce((a, p) => a + Math.log(PP[p].ratio.single[m]), 0) / pids.length), y = mg.t + pids.length * rh + rh / 2, k = all.length;
+    all.push({p: "Geometric mean of the pilots", m, v: gm});
+    g += `<text class="lbl" x="${mg.l - 8}" y="${y + 4}" text-anchor="end">mean</text><path d="M${xx(gm)} ${y - 6} L${xx(gm) + 6} ${y} L${xx(gm)} ${y + 6} L${xx(gm) - 6} ${y} Z" fill="var(--ink)"/>`;
+    g += `<circle class="hit" data-i="${k}" tabindex="0" cx="${xx(gm)}" cy="${y}" r="9"/>`;
+    return `<div><h4>${esc(label)}</h4>${svgOf(pw, H, `${label}: swarm ÷ single drone for each pilot`, g)}</div>`;
+  };
+  el.innerHTML = `<div class="pair">${MKEYS.map(panel).join("")}</div>
+    <p class="small muted">○ the swarm ÷ single drone ratio of one pilot, from the geometric means of the runs of that pilot. ◆ the geometric mean of the ${pids.length} pilot ratios. The scale is logarithmic. Only the pilots who flew both conditions have a ratio.</p>`;
+  hoverMarks(el, i => { const x = all[i]; return [x.p, [["var(--ink)", times(x.v), `${MKEYS.find(k => k[0] === x.m)[1].toLowerCase()}: swarm ÷ single drone`]]]; });
+}
+// The learning curves: each run's total time divided by the time of the same pilot's first run in that condition,
+// against its place in that condition (1st, 2nd, 3rd), a line for each pilot and condition, on a log scale.
+function learnChart(el) {
+  const C = LR.total.curves, vals = C.flatMap(c => c.rel);
+  let lo = 0.5, hi = 2; while (Math.min(...vals) < lo * 1.05) lo /= 2; while (Math.max(...vals) > hi / 1.05) hi *= 2;
+  const reps = Math.max(...C.map(c => c.rel.length));
+  const Wd = Math.min(560, cw(el, 280)), H = 260, mg = {l: 48, r: 70, t: 14, b: 40};
+  const xx = k => mg.l + (Wd - mg.l - mg.r) * (reps === 1 ? 0.5 : k / (reps - 1));
+  const yy = v => mg.t + (H - mg.t - mg.b) * (1 - (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)));
+  let g = "", hits = "";
+  for (let v = lo; v <= hi * 1.0001; v *= 2) {
+    const one = Math.abs(v - 1) < 1e-9;
+    g += `<line x1="${mg.l}" x2="${Wd - mg.r}" y1="${yy(v)}" y2="${yy(v)}" stroke="${one ? "var(--ink)" : "var(--grid)"}" stroke-width="${one ? 1.4 : 1}"/><text x="${mg.l - 6}" y="${yy(v) + 4}" text-anchor="end">×${v >= 1 ? v : v.toFixed(2)}</text>`;
+  }
+  for (let k = 0; k < reps; k++) g += `<text x="${xx(k)}" y="${H - mg.b + 16}" text-anchor="middle">${["1st", "2nd", "3rd", "4th"][k]} run</text>`;
+  g += `<text x="${(mg.l + Wd - mg.r) / 2}" y="${H - 6}" text-anchor="middle" style="font-size:10px">the run of the pilot in that condition</text>`;
+  const ends = [];
+  C.forEach((c, i) => {
+    const col = kCol(c.cond), pts = c.rel.map((v, k) => [xx(k), yy(v)]);
+    g += `<polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="1.8" stroke-opacity="0.85"/>`;
+    pts.forEach(([x, y]) => { g += `<circle cx="${x}" cy="${y}" r="3.6" fill="${col}"/>`; });
+    const [ex, ey] = pts[pts.length - 1];
+    ends.push({x: ex, y: ey, col, pid: c.pid});
+    hits += `<polyline class="hit" data-i="${i}" tabindex="0" points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="transparent" stroke-width="12"/>`;
+  });
+  // the pilots' names at the line ends, in the line's colour, pushed apart where lines end close together
+  for (const x of [...new Set(ends.map(e => e.x))]) {
+    const col = ends.filter(e => e.x === x).sort((a, b) => a.y - b.y);
+    col.forEach((e, k) => { e.ly = k ? Math.max(e.y, col[k - 1].ly + 11) : e.y; });
+    const over = col.length ? col[col.length - 1].ly - (H - mg.b) : 0;
+    if (over > 0) col.forEach(e => { e.ly -= over; });
+    col.forEach(e => { g += `<line x1="${e.x + 4}" x2="${e.x + 9}" y1="${e.y}" y2="${e.ly}" stroke="${e.col}" stroke-width="1"/><text x="${e.x + 11}" y="${e.ly + 3.5}" fill="${e.col}" style="font-size:10px">${esc(e.pid)}</text>`; });
+  }
+  el.innerHTML = svgOf(Wd, H, "learning curves: time relative to the first run in each condition", g + hits) +
+    `<p class="small muted">One line for each pilot and condition, in the colour of the condition. Each point is the total time of a run, divided by the total time of the first run of that pilot in that condition. Below ×1, the run used less time than the first run. The scale is logarithmic.</p>`;
+  hoverMarks(el, i => { const c = C[i];
+    return [`${c.pid}: ${CONDS[c.cond]}`, c.rel.map((v, k) => [kCol(c.cond), times(v), `${["1st", "2nd", "3rd", "4th"][k]} run (flight ${c.orders[k]})`])]; });
+}
+function learnTable() {
+  const cell = (d, withP = true) => d ? `${times(d.factor !== undefined ? d.factor : d.ratio)}<br><span class="small muted">${times(d.lo)} to ${times(d.hi)}${withP && ok(d.p) ? `, p ${pv(d.p)}` : ""}</span>` : "–";
+  const rows = [
+    ["Repeat run ÷ the run before, same pilot and condition", m => cell(LR[m].rep), `geometric mean of ${LR.total.rep.n} pairs, t test`],
+    ["Change for each run in the order of the pilot", m => cell(LR[m].order.term), "model with pilot and condition"],
+    ["First run of the pilot ÷ the later runs", m => cell(LR[m].first.term), "model with pilot and condition"],
+    ["Swarm ÷ single drone, with pilot and run order in the model", m => cell(LR[m].order.swarm), "the same model as the second row"]];
+  return `<div class="tablewrap"><table class="dt"><thead><tr><th class="l"></th>${MKEYS.map(([, l]) => `<th>${l === "Total" ? "Total time" : `Time ${l.toLowerCase()}`}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(([l, f, how]) => `<tr><td class="l">${l}<br><span class="small muted">${how}</span></td>${MKEYS.map(([m]) => `<td>${f(m)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="small muted">Each cell: the value, then its 95% interval and p. A value below ×1 is less time. Each model is a least-squares fit to the logarithm of the time, with one value for each pilot and one value for each condition (${LR.total.order.n} runs, ${LR.total.order.df} degrees of freedom). The repeat runs are not independent: some pilots give more than one pair.</p>`;
+}
+RENDER.pilots = el => {
+  const prow = Object.fromEntries(D.pilot_rows.map(p => [p.pid, p]));
+  const day = d => `${+d.slice(6, 8)}/${+d.slice(4, 6)}`;
+  const ratioLine = p => { const r = PP[p].ratio.single;
+    return ok(r.total) ? `<p class="small"><b>Swarm ÷ single drone:</b> total ${times(r.total)}, at the goals ${times(r.search)}, between the goals ${times(r.transit)}.</p>` : ""; };
+  el.innerHTML = `<div class="intro"><h2>Each pilot</h2><p>The Results tab puts all the runs of a condition in one group. This tab shows the runs of each pilot. Each bar is one run, in the order that the pilot flew.
+      The solid part of a bar is the time at the goals. The light part is the time between the goals.${HAS_REST ? ` A broken outline above them is the rest of the ${esc(MEAS.total.name.toLowerCase())}.` : ""} All the charts use the same scale.</p></div>
+    <div class="cards">${PILOTS.map(p => `<div class="box" id="pilot-${p}"><h3>${esc(p)}</h3>
+      <p class="small muted">${prow[p].dates.map(day).join(", ")} · ${esc(prow[p].order)}</p>
+      <div class="chart" id="pb-${p}"></div>${ratioLine(p)}<div class="cap">${(N.pilots || {})[p] || ""}</div></div>`).join("")}</div>
+    <section class="q" id="by-pilot"><div class="qhead"><span class="qn">↔</span><div><h2>Swarm ÷ single drone, pilot by pilot</h2></div></div>
+      ${HAS_BOTH ? `<div class="chart" id="c-bypilot"></div>` : `<p class="small notrun">No pilot flew both the swarm and the single drone.</p>`}<div class="qtext">${N.pilot_by_pilot || ""}</div></section>
+    <section class="q" id="learning"><div class="qhead"><span class="qn">↗</span><div><h2>Learning rate</h2></div></div>
+      ${LR.total ? `<div class="stack"><div class="chart" id="c-learn"></div>${learnTable()}<div class="qtext">${N.learning_rate || ""}</div></div>`
+        : `<p class="small notrun">There are not enough runs to measure a learning rate.</p><div class="qtext">${N.learning_rate || ""}</div>`}</section>`;
+  for (const p of PILOTS) { const c = $(`#pb-${p}`, el); observe(c, () => pilotBars(c, p)); }
+  if (HAS_BOTH) { const b = $("#c-bypilot", el); observe(b, () => byPilotChart(b)); }
+  if (LR.total) { const l = $("#c-learn", el); observe(l, () => learnChart(l)); }
+};
+const HAS_BOTH = PILOTS.some(p => ok(PP[p].ratio.single.total));
+
+// ---------------------------------------------------------------- setup
+RENDER.setup = el => {
+  const P = D.pilot_rows, conds = COND_ORDER.filter(c => RUNS.some(r => r.cond === c));
+  const day = d => `${+d.slice(6, 8)}/${+d.slice(4, 6)}`;
+  const extra = P.some(p => p.practice || p.other);
+  const prow = P.map(p => `<tr><td class="l">${esc(p.pid)}</td><td class="l">${p.dates.map(day).join(", ")}</td>${conds.map(c => `<td>${p.n[c] || "–"}</td>`).join("")}
+    ${extra ? `<td>${p.practice || "–"}</td><td>${p.other || "–"}</td>` : ""}<td class="l">${esc(p.order || "no counted run")}</td></tr>`).join("");
+  const S = D.setups;
+  const val = v => String(v).replace(/^Off \(before the field\)$/, "Off (setting did not exist)").replace(/^off \(before the field\)$/, "off (setting did not exist)");
+  const head = p => p.replace(" · sphere", " · 360 sphere");
+  const srows = S ? S.rows.map(x => `<tr><td class="l">${esc(x.key)}</td>${x.vals.map(v => `<td class="l mono">${esc(val(v))}</td>`).join("")}</tr>`).join("") : "";
+  const link = t => t && D.pages[t] ? `<a href="${D.pages[t]}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t || "");
+  el.innerHTML = `<div class="intro"><h2>Setup</h2></div>
+    ${(N.changes || []).length ? `<div class="box notes"><h3>${esc(N.changes_title || "Changes")}</h3><ul>${N.changes.map(i => `<li>${i}</li>`).join("")}</ul>
+      ${D.nav.prev ? `<p class="small muted">The series before: ${link(D.nav.prev)}.</p>` : ""}</div>` : ""}
+    <div class="box"><h3>The runs of each pilot</h3>
+      <div class="tablewrap"><table class="dt"><thead><tr><th class="l">pilot</th><th class="l">dates (2026)</th>${conds.map(c => `<th>${CONDS[c]}</th>`).join("")}
+        ${extra ? `<th>practice</th><th>not counted</th>` : ""}<th class="l">order of the counted runs</th></tr></thead><tbody>${prow}</tbody></table></div>
+      <p class="small muted">The columns of the conditions give the number of counted runs.${extra ? ` "Practice" and "not counted" are recordings that are not in the statistics (the Data tab lists them).` : ""}${D.excluded.length ? ` This page does not include the runs of ${esc(andList(D.excluded))}.` : ""}</p></div>
+    ${S ? `<div class="box"><h3>Settings that are different between the pilots</h3>
+      <div class="tablewrap"><table class="dt"><thead><tr><th class="l"></th>${S.pilots.map(p => `<th class="l">${esc(head(p))}</th>`).join("")}</tr></thead><tbody>${srows}</tbody></table></div>
+      <p class="small muted">Each column shows the first run of a pilot. A pilot who flew the 360 sphere has a second column for it. "n/a": the setting does not apply to that run, because it has no feed screens, no 360 sphere or no swarm. The table does not show the settings that are the same for all pilots.</p></div>` : ""}
+    ${(N.setup_notes || []).length ? `<div class="box notes"><h3>Notes</h3><ul>${N.setup_notes.map(i => `<li>${i}</li>`).join("")}</ul></div>` : ""}`;
+};
+
+// ---------------------------------------------------------------- flights
+const RPATH = {city: n => `replay/cities/${n}.json`, flight: n => `replay/flights/${n}.json`};
+RENDER.flights = el => {
+  if (!D.replay.groups.length) { el.innerHTML = `<p class="notrun">There are no flights to show.</p>`; return; }
+  el.innerHTML = `<div class="intro"><h2>All runs, replayed</h2><p>Each run as the recorder logged it. Select a pilot, then a run. The clock starts at Play, and the panel
+      next to the map shows the task time from the start line. The green band below the map shows the time at a goal. Push Space to start or stop. Push ← or → to go 5 s back or forward.</p></div><div id="c-player"></div>`;
+  const labels = {swarm: "Swarm", single: "Single drone", sphere: "360 sphere"}, colors = {swarm: kCol("swarm"), single: kCol("single"), sphere: kCol("sphere")};
+  PLAYER = RV.Player($("#c-player", el), D.replay.groups, {labels, colors, path: RPATH, summaryRows: flightRows, summaryNote: flightNote});
+  PLAYER.start(0);
+};
+function flightRows(F, s) {
+  return [["total time", secs(s.time_s)], ["recorded", `${mmss(s.duration)} (minutes:seconds)`],
+          ["start line crossed", ok(s.start) ? `${mmss(s.start)} after Play` : "no"], ["time at the goals", secs(s.search_s)],
+          ["time between the goals", secs(s.transit_s)], ["goal zones reached", `${s.reached} of ${s.goals}`],
+          ["correct answers", `${s.correct} of ${s.goals}`], ["false alarms", String(s.false_alarms)], ["drones lost", `${s.lost} of ${s.drones}`]];
+}
+function flightNote() {
+  return "A filled dot shows a drone with its camera image on a screen. Each push of the C2 button is at the centre of the formation, in the colour of its score.";
+}
+
+// ---------------------------------------------------------------- data
+RENDER.data = el => {
+  const AP = D.all_pilots, tot = ST.total.col, keyed = Object.values(D.answers).some(a => a.modes.some(m => m === "AutoScore" || m === "entered afterwards"));
+  const status = r => r.counted ? "counted" : r.practice ? "practice" : "not counted: not all goal zones reached";
+  const rows = D.all_runs.slice().sort((a, b) => AP.indexOf(a.pid) - AP.indexOf(b.pid) || a.order - b.order).map(r => `<tr${r.counted ? "" : ' class="prac"'}>
+    <td class="l">${esc(r.pid)}, flight ${r.order}</td><td class="l"><span class="dot" style="background:${kCol(r.cond)}"></span>${CONDS[r.cond]} t${r.trial}</td>
+    <td>${secs(r[tot])}</td><td>${secs(r.search_s)}</td><td>${secs(r.transit_s)}</td><td>${r.goalsReached} / ${r.nGoals}</td>${keyed ? `<td>${ok(r.nCorrect) ? r.nCorrect : "–"} / ${r.nGoals}</td>` : ""}
+    <td>${ok(r.drones_lost) ? r.drones_lost : "–"}</td><td class="l">${status(r)}</td><td>${watch(r.run, "watch")}</td></tr>`).join("");
+  const R = D.restarts || [];
+  el.innerHTML = `<div class="intro"><h2>Data</h2></div>
+    <div class="box"><h3>All ${D.timed ? "runs" : "recordings"}</h3><div class="tablewrap"><table class="dt"><thead><tr><th class="l">run</th><th class="l"></th><th>${esc(MEAS.total.name.toLowerCase())}</th><th>at the goals</th><th>between the goals</th><th>goal zones</th>${keyed ? "<th>correct</th>" : ""}<th>drones lost</th><th class="l">status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="small muted">"Flight" is the position of the run in the order that the pilot flew. "t" is the trial number in that condition. Only the counted runs are in the statistics; the other rows are grey.</p></div>
+    ${R.length ? `<div class="box"><h3>Trials with more than one recording</h3><div class="tablewrap"><table class="dt"><thead><tr><th class="l">pilot</th><th class="l">trial</th><th>recordings</th><th class="l">their lengths (minutes:seconds)</th></tr></thead>
+      <tbody>${R.map(x => `<tr><td class="l">${esc(x.pid)}</td><td class="l">${CONDS[{SingleDrone: "single", Swarm: "swarm", SingleSphere: "sphere"}[x.condition]]} t${x.trial}${x.practice ? " (practice)" : ""}</td><td>${x.n}</td><td class="l mono">${x.lengths.map(mmss).join(" · ")}</td></tr>`).join("")}</tbody></table></div>
+      <p class="small muted">The pilot started these trials again. Each start is a separate recording.</p></div>` : ""}
+    ${(N.data_notes || []).length ? `<div class="box notes"><h3>Notes on the data</h3><ul>${N.data_notes.map(i => `<li>${i}</li>`).join("")}</ul></div>` : ""}`;
+};
+
+// ---------------------------------------------------------------- terms
+RENDER.terms = el => {
+  el.innerHTML = `<div class="intro"><h2>Terms</h2></div><div class="terms"><div class="box"><dl>${(D.terms || []).map(t => `<dt>${esc(t.term)}</dt><dd>${t.html}</dd>`).join("")}</dl></div></div>
+    <p class="ste">The text on this page follows ASD-STE100 Simplified Technical English. Built ${esc(D.built)} by Assets/Scripts/Experiment/trials_concise.py from the analysis of
+    ${esc(D.test)} (trials_report.py, built ${esc(D.source_built)}), with ${D.boot.toLocaleString("en-GB")} bootstrap samples. The text is docs/trials/concise/${esc(D.test)}.md and _terms.md.</p>`;
+};
+
+MASTHEAD();
+let first = "results";
+try { const t = localStorage.getItem(TABKEY); if (t && TABS.some(x => x[0] === t)) first = t; } catch (e) { /* private window */ }
+if (!route(location.hash.slice(1))) show(first);
+</script>

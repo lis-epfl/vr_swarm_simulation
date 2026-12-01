@@ -76,7 +76,8 @@ tr:last-child td { border-bottom: 0; }
     <p class="eyebrow">Simulation studies for the swarm-vs-single-drone trials</p>
     <h1>Swarm Study Index</h1>
     <p class="lead">Every study has a permanent ID and a name. To point a new chat or an agent at one, say its ID and name, for example "see S3 City Roaming": the repository holds its full entry in <code>docs/studies/</code>, which every agent working in this project is told to read.</p>
-    <div class="cite"><span><b>S1</b>Goal Visibility</span><span><b>S2</b>Hidden Goal Search</span><span><b>S3</b>City Roaming</span><span><b>S4</b>Split and Surround</span><span><b>S5</b>Block-Shaped Surround</span><span><b>S6</b>Patch City Tuning</span><span><b>S7</b>Building Flow</span><span><b>S8</b>Footprint Avoidance</span><span><b>S9</b>Street Spread</span><span><b>S10</b>Ellipse Avoidance</span><span><b>S11</b>Wrap Hold</span></div>
+    <p class="lead">The user trials these studies serve, series by series (internal_1 to internal_4), have pages of their own: the <a href="https://claude.ai/artifact/8Vv3kXf2Y8Hdrub1STh2he" target="_blank" rel="noopener"><b>User Trial Index</b></a>.</p>
+    <div class="cite"><span><b>S1</b>Goal Visibility</span><span><b>S2</b>Hidden Goal Search</span><span><b>S3</b>City Roaming</span><span><b>S4</b>Split and Surround</span><span><b>S5</b>Block-Shaped Surround</span><span><b>S6</b>Patch City Tuning</span><span><b>S7</b>Building Flow</span><span><b>S8</b>Footprint Avoidance</span><span><b>S9</b>Street Spread</span><span><b>S10</b>Ellipse Avoidance</span><span><b>S11</b>Wrap Hold</span><span><b>S12</b>Distributed Views</span><span><b>S13</b>Density Scaling</span><span><b>S14</b>Hat Search Strategies</span><span><b>S15</b>Screen Width</span><span><b>S16</b>City Size</span></div>
   </header>
 
   <section>
@@ -317,6 +318,111 @@ tr:last-child td { border-bottom: 0; }
           </ul>
         </div>
       </article>
+      <article class="study">
+        <header><span class="id">S12</span><h3>Distributed Views</h3><span class="was">the views study · 17–18 Nov 2026</span><span class="status done">Done · for the retest</span></header>
+        <div>
+          <p class="q">The trials' whole task flown by the swarm, by one drone and by one drone whose 360 camera is shown on a sphere: what do the swarm's spread-out viewpoints add beyond seeing every way at once, and what should the human retest of the swarm against the sphere expect?</p>
+          <h4>Limits</h4>
+          <ul>
+            <li>The 360 drone shows the Antigravity A1's 2K live stream, which nobody has flown: its cost (a hat counts 3.1× as far away) is a model from the pixels across a hat. SIMI flew the much sharper cube.</li>
+            <li>What a pilot sees is fitted to internal_4's four pilots (54 presses); the scripted pilots are ~1.5× slower than them between goals, though the ratios match.</li>
+          </ul>
+          <div class="links"><a href="https://claude.ai/artifact/XnkffA2yPcRrsP7j3EyAnU" target="_blank" rel="noopener">Results page</a><a href="https://claude.ai/artifact/CpzLU87XCffSTVdQDopp6j" target="_blank" rel="noopener">Proposal</a><span class="mono">docs/studies/S12_distributed_views.md</span></div>
+        </div>
+        <div>
+          <h4>Findings</h4>
+          <ul>
+            <li>The swarm takes 0.61× the 360 drone's time (95% 0.59–0.64) and 0.75× one drone's (0.71–0.79) over the whole task, 300 paired sessions: at least 10% faster against both, under a rule written before the run. Three held-out cities agree.</li>
+            <li>All of it is at the goal. Between goals the swarm is level with the 360 drone and a little slower than one drone.</li>
+            <li>It is the spread of the viewpoints: wrapped round a goal building, the swarm recognises hats 31× as often as its ten feeds moved to its centre, and far more than a 2K 360 camera on its most central drone.</li>
+            <li>The 360 drone loses through resolution, not coverage: shown the cube SIMI flew, it ties the swarm (1.00, 0.90–1.10) and beats one drone. For the trials: fly the stream in the retest (~8 pilots for swarm ÷ stream, ~19 for swarm ÷ one drone, two runs each).</li>
+          </ul>
+        </div>
+      </article>
+      <article class="study">
+        <header><span class="id">S13</span><h3>Density Scaling</h3><span class="was">the scaling study · 20–21 Nov 2026, extended 23–24 Nov</span><span class="status done">Done</span></header>
+        <div>
+          <p class="q">How does the time to do the trials' whole task scale with how built-up the city is (0.4% to 49.8% of the area, every building kept where it stands and resized), for one drone, a 360 drone as sharp as the feeds, the swarm kept to the streets and the swarm flown through the blocks?</p>
+          <h4>Limits</h4>
+          <ul>
+            <li>S12's model: noticing a crowd and recognising a hat are internal_4's rates, fitted in today's city and used unchanged at every density. A coverage search between goals; no altitude, so no views over a dense city's roofs; no Unity bench.</li>
+            <li>One drone's flat curve depends on how it searches a goal: circling on the streets the walkers come nearer as the buildings grow; flown internal_4's way its time grows too.</li>
+          </ul>
+          <div class="links"><a href="https://claude.ai/artifact/CfjqgmbfF1z5vPRXkCjTAo" target="_blank" rel="noopener">Results page</a><span class="mono">docs/studies/S13_density_scaling.md</span></div>
+        </div>
+        <div>
+          <h4>Findings</h4>
+          <ul>
+            <li>As the city fills in, the swarm's lead over one drone shrinks: flown through the blocks 0.50× one drone's time in the sparsest city and 0.81× in the densest; kept to the streets 0.53× and 1.02×, no lead at all. Today's trial city (17.2%): 0.70× and 0.89×; the 360 drone 0.87×.</li>
+            <li>The lead is lost between goals: in a dense city the swarm notices the next goal no sooner than one drone, its ten cameras looking at walls, and it slows more among the bigger buildings.</li>
+            <li>Wrapping and flying through the blocks keep it ahead: wrapping holds the swarm at ~54 s a goal at every density, where circling the block grows 54 → 94 s.</li>
+            <li>Two held-out cities and both sensitivities agree for both swarms; the 360 drone's shrinking lead does not reproduce. Drone losses grow with density (replica). 22,800 sessions.</li>
+            <li>Extended both ways (7,320 more sessions): below 3.5% the lead stops growing (0.50× down to 0.4%: in an open city every system notices a crowd ~230 m off, so only the time at the goal separates them); above 25.6% it shrinks more slowly until it is gone, through the blocks level with one drone at 41–50% and in the streets 1.12–1.23× slower, losing drones. A crowd is then seen only from its own street, spotting is nearly all of the time between goals, and ten cameras between close facades spot it no sooner than one.</li>
+          </ul>
+        </div>
+      </article>
+      <article class="study">
+        <header><span class="id">S14</span><h3>Hat Search Strategies</h3><span class="was">the hat-search study · 24–25 Nov 2026</span><span class="status done">Done</span></header>
+        <div>
+          <p class="q">Once a goal is found, which way of searching it finds the hat soonest, for one drone, a 360 drone as sharp as the feeds and the swarm? 53 strategies at all 175 goals the trial city can draw, only the goal flown.</p>
+          <h4>Limits</h4>
+          <ul>
+            <li>S12's model: internal_4's recognition rates, fitted on pilots flying their own ways, so a strategy that tells the pilot where to look assumes they do. The 2-D replica: nothing below the roofs hides a hat, so flying low is an upper bound. The swarm arrives settled.</li>
+          </ul>
+          <div class="links"><a href="https://claude.ai/artifact/WBqRhvfnzRxRWYKwCRDqwt" target="_blank" rel="noopener">Results page</a><span class="mono">docs/studies/S14_hat_search.md</span></div>
+        </div>
+        <div>
+          <h4>Findings</h4>
+          <ul>
+            <li>One drone and the 360 drone: circle the goal building on its streets at full stick, with the camera (or the head) on the ring buildings across the street. 0.79× and 0.74× the time of S13's way, 0.60× and 0.61× internal_4's; full stick a further 5–10%.</li>
+            <li>Swarm: wrap the goal building and turn the screens round the pilot at 20°/s: 40 s, 0.74× S13's wrap, 0.62× internal_4's. Every wrap shows the hat within 12–16 s; the pilot's attention, not coverage, is the limit.</li>
+            <li>A close pass beats an early sighting (the hat is recognised at half rate by 26 m), and no hover watches enough of the ring, except round five-building rings. ~30,000 trials.</li>
+          </ul>
+        </div>
+      </article>
+      <article class="study">
+        <header><span class="id">S15</span><h3>Screen Width</h3><span class="was">the screen-width study · 27 Nov 2026</span><span class="status done">Done · 1.15 in the scenes for a headset test</span></header>
+        <div>
+          <p class="q">Which angular width of the swarm's ring screens gives a reasonable overlap between neighbour screens at the goal, without too much overlap? It must also suit an imperfect surround and transit. From internal_4's recorded swarm runs, not a simulation.</p>
+          <h4>Limits</h4>
+          <ul>
+            <li>One series: 11 swarm runs, 5 pilots. Horizontal geometry only, and no gaze data, so the head view (±50°) stands in for where the pilot looks.</li>
+            <li>The width is an estimate for a headset test, not a measured preference. The matching 360 sphere preset is not built yet.</li>
+          </ul>
+          <div class="links"><a href="https://claude.ai/artifact/24QJCtvhXG34QjzrGf7aeU" target="_blank" rel="noopener">Results page</a><span class="mono">docs/studies/S15_screen_width.md</span></div>
+        </div>
+        <div>
+          <h4>Findings</h4>
+          <ul>
+            <li>Use 52–56° (scale 1.1–1.2); 54° (scale 1.15) as one value. The runs before 26 November flew 48° (scale 1.0); the scenes then held 60° (1.3).</li>
+            <li>At the goal the closed-side median gap between neighbour screens is 42° when the building is surrounded and 51° when it is partly surrounded. At 54° the median pair overlaps by 12° and 3°.</li>
+            <li>Wider screens hide walkers: neighbour cameras are 11.4 m apart and the walkers 24 m away (medians), so a large overlap puts the walkers in the strip that no visible screen part shows. Surrounded, at 48° / 54° / 60°: pairs with empty ring 41% / 29% / 19%, walker views lost 4.8% / 8.9% / 13.9%.</li>
+            <li>In transit the head view holds empty ring 27% / 20% / 14% of the time at the same widths. Since 27 November all live scenes fly scale 1.15 for the user's headset test.</li>
+          </ul>
+        </div>
+      </article>
+      <article class="study">
+        <header><span class="id">S16</span><h3>City Size</h3><span class="was">the city-size study · 30 Nov – 1 Dec 2026</span><span class="status done">Done · the size is the user's call</span></header>
+        <div>
+          <p class="q">For the next trial series: what does a smaller city (square cuts of the trial city's design, 730 m down to 460 m) do to each system's task time and to the swarm's lead, and which size can a paper defend on its own terms, without reference to the earlier city?</p>
+          <h4>Limits</h4>
+          <ul>
+            <li>S13's model, with internal_4's rates: no pilot in it loses the way, so its swarm ratio is for a pilot who does not. The 360 drone's sharpness comes from a stand-in eye.</li>
+            <li>No rule was fixed before the runs: the size criteria (none uses a ratio between the systems) were stated after the runs were read. No scene at the proposed size is built.</li>
+          </ul>
+          <div class="links"><a href="https://claude.ai/artifact/Cs2f6cbVThTQew6KWuZg4f" target="_blank" rel="noopener">Results page</a><span class="mono">docs/studies/S16_city_size.md</span></div>
+        </div>
+        <div>
+          <h4>Findings</h4>
+          <ul>
+            <li>640 m (0.41 km², 203 buildings, 99 goal sites) is the smallest flown size that keeps the task a search: the next goal is noticed before the previous hat in at most 40% of legs, and a pilot meets 18% of the sites in six trials. At 550 m these are 52% and 30%.</li>
+            <li>Only the time between goals shrinks (one drone 99 → 68 s per goal at 640 m); the time at a goal is the same at every size. The task is 10–22% shorter by system at 640 m.</li>
+            <li>The swarm's lead stays: the swarm that wraps each goal building takes 0.66–0.76× one drone's time at 640 m over three cities (0.62–0.80× over every size and city); in two of the three it grows from 730 to 640 m.</li>
+            <li>Against internal_4 at 730 m the model matches at the goals (0.55× against 0.53×) and for one drone (550 s against 587 s), but not between goals (0.96× against 1.30×): three swarm legs where the pilot lost the way. The 360 drone was fastest in internal_4 and slower in the model; every 360 run was flown last.</li>
+            <li>Its page carries a standalone size argument for a paper, with its sources and the checks it needs.</li>
+          </ul>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -338,6 +444,8 @@ tr:last-child td { border-bottom: 0; }
           <li><b>Choose the sight range for what is being seen</b>, and record it with the run: 80 m, a hat's range, set most of S4's numbers for seeing a building down a street. <span class="tag">S4</span></li>
           <li><b>Measure the question with a probe built for it</b>: S10's formation flights met facades mostly at corners, where every shape touches; one drone flown along each wall answered it directly. <span class="tag">S10</span></li>
           <li><b>Read what a censored measure counts</b>: S10's 60° "never split" was the formation going round one side whole, as fast. <span class="tag">S4 S10</span></li>
+          <li><b>Measure a formation's gaps on its closed side only</b>: the open side of a partial surround is not a pair of screens; the all-gaps median gave 9° of overlap where the closed side gives 12°. <span class="tag">S15</span></li>
+          <li><b>When a factor shrinks the arena, check that the task keeps its structure, not only its time</b>: below 640 m the next goal was seen before the previous hat in 41–80% of legs, and the task stopped being a search. <span class="tag">S16</span></li>
         </ol>
       </section>
       <section>
@@ -356,6 +464,9 @@ tr:last-child td { border-bottom: 0; }
           <li><b>A timing claim needs a placebo of the same moments</b>: S9's "losses during the spread's change" appeared just as much in rows whose spread never changes. <span class="tag">S9</span></li>
           <li><b>When the replica and Unity disagree on a cost, ask the twins before flying more replica</b>: S9's twins sided with Unity (no doubling), so the replica's doubling was its own flights, not the law. <span class="tag">S9</span></li>
           <li><b>Before reading a difference in losses, check they fell where the rows differ</b>: none of Unity's 9 Hold losses came while Hold was acting. <span class="tag">S11</span></li>
+          <li><b>Model a display's measured sharpness, not its pixel arithmetic</b>: the stream's pixel count made the 360 drone finish 80% of sessions; through the eye it is as sharp as the screens. <span class="tag">S16</span></li>
+          <li><b>A model with no lost pilot is a lower bound on transit</b>: compare it with people leg by leg before a scale-up; three lost swarm legs were all of internal_4's gap. <span class="tag">S16</span></li>
+          <li><b>Write the criteria for a design choice before the runs</b>, and keep the tested comparison out of them. <span class="tag">S16</span></li>
         </ol>
       </section>
       <section>
@@ -374,6 +485,13 @@ tr:last-child td { border-bottom: 0; }
           <li><b>Bound a safety measure by the configuration the scene flies</b>, and report every bar a candidate misses. <span class="tag">S8</span></li>
           <li><b>Before tuning a setting that moves between values in flight, fly those values held, far enough to compare costs</b>: 1.8 held flew exactly like the adaptive spread. <span class="tag">S9</span></li>
           <li><b>Measure the formation, not the setting</b>: holding the spread round a building moved the ring 2%, because the building sets its size. <span class="tag">S11</span></li>
+          <li><b>Model the display's resolution, not only what it covers</b>: a 360 view at 5.7 px per degree lost to the swarm where the same camera at the cube's resolution tied it. <span class="tag">S12</span></li>
+          <li><b>Split a time where its mechanisms change, and make the parts add up</b>: searching, the approach and the time at a goal showed where the swarm's lead went; a first split that double-counted told the wrong story. <span class="tag">S13</span></li>
+          <li><b>Vary one thing, then look for what a fixed manoeuvre changes with it</b>: growing the buildings brought the walkers nearer one drone's street circle, which flattened its curve. <span class="tag">S13</span></li>
+          <li><b>Give a coverage pilot's "done" test a way out every condition can reach</b>, or one condition spends its time on a target it cannot finish. <span class="tag">S13</span></li>
+          <li><b>Where the flight does not depend on the threshold, integrate over it instead of drawing it</b>: an exact expectation per flight separated strategies 5% apart. <span class="tag">S14</span></li>
+          <li><b>Showing the target sooner or covering more is not finding it sooner when recognition falls steeply with distance</b>: the camera ahead saw the hat first and found it last. <span class="tag">S14</span></li>
+          <li><b>When the target is shown long before it is seen, the lever is attention</b>, and only a perfect-attention variant shows it. <span class="tag">S14</span></li>
         </ol>
       </section>
       <section>
@@ -414,21 +532,27 @@ tr:last-child td { border-bottom: 0; }
         <tr><td><b class="mono">S9</b> Street Spread</td><td><code>docs/studies/S9_street_spread.md</code></td><td><code>docs/swarm_spread/</code></td><td><code>citysim/swarmspread.py</code></td><td><code>experiment_results/swarm_spread/</code></td></tr>
         <tr><td><b class="mono">S10</b> Ellipse Avoidance</td><td><code>docs/studies/S10_ellipse_avoidance.md</code></td><td><code>docs/swarm_ellipse/</code></td><td><code>citysim/swarmellipse.py</code></td><td><code>experiment_results/swarm_ellipse/</code></td></tr>
         <tr><td><b class="mono">S11</b> Wrap Hold</td><td><code>docs/studies/S11_wrap_hold.md</code></td><td><code>docs/swarm_wrap/</code></td><td><code>citysim/swarmwrap.py</code>; <code>SwarmPlaneController.cs</code></td><td><code>experiment_results/swarm_wrap/</code></td></tr>
+        <tr><td><b class="mono">S12</b> Distributed Views</td><td><code>docs/studies/S12_distributed_views.md</code></td><td><code>docs/views_study/</code></td><td><code>citysim/views.py</code>, <code>views_human.py</code>, <code>views_results.py</code></td><td><code>experiment_results/views_study/</code></td></tr>
+        <tr><td><b class="mono">S13</b> Density Scaling</td><td><code>docs/studies/S13_density_scaling.md</code></td><td><code>docs/scaling_study/</code></td><td><code>citysim/scaling.py</code>, <code>scaling_stats.py</code>, <code>scaling_results.py</code></td><td><code>experiment_results/scaling_study/</code></td></tr>
+        <tr><td><b class="mono">S14</b> Hat Search Strategies</td><td><code>docs/studies/S14_hat_search.md</code></td><td><code>docs/hat_search/</code></td><td><code>citysim/hatsearch.py</code>, <code>hatsearch_stats.py</code>, <code>hatsearch_results.py</code></td><td><code>experiment_results/hat_search/</code></td></tr>
+        <tr><td><b class="mono">S15</b> Screen Width</td><td><code>docs/studies/S15_screen_width.md</code></td><td>the registry entry</td><td><code>screen_width/screen_gaps.py</code>, <code>screen_walkers.py</code>, <code>screen_page_data.py</code>, <code>build.py</code></td><td><code>experiment_results/screen_width/</code></td></tr>
+        <tr><td><b class="mono">S16</b> City Size</td><td><code>docs/studies/S16_city_size.md</code></td><td><code>docs/city_size/</code></td><td><code>citysim/citysize.py</code>, <code>citysize_replays.py</code>, <code>citysize_results.py</code></td><td><code>experiment_results/city_size/</code></td></tr>
+        <tr><td><b>User trials</b> (<a href="https://claude.ai/artifact/8Vv3kXf2Y8Hdrub1STh2he" target="_blank" rel="noopener">index</a>)</td><td><code>docs/trials/README.md</code></td><td><code>docs/trials/internal_N.md</code></td><td><code>trials_report.py</code>, <code>analyse.py</code></td><td><code>experiment_results/trials/</code></td></tr>
       </tbody>
     </table></div>
-    <p style="margin-top:10px">Code, specs and output folders keep each study's code name (density, search, clutter, split, block-shaped, patch-city tuning, flow, shape, spread, ellipse, wrap), so nothing that reads them broke.</p>
+    <p style="margin-top:10px">Code, specs and output folders keep each study's code name (density, search, clutter, split, block-shaped, patch-city tuning, flow, shape, spread, ellipse, wrap, views, scaling, hat-search, screen-width, city-size), so nothing that reads them broke.</p>
   </section>
 
   <section>
     <h2>Starting a new study</h2>
     <ol class="steps">
       <li>Read <code>docs/studies/lessons.md</code> and the entries of the studies it builds on; say which lessons apply and how each is handled.</li>
-      <li>Take the next ID (S12), copy the template in <code>docs/studies/README.md</code> to <code>docs/studies/S12_&lt;slug&gt;.md</code> and add it to the table there.</li>
+      <li>Take the next ID (S17), copy the template in <code>docs/studies/README.md</code> to <code>docs/studies/S17_&lt;slug&gt;.md</code> and add it to the table there.</li>
       <li>Keep the detailed manual in <code>docs/&lt;code_name&gt;/README.md</code> and outputs in <code>experiment_results/&lt;code_name&gt;/</code>.</li>
       <li>Give its page a Cities tab and a key to its codes: the cities drawn, and representative flights of every condition replayed (<code>citysim/playback.py</code>, <code>replay_view.js</code>; S4's page is the example). Choose the flights in the design.</li>
       <li>When it finishes, fill in its findings and refinements, add new lessons, and add its card here (source: <code>docs/studies/hub.html</code>).</li>
     </ol>
   </section>
 
-  <footer class="foot">Last updated 9 November 2026. Source: <span class="mono">docs/studies/hub.html</span> in the vr_swarm_simulation repository.</footer>
+  <footer class="foot">Last updated 1 December 2026. Source: <span class="mono">docs/studies/hub.html</span> in the vr_swarm_simulation repository.</footer>
 </div>

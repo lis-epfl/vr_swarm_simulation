@@ -18,7 +18,7 @@ public class InterfaceManager : MonoBehaviour
     [Tooltip("SCREENS: a feed screen per drone. SPHERE: one drone carries a 360 camera, shown on a sphere round the " +
              "pilot. SPHERE is single-drone only: swarmSpawn then spawns one drone at its start position whatever " +
              "its pattern says. Set the recorder's condition to SingleSphere. Read when the swarm spawns; changing " +
-             "it in Play does nothing.")]
+             "it in Play does nothing. Set by the experimentManager object's condition when the scene has one.")]
     public DisplayMode displayMode = DisplayMode.SCREENS;
 
     [Tooltip("The 360 camera and its sphere, used only in the SPHERE display mode.")]

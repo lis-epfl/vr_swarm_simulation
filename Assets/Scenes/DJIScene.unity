@@ -239,6 +239,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2809280313436123246, guid: 922e66f4b2da9f942af2299627e1bcdd,
         type: 3}
+      propertyPath: planarBlendMode
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2809280313436123246, guid: 922e66f4b2da9f942af2299627e1bcdd,
+        type: 3}
       propertyPath: typeOfStitcher
       value: 5
       objectReference: {fileID: 0}
@@ -568,7 +573,7 @@ MonoBehaviour:
   width: 640
   height: 360
   radius: 2
-  scale: 1.3
+  scale: 1.15
   offset: {x: 0.5, y: -0.3, z: 0}
   lookAtOffset: {x: 0, y: 0, z: 0}
   invertBottomScreen: 0

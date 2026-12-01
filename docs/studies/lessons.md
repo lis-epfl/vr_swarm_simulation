@@ -3,7 +3,7 @@
 Refinements the studies identified, for whoever designs the next one. Each says what went wrong or what to watch,
 what to do instead, and the study it came from (S1 Goal Visibility, S2 Hidden Goal Search, S3 City Roaming, S4 Split
 and Surround, S5 Block-Shaped Surround, S6 Patch City Tuning, S7 Building Flow, S8 Footprint Avoidance, S9 Street
-Spread, S10 Ellipse Avoidance, S11 Wrap Hold). Add new ones with the study's ID; mark one **Applied** once the code does it by
+Spread, S10 Ellipse Avoidance, S11 Wrap Hold, S12 Distributed Views, S13 Density Scaling, S14 Hat Search Strategies, S15 Screen Width, S16 City Size). Add new ones with the study's ID; mark one **Applied** once the code does it by
 default.
 
 ## Measures
@@ -65,6 +65,24 @@ default.
     wall, 6, 9 or 12.5 m off it, answered it directly (the standoff's spread across walls ×0.55, Unity ×0.56) and showed
     the mechanism (the push off a wall correlates 0.96–0.99 with the shape's distance from that wall). When the question
     is about one interaction, isolate it in a probe, then fly the usual flights for what it costs. (S10)
+61. **Split a time where its mechanisms change, and make the parts add up.** S13 reported between goals and at a goal,
+    as S12 did, and one drone's flat curve across densities read as one drone being unaffected. Split once more, where
+    the next goal's crowd is noticed, it was two large opposite changes: its search for the next goal doubled while its
+    time at each goal fell by a quarter. The first version of that split charged a crowd noticed during the previous
+    goal's search to the approach from the moment it was noticed, which double-counted, so the parts did not sum to the
+    goal's time and the reading built on them was wrong. Start each part where the last one ended
+    (`scaling_stats.phases`), and check that the parts sum to the whole before reading them. (S13)
+67. **Measure a formation's gaps on its closed side only.** S15's first answer took the median of all neighbour gaps
+    at the goal (45°) and gave 9° of overlap at 54°. A partly surrounded formation has one wide open gap, which is not a
+    pair of screens that can overlap; on the closed side the median is 42° and the overlap 12°. Leave out the largest
+    gap of each moment when the question is about neighbour pairs, and say which median a number uses. (S15)
+
+68. **When a factor shrinks or reshapes the arena, check that the task keeps its structure, not only its time.** S16
+    cut the trial city to smaller districts and the task time fell smoothly, but below 640 m the next goal was noticed
+    before the previous hat was found in 41-80% of legs, and the goal rule had 61 or fewer sites, so a pilot would meet
+    a third to two thirds of them in six trials. The time was still a number; the task was no longer a search. Report
+    the task's structure (targets seen early, sites per goal met) beside its time, and set the limits for it before the
+    runs. (S16)
 
 ## Models and validity
 
@@ -112,6 +130,27 @@ default.
     of Unity's), and the follow-up's caution rested on it. Settle a cost that decides a scene setting in Unity, with a
     rule written before the run and the run sized so its interval can exclude the replica's effect: ~300 street routes a
     row for a doubling at ~15 loss events per 100 km, with the earlier benches pooled. (S9)
+62. **Vary one thing and keep everything a session is scored on fixed, then look for what a fixed manoeuvre changes
+    with it.** S13 varied a city's density by resizing every building where it stands, so the streets, the goals, the
+    hats and every random draw were identical at every level and a whole curve was paired session by session. That made
+    the trend visible at 250 sessions a point. But a manoeuvre defined on the streets (circling the goal on the streets
+    round it) is not the same manoeuvre when the buildings shrink: the nearest walkers moved from ~11 m off the circle
+    (today) to ~15 m (the sparsest city), and one drone's time at a goal was about a quarter longer there, most likely
+    for that reason. When a factor reshapes
+    the geometry a manoeuvre is defined on, measure what the manoeuvre now does (here, the walkers' distance from the
+    circle), and fly a second way of doing it (S13's `single_i4`) before reading the curve as the system's. (S13)
+
+69. **Model a display's measured sharpness, not its pixel arithmetic.** S16 first gave the 360 drone the stream's
+    pixel count (3456 px round 360°, x1.85 less sharp than a screen), and it finished only 77-80% of sessions in 30
+    min. Through a stand-in eye the preset measures 8.8 px per world degree against the screen's 8.6: as sharp. Lesson
+    58 says to model the display's resolution; measure that resolution through the eye (`DisplayResolutionProbe`), and
+    where only the arithmetic exists, carry both and say which the result rests on. (S16)
+70. **A model with no lost pilot gives a lower bound on transit time: compare it with people leg by leg.** S16's model
+    matched internal_4 at the goals (swarm / one drone x0.55 against x0.53) and for one drone (550 s against 587 s),
+    but gave the swarm x0.96 of one drone between goals against x1.30. All of the difference was three swarm legs over
+    300 s whose flown paths were 5-14 times the straight line. Say the model's ratio is for a pilot who does not lose
+    the way, look in the people's longest legs before reading a scale-up, and state what a projection assumes about
+    them. (S16)
 
 ## Statistics
 
@@ -137,6 +176,19 @@ default.
     0.01), and 7 came before the flight had wrapped any building, where the two rows fly the same law. The twins lost
     8 against 6 on the same starts and the replica 45 against 45 over 30 h a row: run-to-run divergence. Log the rule's
     own state with every loss (`swarmwrap_bench losses`) and report where each fell. (S11; S9's phases, lesson 47)
+64. **Where the flight does not depend on the outcome's threshold, integrate over the threshold instead of drawing
+    it.** A pilot does not react to the hat until it is recognised, so S14 flew each trial on past its likely press and
+    took the exact expectation over the recognition threshold, `E[T] = 1 s + ∫ exp(-Λ(t)) dt`, from the flight's
+    integrated hazard. That removes the threshold's noise from every comparison: 175 goal sites × 4 draws separated
+    strategies 5% apart, and the paired altitude variants to within 1% (0.99, 0.989-0.995). Every hazard variant is a
+    second integral over the same flight. It is only valid while nothing the pilot does depends on the threshold; S12
+    and S13 drew it because their pilots move on to the next goal at the press. (S14)
+
+71. **Write the criteria for a design choice before the runs, and keep the tested comparison out of them.** S16
+    chose the next series' district by criteria that use no ratio between the systems (sites met, goals seen early,
+    trial length, remote vision), so a paper can say the size does not favour the swarm. They were stated after the
+    runs were read, which a reviewer cannot check. For a design choice that a paper will defend, write the criteria
+    into a rule file before the runs, as S6-S14 did for their picks. (S16)
 
 ## Running studies on this machine
 
@@ -267,6 +319,12 @@ default.
 
 ## Pilots and outcomes
 
+63. **Give a coverage pilot's "done" test a way out that every condition can reach.** S13's search marked a building as
+    searched once a third of its walkers' loop had been on a screen the pilot faced. A swarm wrapped round a building
+    points its cameras outwards, so it never sees that building, and in the smoke run one swarm circled a building for
+    eight minutes at 33%. A limit of three attempts per building fixed it (one session 917 → 612 s). Before a run, fly
+    every condition once and look for a target that one condition cannot finish. (S13)
+
 27. **Seeing more is not finding sooner until a pilot uses what it sees.** S4's surround previewed 7.1 points more of
     a block's streets than a pause of the same length (H1, p ≈ 10⁻³⁴), yet an informed pilot acting on it found
     targets no sooner than the swarm kept in the streets (×1.02). Its knowledge saved 10% of the blocks searched, and
@@ -287,6 +345,67 @@ default.
     - Likewise, a walk that runs out of chain is charged for the rest of the horizon, since a flight that has ended
       sees nothing more. In S4 12% of walks ended at the arena's edge, which moved the ratios by at most 0.3%. Check
       end times against the horizon, or lay chains that cannot run out. (S4)
+54. **A scripted pilot can fly like people and still search like no one: calibrate on the outcome, not only the
+    process.** S12 built each condition's at-goal search from internal_4's tracks (where the pilots flew, how fast,
+    how often they stopped and yawed, their recorded head traces), and the simulated pilots matched those process
+    measures to within a few points. They still found the hats far more slowly: per goal, the people got the hat into
+    close view on their head's screens about twice as often per minute (swarm 1.2 against the model's 0.5, one drone
+    1.1 against 0.5), because people steer and look towards what they are looking for and a resampled track does not.
+    The same per-second recognition rate fitted to the people then gives the model the wrong times and the wrong
+    order of the conditions. Fit the perceptual rates to people, then check the model's *outcome* (time per goal, per
+    condition, and the ratios between conditions) against theirs before predicting anything from it, and say which
+    of the model's numbers are calibrated to the people and which are independent. (S12)
+55. **Measure a hazard from people, not a range.** S1–S11 counted a hat seen within 40 m and a goal within 80 m, a
+    threshold and a first glimpse. Fitted as rates per second on screen from internal_4's 41 presses and 42 legs, the hat
+    is recognised at ~0.5/s up close, half that at 31 m and a tenth at 47 m, and a goal's crowd is noticed at ~0.1/s out
+    to ~200 m: the crowd's 80 m was a person's range applied to a crowd of a hundred. The fit is a few lines
+    (`views_human.fit_hazard`), uses the recorder's own visibility test, and gives the range as a rate a simulation can
+    draw from. (S12)
+56. **Score counterfactual views over a window the real view does not end.** S12 integrated each alternative view's
+    recognition rate over the goal searches as flown, which end when the condition's own view recognises the hat; the
+    window therefore always closes on a burst of the real view's exposure and cuts the others' off. It said the
+    swarm's distributed feeds were worth 1.6× a 360 camera at its centre and that the sphere's 360 view was worth no
+    more than a forward camera. A probe that searched every goal for a fixed 120 s, whatever was recognised, gave 0.96×
+    (0.71–1.30) and 1.56× (1.41–1.76): both conclusions reversed. Whenever a stopping rule depends on one of the things
+    compared, compare them over a window fixed in advance. (S12)
+    - **And put a stand-in camera where that camera could fly.** The fixed window still compared the swarm with a 360
+      camera on its centroid, which for a swarm wrapped round a building is inside the building. On the drone nearest
+      the centroid the wrapped swarm's views were worth 1.56× the 360 camera, not 0.96×; and the reviewer's question
+      (should the swarm always wrap?) was what exposed it. (S12)
+57. **Credit a recognition to the first sight that led to it, as well as to the press.** Pilots sometimes held a hat in
+    view and flew closer to check before pressing (11 of internal_4's 41 presses). Credited at the press, the approach
+    reads as failed exposure and the recognition as made up close: the fitted rate came out a third of the first-sight
+    credit's at every distance, and the scripted pilots found hats at half the people's rate. Fit both credits; they
+    bound the truth. (S12)
+58. **Model the display's resolution, not only what it covers.** S12's 360 drone was first simulated as the cube SIMI
+    flew (~22 px per degree reaching the eye); the sphere then changed to a 2K live stream (5.7). Recognising a small
+    target is limited by the pixels across it, so distances go in pixel-equivalent metres, and with a steep hazard a
+    3.1× factor is the difference between a tie with the swarm (1.00 at the cube) and a 0.61× loss. A camera that sees
+    everything at too few pixels sees nothing in particular. Fit the hazard on pixel-equivalent distance, put every
+    display through its own factor, and when a display has not been flown, carry its alternatives as sensitivities
+    and say the result is a model. (S12)
+59. **Re-run the gate when the human data grows.** Four runs from one more pilot (YEGO) and scoring the whole frame
+    moved the hat's half-rate distance 31 → 26 m and turned the calibration gate round: first-sight credit had matched
+    the people, and with the new data it was faster than them at the goal while press credit passed 5 of 8. Which
+    variant is primary is a result of the gate on the current data, so record it in the rule file each time it is
+    re-run, before the main run is read. (S12)
+60. **Fix a parameter the data cannot identify, and show the fix as a sensitivity.** With YEGO's legs the crowd's
+    noticing curve's steepness moved the likelihood by under 0.3 from k 1 to 20, and the free fit wandered between a
+    step and a power law as other settings changed. Fixing k at 8 (a near-step) and varying the half-rate distance
+    (200 and 400 m) moved swarm ÷ 360 drone by under 0.05. (S12)
+65. **When recognition falls steeply with distance, showing the target sooner or covering more of the scene is not
+    finding it sooner.** In S14 one drone's camera pointed ahead put the hat on screen at 19 s and the camera turned onto
+    the ring buildings across the street at 34 s, yet the second found it in 77 s against 98: the hat is recognised at
+    half rate by 26 m, and looking down a street shows it too far away. The vantage points that watch the most ring
+    buildings (two all-round points cover a goal's ring at 163 of 175 goals) lost to plain laps of the inner streets by
+    ×1.45. Score a view by the hazard it accumulates, not by first sight or by what it covers, and fly the laps before
+    trusting a viewpoint. (S14)
+66. **When the hat is shown long before it is seen, the lever is the pilot's attention, and only the variant that
+    removes it shows that.** Every swarm wrap in S14 put the hat on a shown screen within 12-16 s and found it in 21 s
+    with perfect attention, but took 40-54 s through the recorded head traces; the only thing that separated the wrap
+    variants was how the screens were turned past the pilot's head (still 109 s, panned 54 s, turning at 20 deg/s 40
+    s). Report the perfect-attention variant beside the primary to see which limit binds, and when it is attention,
+    look for strategies that move the picture rather than the drones. (S14)
 
 ## Reporting
 
@@ -299,6 +418,10 @@ default.
     - **The flights.** Representative flights of every condition, and Unity's of the same flights where the bench flew
       them. Each replica flight is re-flown from its job with a tape (`citysim.playback.Tape`) and kept only if its
       re-flown scores are identical to the run's, so what plays is what was scored.
+    - **A pick named after an event must show that event.** S13's "lost drones" pick took the session where any swarm
+      condition lost the most drones, then showed only the four main conditions; the losses were in a fifth, so the
+      group was named for something none of its flights did. Pick among the conditions shown, and write the caption's
+      counts from the flights' own rows (`scaling_replays.lost_text`). (S13)
 
     `citysim/playback.py` (recording and encoding) and `citysim/replay_view.js` (the player) are generic, and S4's
     `split_replays.py` and `split_report`'s Cities tab are the worked example. Choose the flights when the study is

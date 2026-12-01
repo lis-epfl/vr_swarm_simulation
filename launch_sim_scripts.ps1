@@ -54,8 +54,13 @@ $rcjoyDir = (Resolve-Path (Join-Path $PSScriptRoot '..\DJI_Swarm\rc-joystick\pc'
 
 # A fresh window does not know the `conda` command until the conda hook is
 # sourced -- that is why a bare `conda activate` gives "not recognized".
-# (Same hook the working dji-flocking.ps1 launcher uses.)
-$CondaHook = "C:\Users\jarvis\AppData\Local\miniconda3\shell\condabin\conda-hook.ps1"
+# (Same hook the working dji-flocking.ps1 launcher uses.) The first install found is used: the Miniconda
+# installer puts a per-user install in AppData\Local on some computers and in the home folder on others.
+$CondaHook = @(
+    (Join-Path $env:LOCALAPPDATA 'miniconda3\shell\condabin\conda-hook.ps1'),
+    (Join-Path $env:USERPROFILE  'miniconda3\shell\condabin\conda-hook.ps1'),
+    (Join-Path $env:USERPROFILE  'anaconda3\shell\condabin\conda-hook.ps1')
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
 $EnvName   = 'stitching'
 
 # Without --rc the bridge tries the last RC this PC used, plus a broadcast on the switch.
@@ -75,6 +80,11 @@ if (-not $Stitcher) {
       new-tab --title "controller" `
         -d "$rcjoyDir" `
         PowerShell -NoExit -Command "python -m rcjoy bridge --profile sim$rcArg"
+    return
+}
+
+if (-not $CondaHook) {
+    Write-Error "No conda-hook.ps1 found under $env:LOCALAPPDATA\miniconda3, $env:USERPROFILE\miniconda3 or $env:USERPROFILE\anaconda3. Install Miniconda with a '$EnvName' environment (README, section 9)."
     return
 }
 

@@ -18,15 +18,18 @@ using UnityEngine.XR;
 /// <para><b>Identify, AutoScore (<see cref="identifyMode"/>, the default since 2026-10-12).</b> The pilot presses
 /// the RC's C2 button (<c>rcjoy bridge --profile sim</c>, <see cref="UDPReceiverManager.MarkPresses"/>) when they
 /// believe the hat is on screen, and the press is scored on the spot. It is <c>correct</c> for an open goal whose
-/// hat is inside the central <see cref="identifyCentralFraction"/> of some shown feed's image, within
+/// hat is anywhere in some shown feed's image, within
 /// <see cref="identifyMaxRangeM"/> of its camera, with no building in the way — at the press, or on any frame in the
-/// <see cref="identifyLookbackSec"/> before it, wherever the centroid is (the goal at the centroid first, else the
+/// <see cref="identifyMaxLookbackSec"/> before it, wherever the centroid is (the goal at the centroid first, else the
 /// most recent). With no such hat it is a <c>false_alarm</c> at the goal whose zone — the patch grown by
 /// <see cref="identifyZoneM"/>, analyse.py's 15 m zone — contains the ALIVE drones' centroid (logged, the goal stays
 /// open), or <c>out_of_zone</c> with no zone round the centroid. Every press is logged with the scoring camera's
 /// distance, how long before the press the hat passed (<c>passAgo</c>), its feed and the feed the pilot's gaze was
 /// on. The range, the look-back and the zone-free attribution date from 2026-11-06 (40 m, the press's frame only, and
-/// the centroid's zone before): all five of ERKS's presses the old rule refused were the right hat. The experimenter's keys override the latest press's score (an
+/// the centroid's zone before): all five of ERKS's presses the old rule refused were the right hat. The look-back went
+/// from 3 s to 5 s on 2026-11-10, for ALEX's hat, which had left the frame's centre 3.5 s before the press. Until
+/// 2026-11-18 the hat also had to be inside the central 80% of the image (a field, identifyCentralFraction): every
+/// press that rule refused in internal_4 was the right hat near the frame's edge, so it went. The experimenter's keys override the latest press's score (an
 /// <c>outcome_override</c> event) and never create an identify of their own. The session finishes once every goal
 /// is resolved — identified correctly, or overridden — or on the end key. The verbal hat report is a secondary
 /// check only: with three hats it is right by chance a third of the time.</para>
@@ -47,9 +50,12 @@ using UnityEngine.XR;
 /// force whenever it changes. The session JSON is written from the first frame on (see
 /// <see cref="FlushSessionJson"/>), with <c>finalized</c> false until the run ends.</para>
 ///
-/// Condition is a recorded label only: this component does not change the drone count — the
-/// experimenter still configures <see cref="swarmSpawn"/> as usual, and a label that disagrees with the count is an
-/// error in the console and a <c>condition_mismatch</c> event (see <see cref="CheckConditionLabel"/>).
+/// Condition is a recorded label only: this component does not change the drone count. In a scene with an
+/// <c>experimentManager</c> object (<see cref="ExperimentManager"/>) the participant, the trial and the condition are set
+/// there, and its condition also sets the drone count and the display mode, so the three agree. Without one, the
+/// experimenter configures <see cref="swarmSpawn"/> and <see cref="InterfaceManager"/> by hand. Either way a label
+/// that disagrees with the count is an error in the console and a <c>condition_mismatch</c> event (see
+/// <see cref="CheckConditionLabel"/>).
 ///
 /// Output (one set per run) goes to <c>Application.persistentDataPath/experiment/</c> as ';'-delimited
 /// CSVs (long format, so a variable drone count needs no schema change) plus a session JSON summary.
@@ -58,19 +64,25 @@ using UnityEngine.XR;
 public class ExperimentRecorder : MonoBehaviour
 {
     // Values spelled out: Unity serialises enum fields by integer. Names are letters only, because analyse.py reads
-    // the condition out of the file stem with [A-Za-z]+ and skips a run whose name does not match.
+    // the condition out of the file stem with [A-Za-z]+ and skips a run whose name does not match. InspectorName
+    // changes only the dropdown's label: the file stem and the session JSON keep "SingleSphere".
     public enum Condition
     {
         Swarm = 0,
         SingleDrone = 1,
+        [InspectorName("360 Drone")]
         SingleSphere = 2    // one drone's 360 camera on a sphere (InterfaceManager.DisplayMode.SPHERE)
     }
 
     [Header("Session (set before Play)")]
-    [Tooltip("Participant code. Convention is a 4-letter code; trimmed/upper-cased for the filename.")]
+    [Tooltip("Participant code. Convention is a 4-letter code; trimmed/upper-cased for the filename. Set by the " +
+             "experimentManager object when the scene has one.")]
     public string participantId = "AAAA";
+    [Tooltip("Set by the experimentManager object when the scene has one.")]
     public int trialNumber = 1;
-    [Tooltip("Recorded label only — does NOT change the drone count. Configure swarmSpawn separately.")]
+    [Tooltip("Recorded label only: it does NOT change the drone count. Set by the experimentManager object when the " +
+             "scene has one, whose condition also sets the drone count and the display mode. Without one, configure " +
+             "swarmSpawn and InterfaceManager separately.")]
     public Condition condition = Condition.Swarm;
 
     [Header("Sampling")]
@@ -105,12 +117,14 @@ public class ExperimentRecorder : MonoBehaviour
     // takes the new value rather than the 40 its YAML still holds under the old name; the session JSON keeps the key.
     [Tooltip("The hat must be within this of the camera whose feed shows it (analyse.py --range).")]
     public float identifyMaxRangeM = 80f;
-    [Tooltip("...and inside this central share of that feed's image, horizontally and vertically.")]
-    [Range(0.1f, 1f)]
-    public float identifyCentralFraction = 0.8f;
+    // The hat may be anywhere in that feed's image since 2026-11-18. identifyCentralFraction (0.8, the central 80%) is
+    // gone rather than set to 1, so no scene keeps the 0.8 its YAML still holds; the session JSON logs 1 under its key.
+    // 5 s since 2026-11-10 (3 before: ALEX's hat left the central 80% 3.5 s before the press). Renamed from
+    // identifyLookbackSec then, so every scene takes the new value rather than the 3 its YAML still holds under the
+    // old name; the session JSON keeps the key.
     [Tooltip("A press also counts a hat that passed the test this many seconds before it: a drone closing on the " +
              "walker carries the hat down its frame in the second the pilot takes to press. 0 = the press's frame only.")]
-    public float identifyLookbackSec = 3f;
+    public float identifyMaxLookbackSec = 5f;
 
     // ---- runtime references (resolved lazily on the first Update, once all spawns have run) ----
     private swarmSpawn spawner;
@@ -180,6 +194,11 @@ public class ExperimentRecorder : MonoBehaviour
     private float displayRefreshHz;
     private int eyeTextureWidth, eyeTextureHeight;
     private float eyeTextureScale;
+    // Each eye's field of view as the tangents of its four half-angles (left, right, down, up; left and down negative),
+    // read off the eye camera's stereo projection, and the eye buffer's density straight ahead in pixels per degree
+    // (left eye: horizontal, vertical). See ReadEyeProjection. Empty until the headset has drawn a frame.
+    private float[] eyeFovTanLeft = new float[0], eyeFovTanRight = new float[0];
+    private float[] eyeCentrePxPerDeg = new float[0];
 
     // ---- stitching (see UpdateStitchState) ----
     // A panorama on screen with no new frame for this long is frozen, not stitching. Python writes
@@ -206,13 +225,16 @@ public class ExperimentRecorder : MonoBehaviour
     // The layout last logged (see LogDisplay).
     private bool displayLogged;
     private ScreenSpawn.ScreenStyle loggedStyle;
-    private float loggedRadius, loggedScale;
+    private float loggedRadius, loggedScale, loggedQuad;
     private Vector3 loggedOffset;
     private int loggedWidth, loggedHeight;
     private string loggedRoom;
+    private string loggedRoomAnchor;
     private bool loggedSphere, loggedSplit;
     private Sphere360Display.HeadingMode loggedHeading;
     private float loggedRefreshHz, loggedBand;
+    private int loggedCube, loggedStream;   // the sphere's preset can rebuild both in Play
+    private Sphere360Display.Preset loggedPreset;
 
     // ---- RC identify (see PollRcIdentify) ----
     private int rcPressesSeen;
@@ -481,8 +503,9 @@ public class ExperimentRecorder : MonoBehaviour
         sessionJsonDirty = true;
         WriteEvent("condition_mismatch", -1, "", -1f, $"condition={condition} drones={n} display={mode}");
         Debug.LogError($"ExperimentRecorder: this run is labelled {condition} but {n} drone(s) spawned with the {mode} " +
-                       "display. Fix the label, the count or InterfaceManager's displayMode before flying: analyse.py " +
-                       "goes by the label.", this);
+                       "display. Fix the label, the count or InterfaceManager's displayMode before flying (or set the " +
+                       "condition on the experimentManager object, which sets all three): analyse.py goes by the label.",
+                       this);
     }
 
     private InterfaceManager.DisplayMode DisplayModeInForce() =>
@@ -525,17 +548,24 @@ public class ExperimentRecorder : MonoBehaviour
         if (screenSpawn == null) return;
         ScreenSpawn s = screenSpawn;
         bool sphere = Sphere360Display.Active;
-        Sphere360Display.Settings sc = sphere ? Sphere360Display.Instance.Config : null;
+        Sphere360Display sd = sphere ? Sphere360Display.Instance : null;
+        Sphere360Display.Settings sc = sphere ? sd.Config : null;
+        float quad = QuadScale();
         if (displayLogged && s.screenStyle == loggedStyle && s.radius == loggedRadius && s.scale == loggedScale &&
+            quad == loggedQuad &&
             s.offset == loggedOffset && s.width == loggedWidth && s.height == loggedHeight &&
-            CockpitRoom.InForce == loggedRoom && sphere == loggedSphere &&
+            CockpitRoom.InForce == loggedRoom && CockpitRoom.AnchorInForce == loggedRoomAnchor && sphere == loggedSphere &&
             (!sphere || (sc.refreshHz == loggedRefreshHz && sc.splitFaces == loggedSplit &&
-                         sc.heading == loggedHeading && sc.bandHalfDeg == loggedBand))) return;
+                         sc.heading == loggedHeading && sc.bandHalfDeg == loggedBand &&
+                         sd.CubeEdge == loggedCube && sd.StreamWidth == loggedStream &&
+                         sd.PresetInForce == loggedPreset))) return;
         displayLogged = true;
         loggedRoom = CockpitRoom.InForce;
+        loggedRoomAnchor = CockpitRoom.AnchorInForce;
         loggedStyle = s.screenStyle;
         loggedRadius = s.radius;
         loggedScale = s.scale;
+        loggedQuad = quad;
         loggedOffset = s.offset;
         loggedWidth = s.width;
         loggedHeight = s.height;
@@ -547,14 +577,33 @@ public class ExperimentRecorder : MonoBehaviour
             loggedSplit = sc.splitFaces;
             loggedHeading = sc.heading;
             loggedBand = sc.bandHalfDeg;
-            sphereNote = $" cube={Sphere360Display.Instance.CubeEdge} hz={F(sc.refreshHz)} split={sc.splitFaces} " +
-                         $"heading={sc.heading} band={F(sc.bandHalfDeg)}";
+            loggedCube = sd.CubeEdge;
+            loggedStream = sd.StreamWidth;
+            loggedPreset = sd.PresetInForce;
+            sphereNote = $" cube={sd.CubeEdge} hz={F(sc.refreshHz)} split={sc.splitFaces} " +
+                         $"heading={sc.heading} band={F(sc.bandHalfDeg)} " +
+                         $"stream={sd.StreamWidth}x{sd.StreamHeight} preset={sd.PresetInForce}";
         }
         WriteEvent("display", -1, "", -1f,
             $"mode={(sphere ? "SPHERE" : DisplayModeInForce().ToString())} " +
-            $"style={s.screenStyle} radius={F(s.radius)} scale={F(s.scale)} " +
+            $"style={s.screenStyle} radius={F(s.radius)} scale={F(s.scale)} quad={F(quad)} " +
             $"offset={F(s.offset.x)},{F(s.offset.y)},{F(s.offset.z)} feed={s.width}x{s.height} " +
-            $"room={loggedRoom}{sphereNote}");
+            $"room={loggedRoom} roomAnchor={loggedRoomAnchor}{sphereNote}");
+    }
+
+    /// <summary>
+    /// The scale the feed quads are actually drawn at (a quad's height in metres; 0 before any is spawned). Logged
+    /// beside ScreenSpawn's <c>scale</c> since 2026-11-26: until then a fresh Play drew the quads at 1.0 whatever the
+    /// field said (ScreenSpawn.SpawnScreens left it out), so a run's screenScale is the setting, not the screen.
+    /// </summary>
+    private float QuadScale()
+    {
+        if (screenSpawn == null) return 0f;
+        foreach (GameObject screen in screenSpawn.Screens)
+        {
+            if (screen != null) return screen.transform.localScale.y;
+        }
+        return 0f;
     }
 
     private Transform ResolveHeadTransform()
@@ -855,6 +904,7 @@ public class ExperimentRecorder : MonoBehaviour
             eyeTextureWidth = XRSettings.eyeTextureWidth;
             eyeTextureHeight = XRSettings.eyeTextureHeight;
             eyeTextureScale = XRSettings.eyeTextureResolutionScale;
+            ReadEyeProjection();
         }
         if (hmdWorn) headsetWornSec += perfDtSum;
 
@@ -866,6 +916,37 @@ public class ExperimentRecorder : MonoBehaviour
         perfFrames = 0;
         perfDtSum = 0f;
         perfDtMax = 0f;
+    }
+
+    /// <summary>
+    /// The eye buffer's field of view, from the eye camera's stereo projection (2026-11-26). What a screen or the sphere
+    /// can show per degree is the eye buffer's density, eyeTextureWidth over the tangent span: in tangent space it is
+    /// lowest straight ahead, which is where the pilot looks at a screen. Before this the project assumed the panel's
+    /// ~22 px/deg; Unity's 2160-wide buffer over the Quest Pro's per-eye view is nearer 17 there, which decides whether
+    /// the sphere's detail matches the screens'. Read every perf sample while the headset runs (it costs nothing), so
+    /// the record holds what was in force at the end.
+    /// </summary>
+    private void ReadEyeProjection()
+    {
+        Camera cam = headTransform != null ? headTransform.GetComponent<Camera>() : null;
+        if (cam == null || !cam.stereoEnabled || eyeTextureWidth <= 0) return;
+        float[] l = FovTangents(cam.GetStereoProjectionMatrix(Camera.StereoscopicEye.Left));
+        float[] r = FovTangents(cam.GetStereoProjectionMatrix(Camera.StereoscopicEye.Right));
+        if (l == null || r == null) return;
+        eyeFovTanLeft = l;
+        eyeFovTanRight = r;
+        eyeCentrePxPerDeg = new[]
+        {
+            eyeTextureWidth / (l[1] - l[0]) * Mathf.Deg2Rad,
+            eyeTextureHeight / (l[3] - l[2]) * Mathf.Deg2Rad,
+        };
+    }
+
+    /// <summary>A perspective projection's half-angle tangents (left, right, down, up), or null if it is not one.</summary>
+    private static float[] FovTangents(Matrix4x4 p)
+    {
+        if (!(p.m00 > 0.01f) || !(p.m11 > 0.01f) || float.IsNaN(p.m02) || float.IsNaN(p.m12)) return null;
+        return new[] { (p.m02 - 1f) / p.m00, (p.m02 + 1f) / p.m00, (p.m12 - 1f) / p.m11, (p.m12 + 1f) / p.m11 };
     }
 
     private void WriteWalkerSample(float t, long ms)
@@ -912,11 +993,11 @@ public class ExperimentRecorder : MonoBehaviour
 
     /// <summary>
     /// AutoScore: note, every frame, when each open goal's hat passes <see cref="HatOnShownFeed"/>, so that a press
-    /// can count a hat that passed up to <see cref="identifyLookbackSec"/> before it (<see cref="SeenGoal"/>).
+    /// can count a hat that passed up to <see cref="identifyMaxLookbackSec"/> before it (<see cref="SeenGoal"/>).
     /// </summary>
     private void TrackHatPasses()
     {
-        if (identifyMode != IdentifyMode.AutoScore || !rcIdentify || identifyLookbackSec <= 0f) return;
+        if (identifyMode != IdentifyMode.AutoScore || !rcIdentify || identifyMaxLookbackSec <= 0f) return;
         float t = Time.time - sessionStartTime;
         foreach (GoalInfo g in goals)
         {
@@ -930,7 +1011,7 @@ public class ExperimentRecorder : MonoBehaviour
 
     /// <summary>
     /// The open goal whose hat is on a shown feed at the press or passed the test within
-    /// <see cref="identifyLookbackSec"/> before it, or -1: the goal at the centroid if it qualifies, else the most
+    /// <see cref="identifyMaxLookbackSec"/> before it, or -1: the goal at the centroid if it qualifies, else the most
     /// recent pass. Its camera and how long before the press it passed (0 = at the press) come with it.
     /// </summary>
     private int SeenGoal(int zoneGoal, float t, out int feed, out float camDist, out float passAgo)
@@ -945,7 +1026,7 @@ public class ExperimentRecorder : MonoBehaviour
             if (g.answered && g.outcome == "correct") continue;
             float ago;
             if (HatOnShownFeed(g, out int f, out float d)) ago = 0f;
-            else if (t - g.lastPassTime <= identifyLookbackSec)
+            else if (t - g.lastPassTime <= identifyMaxLookbackSec)
             {
                 ago = t - g.lastPassTime;
                 f = g.lastPassFeed;
@@ -1046,7 +1127,7 @@ public class ExperimentRecorder : MonoBehaviour
     }
 
     /// <summary>
-    /// Whether the goal's hat is inside the central part of an alive drone's shown feed, within range, with no
+    /// Whether the goal's hat is anywhere in an alive drone's shown feed, within range, with no
     /// building between camera and hat. The nearest such camera is reported (index in the swarm list, distance). A view
     /// in the live panorama counts as shown: its own quad is hidden only because the pilot is looking at it there.
     /// </summary>
@@ -1058,7 +1139,6 @@ public class ExperimentRecorder : MonoBehaviour
         if (g.special == null || swarm == null) return false;
         Vector3 hat = g.marker.HatCentre;
         if (Sphere360Display.Active) return HatOnSphere(hat, swarm, out feed, out camDist);
-        float half = 0.5f * identifyCentralFraction;
         float best = float.PositiveInfinity;
         for (int i = 0; i < swarm.Count; i++)
         {
@@ -1073,7 +1153,7 @@ public class ExperimentRecorder : MonoBehaviour
             float d = Vector3.Distance(cam.transform.position, hat);
             if (d > identifyMaxRangeM || d >= best) continue;
             Vector3 v = cam.WorldToViewportPoint(hat);
-            if (v.z <= 0f || Mathf.Abs(v.x - 0.5f) > half || Mathf.Abs(v.y - 0.5f) > half) continue;
+            if (v.z <= 0f || v.x < 0f || v.x > 1f || v.y < 0f || v.y > 1f) continue;
             if (Physics.Linecast(cam.transform.position, hat, obstacleMask, QueryTriggerInteraction.Ignore)) continue;
             best = d;
             feed = i;
@@ -1085,8 +1165,8 @@ public class ExperimentRecorder : MonoBehaviour
     /// <summary>
     /// SPHERE: <see cref="HatOnShownFeed"/> for the 360 camera, which shows every direction at once, so there is no
     /// image frame to test: the hat counts within range of where the cube on the sphere was rendered, with no building
-    /// in the way, and inside the band when the view is masked to one (the feeds' central-fraction rule applied to the
-    /// band's height). Wherever the pilot was looking, as for the ring of feeds; the press logs the head's and the
+    /// in the way, and inside the band when the view is masked to one (as a feed's hat must be inside its image).
+    /// Wherever the pilot was looking, as for the ring of feeds; the press logs the head's and the
     /// gaze's angle to the hat (<see cref="SphereLookAngles"/>) for reading that afterwards.
     /// </summary>
     private bool HatOnSphere(Vector3 hat, List<GameObject> swarm, out int feed, out float camDist)
@@ -1106,8 +1186,7 @@ public class ExperimentRecorder : MonoBehaviour
         if (band > 0f)
         {
             float elevation = Mathf.Atan2(rel.y, new Vector2(rel.x, rel.z).magnitude) * Mathf.Rad2Deg;
-            float limit = Mathf.Atan(identifyCentralFraction * Mathf.Tan(band * Mathf.Deg2Rad)) * Mathf.Rad2Deg;
-            if (Mathf.Abs(elevation - FPVCameraScript.SharedPitch) > limit) return false;
+            if (Mathf.Abs(elevation - FPVCameraScript.SharedPitch) > band) return false;
         }
         if (Physics.Linecast(cam, hat, obstacleMask, QueryTriggerInteraction.Ignore)) return false;
         feed = swarm.IndexOf(s.Drone);
@@ -1445,15 +1524,17 @@ public class ExperimentRecorder : MonoBehaviour
             identifyMode = identifyMode.ToString(),
             identifyZoneM = identifyZoneM,
             identifyRangeM = identifyMaxRangeM,
-            identifyCentralFraction = identifyCentralFraction,
-            identifyLookbackSec = identifyLookbackSec,
+            identifyCentralFraction = 1f,              // the whole image since 2026-11-18 (0.8 before)
+            identifyLookbackSec = identifyMaxLookbackSec,
             rcIdentifyDebounceSec = rcIdentifyDebounceSec,
             stitchingEnabled = stitching != null && stitching.StitchingEnabled,
             screenStyle = screenSpawn != null ? screenSpawn.screenStyle.ToString() : "",
             screenRadius = screenSpawn != null ? screenSpawn.radius : 0f,
             screenScale = screenSpawn != null ? screenSpawn.scale : 0f,
+            screenQuadScale = QuadScale(),
             cockpitRoom = CockpitRoom.Active,
             cockpitRoomStyle = CockpitRoom.InForce,
+            cockpitRoomAnchor = CockpitRoom.AnchorInForce,
             layout = CityLayoutInfo.Current ?? new CityLayoutInfo.Record(),
             headsetActive = headsetActiveSec > 0f,
             headsetActiveSec = headsetActiveSec,
@@ -1463,6 +1544,9 @@ public class ExperimentRecorder : MonoBehaviour
             eyeTextureWidth = eyeTextureWidth,
             eyeTextureHeight = eyeTextureHeight,
             eyeTextureScale = eyeTextureScale,
+            eyeFovTanLeft = eyeFovTanLeft,
+            eyeFovTanRight = eyeFovTanRight,
+            eyeCentrePxPerDeg = eyeCentrePxPerDeg,
             feedWidth = screenSpawn != null ? screenSpawn.width : 0,
             feedHeight = screenSpawn != null ? screenSpawn.height : 0,
             displayMode = DisplayModeInForce().ToString(),
@@ -1613,7 +1697,7 @@ public class ExperimentRecorder : MonoBehaviour
         public string goalSeedSource;
         public string identifyMode;        // AutoScore or Legacy (absent = Legacy: runs before 2026-10-12)
         // The identify rule this run was scored by (absent = a run before 2026-11-03: the 15 / 40 / 0.8 / 1 defaults,
-        // unless a scene overrode them).
+        // unless a scene overrode them). The central fraction is 1 (the whole image) from 2026-11-18.
         public float identifyZoneM, identifyRangeM, identifyCentralFraction, rcIdentifyDebounceSec;
         public float identifyLookbackSec;
         public int falseAlarms;            // AutoScore presses scored wrong, over every goal
@@ -1622,10 +1706,16 @@ public class ExperimentRecorder : MonoBehaviour
         // The layout in force when this file was written; display events have every change.
         public string screenStyle;
         public float screenRadius, screenScale;
+        // The quads' real scale (see QuadScale). Absent = a run before 2026-11-26: those drew 1.0 unless the
+        // InterfaceManager or SwarmManager was edited in Play, whatever screenScale says.
+        public float screenQuadScale;
         // The room-fixed backdrop (CockpitRoom) was drawn when this file was written; display events have every
         // change. Absent = a run before 2026-11-04: the screens hung in a black, world-fixed Arena box.
         public bool cockpitRoom;
         public string cockpitRoomStyle;        // FloorAndWall, FloorAndCeiling, or "off"
+        // RealRoom (yaw fixed to the real room), World (yaw fixed to the world, turns with the screens), or
+        // "off". Absent = a run before 2026-11-17, which was RealRoom.
+        public string cockpitRoomAnchor;
         public CityLayoutInfo.Record layout;   // the generated layout the city was built from (empty id in tile cities)
         // Was this flown in the headset? Absent = a run before 2026-11-03 (see WritePerfSample for those).
         public bool headsetActive;
@@ -1634,6 +1724,10 @@ public class ExperimentRecorder : MonoBehaviour
         public float displayRefreshHz;
         public int eyeTextureWidth, eyeTextureHeight;   // the eye buffer: what the screens are drawn into
         public float eyeTextureScale;
+        // Each eye's half-angle tangents (left, right, down, up) and the eye buffer's density straight ahead in px per
+        // degree (left eye: horizontal, vertical). Absent or empty = a run before 2026-11-26, or no headset.
+        public float[] eyeFovTanLeft, eyeFovTanRight;
+        public float[] eyeCentrePxPerDeg;
         public int feedWidth, feedHeight;  // each drone's feed render texture
         // SCREENS (the feeds) or SPHERE (one drone's 360 camera on a sphere: the screen fields above are then what
         // would have been, and sphere360 is what was shown). Absent = a run before 2026-11-06, all SCREENS.
@@ -1684,6 +1778,13 @@ public class ExperimentRecorder : MonoBehaviour
         public bool splitFaces;
         public string heading;             // TurnWithDrone or WorldFixed
         public float bandHalfDeg;          // 0 = the whole sphere
+        // The equirectangular live stream the sphere showed (0 x 0: the cube itself). Absent = before 2026-11-18, the cube.
+        public int streamWidth, streamHeight;
+        // Sphere360Display.Preset in force when the file was written, and how many times it was switched in Play
+        // (more than 0: the run did not hold one sphere throughout; the display events say when). Absent = before
+        // 2026-11-20.
+        public string preset;
+        public int presetSwitches;
         public long refreshes;             // complete cube refreshes so far
     }
 
@@ -1699,6 +1800,10 @@ public class ExperimentRecorder : MonoBehaviour
             splitFaces = s.Config.splitFaces,
             heading = s.Config.heading.ToString(),
             bandHalfDeg = s.Config.bandHalfDeg,
+            streamWidth = s.StreamWidth,
+            streamHeight = s.StreamHeight,
+            preset = s.PresetInForce.ToString(),
+            presetSwitches = s.PresetSwitches,
             refreshes = s.Refreshes,
         };
     }

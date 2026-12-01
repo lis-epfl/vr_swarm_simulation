@@ -23,6 +23,19 @@ using UnityEngine.Rendering;
 /// still returns true and draws black. The size is therefore an enum, and creation is checked.</item>
 /// <item>Each face counts as one FPV render in FPVCameraScript's counters (and so in _perf.csv's fpvRenders): a
 /// 2048 cube costs about what ten feeds do, 6.9 ms of main thread in BlockShapedPatchCityWorld.</item>
+/// <item>The sphere shows the products' live link, not the camera: each complete cube is resampled into one
+/// equirectangular frame of <see cref="Settings.streamWidth"/> x half that (2048 x 1024, the Antigravity A1's "2K" live
+/// view of the whole sphere, ~5.7 px/deg), box-filtered over each pixel (Sphere360Stream.shader), and the sphere
+/// draws that frame. 0 shows the cube itself, as every run before 2026-11-18 did (18-36 px/deg).</item>
+/// <item>Where the scene has a <see cref="CityLighting"/> (the scenic cities), the cube is shaded as the feeds are --
+/// sun shadows, the sky the buildings hide, haze -- or the sphere would show the streets brighter and crisper than any
+/// feed (2026-11-20, the user's call). CityLighting rebuilds positions from a 2D camera's depth and view basis, which
+/// RenderToCubemap does not offer, so there each face is rendered as an ordinary 90 deg view into a 2D target and
+/// copied into the cube (<see cref="RenderFacesLit"/>). Without one, RenderToCubemap as before.</item>
+/// <item><see cref="Settings.preset"/> chooses the sphere's quality: the cube as SIMI flew it, the A1's 2K stream, or a
+/// stream of a set width. The scenic scenes fly MatchedToScreens115 (as sharp as the feed screens at scale 1.15, since
+/// 2026-11-27), and <see cref="Settings.cyclePresetKey"/> toggles it with MatchedToFeeds, which internal_4's sphere runs
+/// flew. A switch rebuilds the cube and the stream.</item>
 /// </list>
 /// </summary>
 [DefaultExecutionOrder(-100)]   // FixedUpdate before VelocityControl's: see RecordPhysicsStep
@@ -42,12 +55,66 @@ public class Sphere360Display : MonoBehaviour
         WorldFixed = 1
     }
 
+    /// <summary>
+    /// Temporary (2026-11-20): the sphere qualities to fly back to back before one is chosen. The numbers in the
+    /// comments are measured (2026-11-26, DisplayResolutionProbe + display_resolution.py, docs/single_drone_360_camera.md):
+    /// the density of a direct render as sharp as what the eye buffer shows, in px per world degree. A feed screen
+    /// measures 7.3 at scale 1.0 and 9.5 at 1.3; the arithmetic these presets were first sized by (a 22 px/deg
+    /// headset) overstated the screens.
+    /// </summary>
+    public enum Preset
+    {
+        Custom = 0,           // cubeSize and streamWidth as set in the inspector
+        CubeAsRendered = 1,   // SIMI's runs (internal_4, 2026-11-16): the 2048 cube shown directly; measured 16.1
+        A1Stream2K = 2,       // the 2048 cube sent as a 2048x1024 stream: the A1's "2K" live view; measured 5.1
+        MatchedToFeeds = 3,   // a 4096 cube sent as a 6016x3008 stream; measured 13.0, more than any screen (misnamed)
+        MatchedToScreens10 = 4,   // a 4096 cube sent as a 3000x1500 stream: 7.3, as sharp as feed screens at scale 1.0
+        MatchedToScreens13 = 5,   // a 4096 cube sent as a 4000x2000 stream: 9.4, as sharp as feed screens at scale 1.3
+        MatchedToScreens115 = 6   // a 4096 cube sent as a 3456x1728 stream: as sharp as feed screens at scale 1.15
+    }
+
+    /// <summary>The cube size and stream width a preset stands for (Custom: the inspector's).</summary>
+    public static (CubeSize cube, int streamWidth) PresetValues(Preset preset, CubeSize customCube, int customStream)
+    {
+        switch (preset)
+        {
+            case Preset.CubeAsRendered: return (CubeSize.Px2048, 0);
+            case Preset.A1Stream2K: return (CubeSize.Px2048, 2048);
+            // 360 x 16.7 px/deg = 6016; the 4096 cube (36-72 px/deg) so the resample has detail to filter down, where
+            // the 2048 cube's 18 px/deg at its face centres would be magnified and soften it further.
+            case Preset.MatchedToFeeds: return (CubeSize.Px4096, 6016);
+            // Measured against the feed screens through Unity's eye buffer (2026-11-26): 3000 gives 7.3 px per world
+            // degree to the screens' 7.3 at scale 1.0, 4000 gives 9.4 to their 9.5 at 1.3.
+            case Preset.MatchedToScreens10: return (CubeSize.Px4096, 3000);
+            case Preset.MatchedToScreens13: return (CubeSize.Px4096, 4000);
+            // The screens' scale since 2026-11-27 (S15 Screen Width): the stream as sharp at the eye as a feed screen
+            // at 1.15, measured the same way (docs/single_drone_360_camera.md).
+            case Preset.MatchedToScreens115: return (CubeSize.Px4096, 3456);
+            default: return (customCube, customStream);
+        }
+    }
+
     [Serializable]
     public class Settings
     {
-        [Tooltip("Edge of each cube face, in pixels. 2048 is ~18 px/deg at a face's centre against the headset's ~22, " +
-                 "about as many pixels on a walker as a feed at scale 1.3 gives (the write-up's section 6.2). 4096 " +
-                 "does not fit one frame at 72 Hz without splitFaces.")]
+        [Header("Sphere quality (P toggles MatchedToScreens115 and MatchedToFeeds)")]
+        [Tooltip("Custom: cubeSize and streamWidth below. CubeAsRendered: the 2048 cube shown directly, as SIMI flew " +
+                 "it on 2026-11-16 (18-22 px per world degree at the eye). A1Stream2K: the 2048 cube sent as the " +
+                 "Antigravity A1's 2048x1024 live stream (5.7). MatchedToFeeds: a 4096 cube sent as a 6016x3008 " +
+                 "stream (measured sharper than any feed screen, despite its name; internal_4's sphere runs of " +
+                 "2026-11-25). MatchedToScreens10 / 115 / 13: 3000 / 3456 / 4000 wide streams, measured as sharp as " +
+                 "feed screens at scale 1.0 / 1.15 / 1.3. Can be changed in Play: the cube and the stream are " +
+                 "rebuilt, and the change is logged as a display event.")]
+        public Preset preset = Preset.Custom;
+
+        [Tooltip("Toggles MatchedToScreens115 and MatchedToFeeds in Play (from any other preset, to " +
+                 "MatchedToScreens115), showing the preset's name in front of the pilot for a few seconds. None: no " +
+                 "key. Not for a recorded trial: the run's files would hold more than one sphere.")]
+        public KeyCode cyclePresetKey = KeyCode.P;
+
+        [Tooltip("Edge of each cube face, in pixels, under the Custom preset. 2048 is ~18 px/deg at a face's centre " +
+                 "against the headset's ~22, about as many pixels on a walker as a feed at scale 1.3 gives (the " +
+                 "write-up's section 6.2). 4096 does not fit one frame at 72 Hz without splitFaces.")]
         public CubeSize cubeSize = CubeSize.Px2048;
 
         [Tooltip("Refreshes of the whole cube per second. 36 lands on every second frame at 72 fps (30 would land " +
@@ -71,9 +138,24 @@ public class Sphere360Display : MonoBehaviour
                  "of the gimbal pitch is shown (23.1 is the feeds' half height), for comparing coverage with the " +
                  "swarm's ring of feeds. The recorder's scoring applies the same band.")]
         [Range(0f, 90f)] public float bandHalfDeg = 0f;
+
+        [Tooltip("Width of the equirectangular live stream the sphere shows (height is half), under the Custom " +
+                 "preset: what a 360 drone sends its goggles, rather than what its camera records. 2048 is the " +
+                 "Antigravity A1's \"2K\" live view of the whole sphere, ~5.7 px/deg against the 2048 cube's 18-36 " +
+                 "(docs/single_drone_360_camera.md). 0: the sphere shows the cube itself, as before 2026-11-18. " +
+                 "Changing it (or the cube size) under Custom in Play rebuilds both, as a preset change does.")]
+        [Range(0, 8192)] public int streamWidth = 2048;
+
+        /// <summary>The cube size in force: the preset's, or <see cref="cubeSize"/> under Custom.</summary>
+        public CubeSize EffectiveCubeSize => PresetValues(preset, cubeSize, streamWidth).cube;
+
+        /// <summary>The stream width asked for: the preset's, or <see cref="streamWidth"/> under Custom.</summary>
+        public int EffectiveStreamWidth => PresetValues(preset, cubeSize, streamWidth).streamWidth;
     }
 
     public const string ShaderName = "Swarm/Sphere 360 View";
+    public const string StreamShaderName = "Hidden/Swarm/Sphere 360 Stream";
+    private const int MinStreamWidth = 256;
     private const float MaxSphereRadius = 100f;
     private const int AllFaces = 63;
     // +X, -X, +Y then -Y, +Z, -Z: the two halves measured 3.8 and 3.6 ms of main thread in the patch city.
@@ -116,12 +198,34 @@ public class Sphere360Display : MonoBehaviour
     /// <summary>The cube itself, for checks that read it back.</summary>
     public RenderTexture Cube => cube;
 
+    /// <summary>The equirectangular live stream the sphere shows, or null when it shows the cube.</summary>
+    public RenderTexture Stream => stream;
+
+    /// <summary>The live stream's size in pixels, or 0 when the sphere shows the cube.</summary>
+    public int StreamWidth => stream != null ? stream.width : 0;
+    public int StreamHeight => stream != null ? stream.height : 0;
+
+    /// <summary>The preset the cube and the stream were last built for (Settings.preset may be ahead by a frame).</summary>
+    public Preset PresetInForce => builtPreset;
+
+    /// <summary>Preset switches in Play so far (each rebuilds the cube and the stream).</summary>
+    public int PresetSwitches { get; private set; }
+
     private Settings settings;
+    private Preset builtPreset;
+    private (CubeSize cube, int streamWidth) builtValues;
+    private TMPro.TextMeshPro label;
+    private float labelHideTime;
+    private const float LabelSeconds = 4f;
     private Rigidbody body;
     private VelocityControl velocity;
     private FPVCameraScript fpvScript;
     private Camera cubeCamera;
     private RenderTexture cube;
+    private RenderTexture faceTarget;   // the lit path's 2D target, one face at a time
+    private RenderTexture faceFlipped;  // the same face turned the cube's way up, to copy from
+    private RenderTexture stream;
+    private Material streamMaterial;
     private GameObject sphere;
     private Material material;
     private OVRCameraRig rig;
@@ -214,7 +318,11 @@ public class Sphere360Display : MonoBehaviour
             return;
         }
 
-        if (!CreateCube(fpvCamera)) return;
+        CreateCubeCamera(fpvCamera);
+        builtPreset = settings.preset;
+        builtValues = PresetValues(settings.preset, settings.cubeSize, settings.streamWidth);
+        if (!CreateCube()) return;
+        CreateStream();
         DisableFeedCameras(swarm);
         TakeOverBackdrop();
         CreateSphere();
@@ -228,12 +336,23 @@ public class Sphere360Display : MonoBehaviour
 
         Instance = this;
         Active = true;
-        Debug.Log($"Sphere360Display: {Drone.name} carries a {CubeEdge}-pixel cube at {settings.refreshHz:F0} Hz" +
+        Debug.Log($"Sphere360Display: {Drone.name} carries {Describe()} at {settings.refreshHz:F0} Hz" +
                   $"{(settings.splitFaces ? ", split over two frames" : "")}, heading {settings.heading}" +
-                  $"{(settings.bandHalfDeg > 0f ? $", band +-{settings.bandHalfDeg:F1} deg" : "")}.", this);
+                  $"{(settings.bandHalfDeg > 0f ? $", band +-{settings.bandHalfDeg:F1} deg" : "")}" +
+                  $"{(settings.cyclePresetKey != KeyCode.None ? $"; {settings.cyclePresetKey} cycles the presets" : "")}.",
+                  this);
     }
 
-    private bool CreateCube(Camera fpvCamera)
+    /// <summary>The preset, cube and stream in force, in words (the log and the label).</summary>
+    private string Describe()
+    {
+        string shown = stream != null
+            ? $"shown as a {StreamWidth}x{StreamHeight} live stream ({StreamWidth / 360f:F1} px/deg)"
+            : "shown as rendered";
+        return $"preset {builtPreset}: a {CubeEdge}-pixel cube {shown}";
+    }
+
+    private void CreateCubeCamera(Camera fpvCamera)
     {
         // CopyFrom brings the FPV camera's culling mask (the city, without the UI layer the sphere is on), its 2000 m
         // far clip (the landmarks stand 1.25-1.45 km out), its near clip and its skybox clear. Not its tag: the FPV
@@ -247,18 +366,25 @@ public class Sphere360Display : MonoBehaviour
         cubeCamera.stereoTargetEye = StereoTargetEyeMask.None;
         cubeCamera.useOcclusionCulling = ProceduralCityBuilder.OcclusionUsable;
         cubeCamera.transform.rotation = Quaternion.identity;
+    }
 
+    private bool CreateCube()
+    {
         // Mips only where the cube is denser than the headset's ~22 px/deg, i.e. minified on the sphere: there they
         // stop it aliasing, as the feeds' mips do; at 2048 and below the sphere magnifies the cube and they would buy
-        // nothing for their ~1 ms of GPU.
-        int size = (int)settings.cubeSize;
-        bool mips = size > 2048;
+        // nothing for their ~1 ms of GPU. A live stream always needs them, to filter the cube down to its resolution,
+        // and makes them itself once per complete cube (PublishStream) rather than after each half.
+        int size = (int)settings.EffectiveCubeSize;
+        bool streaming = settings.EffectiveStreamWidth > 0;
+        bool mips = size > 2048 || streaming;
+        // The lit path fills the cube by copies, which never trigger automatic mips: it makes them in PublishStream.
+        bool lit = CityLighting.Active != null;
         cube = new RenderTexture(size, size, 24)
         {
             name = "Sphere360Cube",
             dimension = TextureDimension.Cube,
             useMipMap = mips,
-            autoGenerateMips = mips,
+            autoGenerateMips = mips && !streaming && !lit,
             filterMode = mips ? FilterMode.Trilinear : FilterMode.Bilinear,
             wrapMode = TextureWrapMode.Clamp,
         };
@@ -270,6 +396,54 @@ public class Sphere360Display : MonoBehaviour
             return false;
         }
         return true;
+    }
+
+    /// <summary>
+    /// The live stream's frame, when <see cref="Settings.streamWidth"/> asks for one: equirectangular, width x width/2,
+    /// mipmapped (the sphere minifies it towards the poles, where its rows crowd together) and wrapping in u. Without
+    /// the shader the sphere would show the full-resolution cube, the very thing this setting exists to change, so
+    /// that is an error, and the recorder logs a stream size of 0.
+    /// </summary>
+    private void CreateStream()
+    {
+        int asked = settings.EffectiveStreamWidth;
+        if (asked <= 0) return;
+        int width = Mathf.Max(MinStreamWidth, asked & ~1);
+        if (streamMaterial == null)
+        {
+            Shader shader = Shader.Find(StreamShaderName);
+            if (shader == null)
+            {
+                Debug.LogError($"Sphere360Display: shader '{StreamShaderName}' not found, so the sphere shows the " +
+                               $"{CubeEdge}-pixel cube, not a {width}x{width / 2} live stream (a player build needs " +
+                               "it in Always Included Shaders).", this);
+                return;
+            }
+            streamMaterial = new Material(shader) { name = "Sphere360Stream" };
+        }
+        stream = new RenderTexture(width, width / 2, 0)
+        {
+            name = "Sphere360Stream",
+            useMipMap = true,
+            autoGenerateMips = true,
+            filterMode = FilterMode.Trilinear,
+            anisoLevel = 4,
+            wrapModeU = TextureWrapMode.Repeat,
+            wrapModeV = TextureWrapMode.Clamp,
+        };
+        if (!stream.Create() || !stream.IsCreated())
+        {
+            Debug.LogError($"Sphere360Display: the {width}x{width / 2} live stream could not be created, so the " +
+                           $"sphere shows the {CubeEdge}-pixel cube.", this);
+            Destroy(stream);
+            stream = null;
+            return;
+        }
+        // Black until the first complete cube, rather than whatever the memory held.
+        RenderTexture previous = RenderTexture.active;
+        RenderTexture.active = stream;
+        GL.Clear(false, true, Color.black);
+        RenderTexture.active = previous;
     }
 
     // The prefab leaves every FPV camera enabled with no target texture, so with no ScreenSpawn to drive them they
@@ -336,7 +510,7 @@ public class Sphere360Display : MonoBehaviour
             return;
         }
         material = new Material(shader) { name = "Sphere360View" };
-        material.SetTexture("_Cube", cube);
+        BindTextures();
 
         sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         sphere.name = "Sphere360";
@@ -372,6 +546,113 @@ public class Sphere360Display : MonoBehaviour
         PlaceSphere();
     }
 
+    private void BindTextures()
+    {
+        if (material == null) return;
+        material.SetTexture("_Cube", cube);
+        material.SetTexture("_Stream", stream);
+        if (stream != null) material.EnableKeyword("SPHERE_STREAM");
+        else material.DisableKeyword("SPHERE_STREAM");
+    }
+
+    /// <summary>
+    /// The preset switch. The key toggles MatchedToScreens115 and MatchedToFeeds; any change of
+    /// <see cref="Settings.preset"/>, by the key or in the inspector, rebuilds the cube and the stream and draws a whole
+    /// cube at once (one heavy frame), so the sphere never shows a half-built one.
+    /// </summary>
+    private void PollPreset()
+    {
+        if (settings.cyclePresetKey != KeyCode.None && Input.GetKeyDown(settings.cyclePresetKey))
+        {
+            // The key toggles the sphere matched to today's screens (scale 1.15) and MatchedToFeeds, which internal_4's
+            // sphere runs flew (2026-11-27, the user's call; it stepped 10 -> 13 -> MatchedToFeeds -> CubeAsRendered
+            // on 2026-11-26, and toggled CubeAsRendered and MatchedToFeeds before). Every other preset is reached only
+            // through the inspector.
+            Preset[] cycle = { Preset.MatchedToScreens115, Preset.MatchedToFeeds };
+            int at = Array.IndexOf(cycle, settings.preset);
+            settings.preset = cycle[(at + 1) % cycle.Length];
+        }
+        // Custom's own cube size and stream width rebuild too (2026-11-26), so a width can be tried in Play.
+        var wanted = PresetValues(settings.preset, settings.cubeSize, settings.streamWidth);
+        if (settings.preset == builtPreset && wanted == builtValues) return;
+
+        builtPreset = settings.preset;
+        builtValues = wanted;
+        PresetSwitches++;
+        secondHalfDue = false;
+        ReleaseStream();
+        ReleaseCube();
+        if (!CreateCube()) return;   // logged; the display is off
+        CreateStream();
+        BindTextures();
+        RenderFaces(AllFaces, position);
+        Refreshes++;
+        PublishStream();
+        lastRefreshTime = Time.unscaledTime;
+        Debug.Log($"Sphere360Display: now {Describe()}.", this);
+        ShowLabel($"{builtPreset}\n{CubeEdge} cube, " +
+                  (stream != null ? $"{StreamWidth}x{StreamHeight} stream" : "shown directly"));
+    }
+
+    /// <summary>
+    /// The preset's name, 1.5 m in front of the pilot where they were looking at the switch, for a few seconds: in the
+    /// headset there is no other way to tell which one is on. On the screens' layer, which only the eye cameras draw, so
+    /// the cube never sees it.
+    /// </summary>
+    private void ShowLabel(string text)
+    {
+        Transform head = rig != null ? rig.centerEyeAnchor : null;
+        if (head == null || sphere == null) return;
+        if (label == null)
+        {
+            var go = new GameObject("Sphere360Label") { layer = sphere.layer };
+            label = go.AddComponent<TMPro.TextMeshPro>();
+            if (label.font == null)
+            {
+                Destroy(go);
+                label = null;
+                return;
+            }
+            label.alignment = TMPro.TextAlignmentOptions.Center;
+            label.color = Color.white;
+            label.outlineWidth = 0.2f;
+            label.outlineColor = Color.black;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 0.1f;
+            label.fontSizeMax = 100f;
+            label.rectTransform.sizeDelta = new Vector2(0.9f, 0.22f);
+            label.renderer.shadowCastingMode = ShadowCastingMode.Off;
+            label.renderer.receiveShadows = false;
+        }
+        Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+        if (forward.sqrMagnitude < 1e-4f) forward = Vector3.forward;
+        forward.Normalize();
+        // A TextMeshPro reads from its own -Z side, so its +Z points away from the pilot.
+        label.transform.SetPositionAndRotation(head.position + 1.5f * forward, Quaternion.LookRotation(forward));
+        label.text = text;
+        label.gameObject.SetActive(true);
+        labelHideTime = Time.unscaledTime + LabelSeconds;
+    }
+
+    private void ReleaseCube()
+    {
+        ReleaseFaceTargets();
+        if (cube == null) return;
+        if (material != null) material.SetTexture("_Cube", null);
+        cube.Release();
+        Destroy(cube);
+        cube = null;
+    }
+
+    private void ReleaseStream()
+    {
+        if (stream == null) return;
+        if (material != null) material.SetTexture("_Stream", null);
+        stream.Release();
+        Destroy(stream);
+        stream = null;
+    }
+
     /// <summary>
     /// Records the state the coming physics step starts from. Runs before VelocityControl's FixedUpdate (the execution
     /// order), so the heading setpoint is still the previous step's; together with the values read in LateUpdate this
@@ -389,9 +670,15 @@ public class Sphere360Display : MonoBehaviour
     {
         if (!Active) return;
         InterpolatePose();
+        PollPreset();
+        if (cube == null) return;
         StepRefresh();
         UpdateDisplayRotation();
         PlaceSphere();
+        if (label != null && label.gameObject.activeSelf && Time.unscaledTime > labelHideTime)
+        {
+            label.gameObject.SetActive(false);
+        }
     }
 
     // The body's position (DroneParent), not the FPV mount 0.4 m forward of it, which would swing the eye round on
@@ -421,6 +708,7 @@ public class Sphere360Display : MonoBehaviour
             secondHalfDue = false;
             RenderFaces(SecondHalf, halfRenderPosition);
             Refreshes++;
+            PublishStream();
             return;
         }
         if (velocity.State != null && !velocity.State.IsAlive) return;
@@ -440,6 +728,7 @@ public class Sphere360Display : MonoBehaviour
         {
             RenderFaces(AllFaces, position);
             Refreshes++;
+            PublishStream();
         }
     }
 
@@ -450,7 +739,10 @@ public class Sphere360Display : MonoBehaviour
         if (fpvScript != null) fpvScript.SetOwnBodyHidden(true);
         try
         {
-            ok = cubeCamera.RenderToCubemap(cube, mask);
+            CityLighting lighting = CityLighting.Active;
+            ok = lighting != null && lighting.isActiveAndEnabled
+                ? RenderFacesLit(mask, lighting)
+                : cubeCamera.RenderToCubemap(cube, mask);
         }
         finally
         {
@@ -464,6 +756,88 @@ public class Sphere360Display : MonoBehaviour
         FPVCameraScript.CountRenders(FaceCount(mask));
         LastRenderPosition = from;
         HasRendered = true;
+    }
+
+    // Each face's view, as RenderToCubemap orients them (the D3D cube convention): +X, -X, +Y, -Y, +Z, -Z.
+    private static readonly Quaternion[] FaceRotations =
+    {
+        Quaternion.LookRotation(Vector3.right, Vector3.up),
+        Quaternion.LookRotation(Vector3.left, Vector3.up),
+        Quaternion.LookRotation(Vector3.up, Vector3.back),
+        Quaternion.LookRotation(Vector3.down, Vector3.forward),
+        Quaternion.LookRotation(Vector3.forward, Vector3.up),
+        Quaternion.LookRotation(Vector3.back, Vector3.up),
+    };
+
+    /// <summary>
+    /// The faces in <paramref name="mask"/>, each rendered as a 90 deg square view into a 2D target that CityLighting
+    /// shades (as it shades a feed: the same depth format, the same two full-screen draws) and copied into the cube.
+    /// </summary>
+    private bool RenderFacesLit(int mask, CityLighting lighting)
+    {
+        int size = cube.width;
+        if (faceTarget == null || faceTarget.width != size)
+        {
+            ReleaseFaceTargets();
+            var desc = new RenderTextureDescriptor(size, size, cube.graphicsFormat, CityLighting.FeedDepthFormat)
+            {
+                msaaSamples = 1,
+                useMipMap = false,
+            };
+            faceTarget = new RenderTexture(desc) { name = "Sphere360Face" };
+            desc.depthStencilFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.None;
+            faceFlipped = new RenderTexture(desc) { name = "Sphere360FaceFlipped" };
+            if (!faceTarget.Create() || !faceFlipped.Create()) return false;
+        }
+        lighting.Include(cubeCamera);
+        cubeCamera.targetTexture = faceTarget;
+        cubeCamera.fieldOfView = 90f;
+        cubeCamera.aspect = 1f;
+        for (int face = 0; face < 6; face++)
+        {
+            if ((mask & (1 << face)) == 0) continue;
+            cubeCamera.transform.rotation = FaceRotations[face];
+            cubeCamera.Render();
+            // A 2D target holds its rows the other way up from a cube face (measured: copied straight across, the
+            // sphere showed the city upside down), so the face is turned over on the way in.
+            Graphics.Blit(faceTarget, faceFlipped, new Vector2(1f, -1f), new Vector2(0f, 1f));
+            Graphics.CopyTexture(faceFlipped, 0, 0, cube, face, 0);
+        }
+        cubeCamera.targetTexture = null;
+        cubeCamera.transform.rotation = Quaternion.identity;
+        return true;
+    }
+
+    private void ReleaseFaceTargets()
+    {
+        foreach (RenderTexture rt in new[] { faceTarget, faceFlipped })
+        {
+            if (rt == null) continue;
+            rt.Release();
+            Destroy(rt);
+        }
+        faceTarget = null;
+        faceFlipped = null;
+    }
+
+    /// <summary>
+    /// Sends a complete cube down the live link: its mips, then the resample into the stream's frame. Only whole
+    /// cubes, as a product sends whole frames; under splitFaces the first half waits for the second.
+    /// </summary>
+    private void PublishStream()
+    {
+        if (stream == null || streamMaterial == null)
+        {
+            // Shown directly: the lit path's copies leave a mipmapped cube's mips to be made here.
+            if (stream == null && cube.useMipMap && !cube.autoGenerateMips) cube.GenerateMips();
+            return;
+        }
+        cube.GenerateMips();
+        streamMaterial.SetTexture("_Cube", cube);
+        streamMaterial.SetFloat("_CubeEdge", cube.width);
+        streamMaterial.SetVector("_StreamSize",
+            new Vector4(stream.width, stream.height, 1f / stream.width, 1f / stream.height));
+        Graphics.Blit(null, stream, streamMaterial);
     }
 
     private static int FaceCount(int mask)
@@ -525,6 +899,7 @@ public class Sphere360Display : MonoBehaviour
             Instance = null;
         }
         if (sphere != null) sphere.SetActive(false);
+        if (label != null) label.gameObject.SetActive(false);
         RestoreBackdrop();
     }
 
@@ -532,13 +907,12 @@ public class Sphere360Display : MonoBehaviour
     {
         RestoreBackdrop();
         if (sphere != null) Destroy(sphere);
+        if (label != null) Destroy(label.gameObject);
         if (material != null) Destroy(material);
+        if (streamMaterial != null) Destroy(streamMaterial);
+        ReleaseStream();
         if (cubeCamera != null) Destroy(cubeCamera.gameObject);
-        if (cube != null)
-        {
-            cube.Release();
-            Destroy(cube);
-        }
+        ReleaseCube();
     }
 
     private void RestoreBackdrop()
