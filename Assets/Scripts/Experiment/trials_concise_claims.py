@@ -88,6 +88,8 @@ def internal_4(ctx):
     swarm_pilots = sorted({r["pid"] for r in runs if r["cond"] == "swarm"})
     alxd = rs("ALXD", "swarm")
     alxe = [x for x in ctx["ident"] if x["pid"] == "ALXE"]
+    alxe_single = [x for x in alxe if x["condition"] == "SingleDrone"]
+    alxe_later = [x for x in alxe if x["condition"] != "SingleDrone"]
     both = [p for p in pp if ratio(p) is not None]
     more = sorted((x["pid"], x["cond"], x["rep"]) for x in learn["total"]["rep"]["pairs"] if x["ratio"] > 1)
     s2p_swarm = {p: x["s2p"].get("swarm") for p, x in pp.items() if x["s2p"].get("swarm") is not None}
@@ -106,15 +108,23 @@ def internal_4(ctx):
         ("For the total time, the swarm used less time than the single drone", cmp("total")["ratio"] < 1),
         ("The 95% interval [total time] includes ×1", allin(cmp("total"))),
         ("less time at the goals and more time between the goals", cmp("search")["ratio"] < 1 < cmp("transit")["ratio"]),
-        ("ALXE flew only the single drone", conds("ALXE") == {"single"}),
+        ("ALXE flew only one swarm run, as the last of five runs",
+         len(rs("ALXE", "swarm")) == 1 and len(seq("ALXE")) == 5 and seq("ALXE")[-1] == "swarm"),
         ("[ALXD] has two of the three longest runs in that condition", top("swarm", "time_s", 3).count("ALXD") == 2),
         ("[ALXE] has two of the three longest runs in that condition", top("single", "time_s", 3).count("ALXE") == 2),
-        ("ERKS and ALEX flew the single drone first", first("ERKS") == "single" and first("ALEX") == "single"),
+        ("ERKS, ALEX and ALXE flew the single drone first", all(first(p) == "single" for p in ("ERKS", "ALEX", "ALXE"))),
         ("YEGO and YUYU flew the swarm first", first("YEGO") == "swarm" and first("YUYU") == "swarm"),
-        ("Only ERKS flew the 360 sphere, in two runs",
-         sorted({r["pid"] for r in runs if r["cond"] == "sphere"}) == ["ERKS"] and sum(r["cond"] == "sphere" for r in runs) == 2),
-        ("ERKS flew them in the scenic city", scene.get("ERKS · sphere") == "ScenicPatchCityWorld"),
-        ("Two runs from one pilot are not enough for a statistical test", sph is not None and not sph["tested"]),
+        ("Four pilots flew the 360 sphere, two runs each: ERKS, ALEX, YUYU and ALXE",
+         sorted({r["pid"] for r in runs if r["cond"] == "sphere"}) == ["ALEX", "ALXE", "ERKS", "YUYU"]
+         and all(len(rs(p, "sphere")) == 2 for p in ("ALEX", "ALXE", "ERKS", "YUYU"))),
+        ("They flew these runs in the scenic city. ERKS, ALEX and YUYU flew them after their other runs",
+         all(scene.get(f"{p} · sphere") == "ScenicPatchCityWorld" for p in ("ALEX", "ALXE", "ERKS", "YUYU")) and
+         all(seq(p)[-2:] == ["sphere", "sphere"] for p in ("ALEX", "ERKS", "YUYU"))),
+        ("ALXE flew them after the single-drone runs, and before the swarm run",
+         seq("ALXE") == ["single", "single", "sphere", "sphere", "swarm"]),
+        ("The 95% interval [swarm ÷ 360 sphere, total] is above ×1, and the pilot bootstrap interval is also above ×1",
+         sph is not None and sph["tested"] and sph["lo"] > 1 and sph["boot_lo"] > 1),
+        ("[ALXE] also used less time with the sphere [swarm ÷ sphere above 1]", pp["ALXE"]["ratio"]["sphere"]["total"] > 1),
         # the Setup tab
         ("ERKS and ALEX flew in BlockShapedPatchCityWorld", all(scene.get(p) == "BlockShapedPatchCityWorld" for p in ("ERKS", "ALEX"))),
         ("YEGO, ALXD, ALXE and YUYU flew in ScenicPatchCityWorld",
@@ -123,14 +133,20 @@ def internal_4(ctx):
          eye.get("ERKS") == "0.3" and all(eye.get(p) == "0" for p in ("ALEX", "YEGO", "ALXD", "ALXE", "YUYU"))),
         ("ERKS flew the swarm with the wrap rule off; the other pilots with Hold",
          wrap.get("ERKS", "").startswith("Off") and all(wrap.get(p) == "Hold" for p in swarm_pilots if p != "ERKS")),
-        ("Only YUYU flew the swarm with the neighbour shield on [first run of each swarm pilot; the shield exists from 20 November]",
-         [p for p in swarm_pilots if shield.get(p) == "on"] == ["YUYU"] and
-         all(r["date"] < "20261120" for r in runs if r["cond"] == "swarm" and r["pid"] != "YUYU")),
+        ("Only YUYU and ALXE flew the swarm with the neighbour shield on [first run of each swarm pilot; the shield exists from 20 November]",
+         [p for p in swarm_pilots if shield.get(p) == "on"] == ["ALXE", "YUYU"] and
+         all(r["date"] < "20261120" for r in runs if r["cond"] == "swarm" and r["pid"] not in ("YUYU", "ALXE"))),
         ("The sphere of ERKS used the preset MatchedToFeeds [4096 cube, 6016 × 3008 stream]",
          "4096" in sphere.get("ERKS · sphere", "") and "6016" in sphere.get("ERKS · sphere", "")),
-        ("The answer times of ALXE come from the flight data [all six inferred]", sum(x["inferred"] for x in alxe) == 6),
-        ("The recorder received only two C2 pushes of ALXE [one outside every zone, one a false alarm]",
-         sum(x["presses"] for x in alxe) == 2 and sum(x["out_of_zone"] for x in alxe) == 1 and sum(x["false_alarms"] for x in alxe) == 1),
+        ("The spheres of ALEX, YUYU and ALXE used the preset MatchedToScreens115 [4096 cube, 3456 × 1728 stream]",
+         all("4096" in sphere.get(f"{p} · sphere", "") and "3456" in sphere.get(f"{p} · sphere", "") for p in ("ALEX", "YUYU", "ALXE"))),
+        ("The answer times of [ALXE's single-drone runs] come from the flight data [all six inferred]",
+         sum(x["inferred"] for x in alxe_single) == 6),
+        ("In the single-drone runs, the recorder received only two C2 pushes of ALXE [one outside every zone, one a false alarm]",
+         sum(x["presses"] for x in alxe_single) == 2 and sum(x["out_of_zone"] for x in alxe_single) == 1
+         and sum(x["false_alarms"] for x in alxe_single) == 1),
+        ("In the runs of 1 December, the recorder received the pushes and scored each one [no inferred answer, every goal correct]",
+         len(alxe_later) == 3 and not any(x["inferred"] for x in alxe_later) and all(x["correct"] == x["goals"] for x in alxe_later)),
         ("[The answers card] every goal answered correctly", all(a["correct"] == a["goals"] for a in ctx["answers"].values())),
         ("SIMI is not in the data [archived]", not any(r["pid"] == "SIMI" for r in ctx["all_runs"])),
         # the Pilots tab
@@ -140,8 +156,12 @@ def internal_4(ctx):
         ("[ERKS] The swarm used less time at the goals and more time between the goals", ratio("ERKS", "search") < 1 < ratio("ERKS", "transit")),
         ("In the third swarm run [of ERKS], the way to the last goal ... was most of the time between the goals",
          H["leg_ok"](leg("ERKS", "swarm", 3))),
-        ("ALEX flew two single-drone runs, then two swarm runs, on 10 November",
-         seq("ALEX") == ["single", "single", "swarm", "swarm"] and dates("ALEX") == ["20261110"]),
+        ("ALEX flew two single-drone runs, then two swarm runs, on 10 November; two 360 sphere runs on 30 November",
+         seq("ALEX") == ["single", "single", "swarm", "swarm", "sphere", "sphere"] and
+         dates("ALEX", "sphere") == ["20261130"] and dates("ALEX", "single") == dates("ALEX", "swarm") == ["20261110"]),
+        ("[ALEX's sphere runs] Every answer was correct",
+         all(x["correct"] == x["goals"] for x in ctx["ident"] if x["pid"] == "ALEX" and x["condition"] == "SingleSphere") and
+         sum(x["condition"] == "SingleSphere" for x in ctx["ident"] if x["pid"] == "ALEX") == 2),
         ("[ALEX] Both swarm runs used less time than both single-drone runs",
          max(r["time_s"] for r in rs("ALEX", "swarm")) < min(r["time_s"] for r in rs("ALEX", "single"))),
         ("[ALEX] Most of the difference was at the goals", H["most_at_goals"]("ALEX")),
@@ -161,12 +181,20 @@ def internal_4(ctx):
         ("[ALXD] Most of the time was between the goals", pp["ALXD"]["sum_transit"] > pp["ALXD"]["sum_search"]),
         ("In the first run [of ALXD], one drone ... hit a building [one loss, a crash with no partner]",
          len(loss("ALXD", 1)) == 1 and loss("ALXD", 1)[0]["reason"] == "Crashed" and not loss("ALXD", 2)),
-        ("ALXE flew only the single drone, two runs, on 23 November", seq("ALXE") == ["single", "single"] and dates("ALXE") == ["20261123"]),
+        ("ALXE flew two single-drone runs on 23 November ... On 1 December, ALXE flew two 360 sphere runs, then one swarm run",
+         seq("ALXE") == ["single", "single", "sphere", "sphere", "swarm"] and dates("ALXE", "single") == ["20261123"]
+         and dates("ALXE", "sphere") == dates("ALXE", "swarm") == ["20261201"]),
+        ("[ALXE] Every answer of these three runs was correct", all(x["correct"] == x["goals"] for x in alxe_later)),
+        ("[ALXE] less time at the goals and less time between the goals", ratio("ALXE", "search") < 1 and ratio("ALXE", "transit") < 1),
         ("[ALXE] Each of these runs used more time than all the single-drone runs of the other pilots, except the first run of YUYU",
          H["longer_than_others"]("ALXE", "single", ("YUYU", 1))),
         ("[ALXE] More of the time was at the goals than between the goals", pp["ALXE"]["sum_search"] > pp["ALXE"]["sum_transit"]),
-        ("YUYU flew two swarm runs first, then two single-drone runs, on 25 November",
-         seq("YUYU") == ["swarm", "swarm", "single", "single"] and dates("YUYU") == ["20261125"]),
+        ("YUYU flew two swarm runs first, then two single-drone runs, on 25 November; two 360 sphere runs on 30 November",
+         seq("YUYU") == ["swarm", "swarm", "single", "single", "sphere", "sphere"] and
+         dates("YUYU", "sphere") == ["20261130"] and dates("YUYU", "single") == dates("YUYU", "swarm") == ["20261125"]),
+        ("[YUYU's sphere runs] Every answer was correct",
+         all(x["correct"] == x["goals"] for x in ctx["ident"] if x["pid"] == "YUYU" and x["condition"] == "SingleSphere") and
+         sum(x["condition"] == "SingleSphere" for x in ctx["ident"] if x["pid"] == "YUYU") == 2),
         ("YUYU is the only pilot who used more time with the swarm", [p for p in both if ratio(p) > 1] == ["YUYU"]),
         ("[YUYU] The swarm used more time at the goals and less time between the goals", ratio("YUYU", "search") > 1 > ratio("YUYU", "transit")),
         ("[YUYU's median first view → answer with the swarm] is the longest of all the swarm pilots", max(s2p_swarm, key=s2p_swarm.get) == "YUYU"),
@@ -174,18 +202,21 @@ def internal_4(ctx):
          all(0.4 <= pp["YUYU"]["second"][c] <= 0.6 for c in ("swarm", "single"))),
         ("ALEX and YEGO used about half the time with the swarm [0.4-0.6]", all(0.4 <= ratio(p) <= 0.6 for p in ("ALEX", "YEGO"))),
         ("ERKS used about the same time in the two conditions [0.9-1.1]", 0.9 <= ratio("ERKS") <= 1.1),
-        ("the four pilots who flew both are ERKS, ALEX, YEGO and YUYU", sorted(both) == ["ALEX", "ERKS", "YEGO", "YUYU"]),
-        ("Each pilot has only two or three runs in each condition", all(len(rs(p, c)) in (2, 3) for p in pp for c in pp[p]["conds"])),
-        ("At the goals, the swarm used less time for ERKS, ALEX and YEGO, and more time for YUYU",
-         all(ratio(p, "search") < 1 for p in ("ERKS", "ALEX", "YEGO")) and ratio("YUYU", "search") > 1),
-        ("Between the goals, the swarm used more time for ERKS, ALEX and YEGO, and less time for YUYU",
-         all(ratio(p, "transit") > 1 for p in ("ERKS", "ALEX", "YEGO")) and ratio("YUYU", "transit") < 1),
+        ("ALXE used about one third of the time with the swarm, in one swarm run [0.28-0.40]",
+         0.28 <= ratio("ALXE") <= 0.40 and len(rs("ALXE", "swarm")) == 1),
+        ("the five pilots who flew both are ERKS, ALEX, YEGO, YUYU and ALXE", sorted(both) == ["ALEX", "ALXE", "ERKS", "YEGO", "YUYU"]),
+        ("Each pilot has only one, two or three runs in each condition", all(len(rs(p, c)) in (1, 2, 3) for p in pp for c in pp[p]["conds"])),
+        ("At the goals, the swarm used less time for ERKS, ALEX, YEGO and ALXE, and more time for YUYU",
+         all(ratio(p, "search") < 1 for p in ("ERKS", "ALEX", "YEGO", "ALXE")) and ratio("YUYU", "search") > 1),
+        ("Between the goals, the swarm used more time for ERKS, ALEX and YEGO, and less time for YUYU and ALXE",
+         all(ratio(p, "transit") > 1 for p in ("ERKS", "ALEX", "YEGO")) and all(ratio(p, "transit") < 1 for p in ("YUYU", "ALXE"))),
         ("The data does not show a clear learning rate [every interval, every measure, every method includes ×1]", H["learn_none"]()),
         ("The other ... used more time ... the second swarm run of ALEX and of YEGO, and the third swarm and single-drone runs of ERKS",
          more == [("ALEX", "swarm", 2), ("ERKS", "single", 3), ("ERKS", "swarm", 3), ("YEGO", "swarm", 2)]),
-        ("[the swarm ratio with pilot and run order] is near the pooled ratio on the Results tab [within 10%]",
-         abs(math.log(learn["total"]["order"]["swarm"]["factor"] / cmp("total")["ratio"])) < math.log(1.1)),
-        ("[the swarm ratio with pilot and run order] The interval includes ×1", allin(learn["total"]["order"]["swarm"])),
+        ("[the swarm ratio with pilot and run order] is less than the pooled ratio on the Results tab",
+         learn["total"]["order"]["swarm"]["factor"] < cmp("total")["ratio"]),
+        ("[the swarm ratio with pilot and run order] the interval is below ×1", learn["total"]["order"]["swarm"]["hi"] < 1),
+        ("the one swarm run of ALXE ... ALXE flew it last", len(rs("ALXE", "swarm")) == 1 and seq("ALXE")[-1] == "swarm"),
     ]
 
 
