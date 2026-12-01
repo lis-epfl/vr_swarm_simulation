@@ -3,7 +3,7 @@
 Refinements the studies identified, for whoever designs the next one. Each says what went wrong or what to watch,
 what to do instead, and the study it came from (S1 Goal Visibility, S2 Hidden Goal Search, S3 City Roaming, S4 Split
 and Surround, S5 Block-Shaped Surround, S6 Patch City Tuning, S7 Building Flow, S8 Footprint Avoidance, S9 Street
-Spread, S10 Ellipse Avoidance, S11 Wrap Hold, S12 Distributed Views, S13 Density Scaling, S14 Hat Search Strategies, S15 Screen Width). Add new ones with the study's ID; mark one **Applied** once the code does it by
+Spread, S10 Ellipse Avoidance, S11 Wrap Hold, S12 Distributed Views, S13 Density Scaling, S14 Hat Search Strategies, S15 Screen Width, S16 City Size). Add new ones with the study's ID; mark one **Applied** once the code does it by
 default.
 
 ## Measures
@@ -77,6 +77,13 @@ default.
     pair of screens that can overlap; on the closed side the median is 42° and the overlap 12°. Leave out the largest
     gap of each moment when the question is about neighbour pairs, and say which median a number uses. (S15)
 
+68. **When a factor shrinks or reshapes the arena, check that the task keeps its structure, not only its time.** S16
+    cut the trial city to smaller districts and the task time fell smoothly, but below 640 m the next goal was noticed
+    before the previous hat was found in 41-80% of legs, and the goal rule had 61 or fewer sites, so a pilot would meet
+    a third to two thirds of them in six trials. The time was still a number; the task was no longer a search. Report
+    the task's structure (targets seen early, sites per goal met) beside its time, and set the limits for it before the
+    runs. (S16)
+
 ## Models and validity
 
 8. **Scripted pilots are not people.** In internal_3's own city people found goals 2.3× (swarm) and 10× (single
@@ -133,6 +140,18 @@ default.
     the geometry a manoeuvre is defined on, measure what the manoeuvre now does (here, the walkers' distance from the
     circle), and fly a second way of doing it (S13's `single_i4`) before reading the curve as the system's. (S13)
 
+69. **Model a display's measured sharpness, not its pixel arithmetic.** S16 first gave the 360 drone the stream's
+    pixel count (3456 px round 360°, x1.85 less sharp than a screen), and it finished only 77-80% of sessions in 30
+    min. Through a stand-in eye the preset measures 8.8 px per world degree against the screen's 8.6: as sharp. Lesson
+    58 says to model the display's resolution; measure that resolution through the eye (`DisplayResolutionProbe`), and
+    where only the arithmetic exists, carry both and say which the result rests on. (S16)
+70. **A model with no lost pilot gives a lower bound on transit time: compare it with people leg by leg.** S16's model
+    matched internal_4 at the goals (swarm / one drone x0.55 against x0.53) and for one drone (550 s against 587 s),
+    but gave the swarm x0.96 of one drone between goals against x1.30. All of the difference was three swarm legs over
+    300 s whose flown paths were 5-14 times the straight line. Say the model's ratio is for a pilot who does not lose
+    the way, look in the people's longest legs before reading a scale-up, and state what a projection assumes about
+    them. (S16)
+
 ## Statistics
 
 13. **Cities are the independent units.** Walks or searches in one city share its buildings; tests over walks
@@ -164,6 +183,12 @@ default.
     strategies 5% apart, and the paired altitude variants to within 1% (0.99, 0.989-0.995). Every hazard variant is a
     second integral over the same flight. It is only valid while nothing the pilot does depends on the threshold; S12
     and S13 drew it because their pilots move on to the next goal at the press. (S14)
+
+71. **Write the criteria for a design choice before the runs, and keep the tested comparison out of them.** S16
+    chose the next series' district by criteria that use no ratio between the systems (sites met, goals seen early,
+    trial length, remote vision), so a paper can say the size does not favour the swarm. They were stated after the
+    runs were read, which a reviewer cannot check. For a design choice that a paper will defend, write the criteria
+    into a rule file before the runs, as S6-S14 did for their picks. (S16)
 
 ## Running studies on this machine
 

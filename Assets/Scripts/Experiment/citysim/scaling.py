@@ -512,7 +512,9 @@ def fly(cond, city_seed, level, k, opts=None):
     rng = np.random.default_rng(seed ^ int.from_bytes(cond.encode(), "little"))
     rec, on_head = V.rec_params(opts.get("rec_model", "pooled"), cfg["kind"], opts.get("rec_d50_scale", 1.0))
     notice = V.notice_params(opts.get("notice_key", "d_head|lat1.0"), opts.get("notice_d50_scale", 1.0))
-    f_hat = V.sphere_factor(dict(sphere_stream=cfg["stream"])) if cfg["kind"] == "sphere" else 1.0
+    # `f_hat` in a condition overrides the stream's arithmetic (citysize's measured-sharpness 360 drone); no S13 condition has it
+    f_hat = cfg["f_hat"] if "f_hat" in cfg else (
+        V.sphere_factor(dict(sphere_stream=cfg["stream"])) if cfg["kind"] == "sphere" else 1.0)
     f_crowd = f_hat
     fp = C["fp"]
     m = model()

@@ -1,0 +1,98 @@
+ seed size       cond   n  done   rmst  task_gm  between_gm  at_gm  at_share  early  lost
+    1 full     single 100  1.00  589.0    550.0       258.0  242.0      0.47   0.21  0.00
+    1 full  sphere115 100  0.79 1177.0    946.0       294.0  589.0      0.68   0.22  0.00
+    1 full sphere115m 100  1.00  539.0    501.0       262.0  196.0      0.40   0.20  0.00
+    1 full      split 100  1.00  404.0    375.0       218.0  122.0      0.37   0.20  0.02
+    1 full     street 100  1.00  540.0    499.0       255.0  191.0      0.41   0.24  0.08
+    1 full       wrap 100  1.00  456.0    419.0       249.0  132.0      0.36   0.28  0.09
+    1 h300     single 100  0.99  561.0    493.0       181.0  262.0      0.59   0.30  0.00
+    1 h300  sphere115 100  0.79 1111.0    849.0       196.0  588.0      0.76   0.27  0.00
+    1 h300 sphere115m 100  1.00  447.0    411.0       166.0  202.0      0.54   0.35  0.00
+    1 h300      split 100  1.00  333.0    313.0       153.0  135.0      0.48   0.35  0.04
+    1 h300     street 100  1.00  419.0    390.0       173.0  174.0      0.50   0.40  0.08
+    1 h300       wrap 100  1.00  350.0    327.0       176.0  122.0      0.40   0.37  0.06
+    1 h250     single 100  1.00  452.0    396.0       118.0  235.0      0.69   0.41  0.00
+    1 h250  sphere115 100  0.77 1094.0    776.0       113.0  621.0      0.84   0.42  0.00
+    1 h250 sphere115m 100  1.00  366.0    329.0       106.0  190.0      0.65   0.47  0.00
+    1 h250      split 100  1.00  274.0    255.0       100.0  127.0      0.58   0.43  0.00
+    1 h250     street 100  1.00  359.0    330.0       114.0  182.0      0.63   0.52  0.02
+    1 h250       wrap 100  1.00  292.0    272.0       112.0  128.0      0.52   0.48  0.02
+    1 h200     single 100  0.99  382.0    326.0        64.0  241.0      0.77   0.74  0.00
+    1 h200  sphere115 100  0.80 1009.0    706.0        63.0  620.0      0.91   0.82  0.00
+    1 h200 sphere115m 100  1.00  308.0    281.0        62.0  205.0      0.76   0.75  0.00
+    1 h200      split 100  1.00  232.0    216.0        60.0  140.0      0.71   0.77  0.04
+    1 h200     street 100  1.00  303.0    284.0        68.0  198.0      0.75   0.80  0.08
+    1 h200       wrap 100  1.00  237.0    220.0        76.0  120.0      0.62   0.67  0.00
+ seed size         vs       cond measure  ratio    lo    hi   n
+    1 full     single  sphere115  atgoal  2.923 2.606 3.272  79
+    1 h300     single  sphere115  atgoal  2.768 2.387 3.192  79
+    1 h250     single  sphere115  atgoal  3.450 2.931 4.005  77
+    1 h200     single  sphere115  atgoal  3.105 2.780 3.452  80
+    1 full     single sphere115m  atgoal  0.811 0.738 0.895 100
+    1 h300     single sphere115m  atgoal  0.767 0.681 0.867  99
+    1 h250     single sphere115m  atgoal  0.812 0.715 0.921 100
+    1 h200     single sphere115m  atgoal  0.852 0.782 0.925  99
+    1 full     single      split  atgoal  0.506 0.447 0.571 100
+    1 h300     single      split  atgoal  0.511 0.438 0.596  99
+    1 h250     single      split  atgoal  0.541 0.462 0.630 100
+    1 h200     single      split  atgoal  0.575 0.511 0.650  99
+    1 full     single     street  atgoal  0.789 0.706 0.883 100
+    1 h300     single     street  atgoal  0.663 0.567 0.769  99
+    1 h250     single     street  atgoal  0.777 0.667 0.902 100
+    1 h200     single     street  atgoal  0.818 0.742 0.904  99
+    1 full     single       wrap  atgoal  0.545 0.486 0.610 100
+    1 h300     single       wrap  atgoal  0.461 0.405 0.527  99
+    1 h250     single       wrap  atgoal  0.546 0.466 0.639 100
+    1 h200     single       wrap  atgoal  0.498 0.440 0.563  99
+    1 full     single  sphere115 between  1.121 0.963 1.305  79
+    1 h300     single  sphere115 between  1.060 0.952 1.182  79
+    1 h250     single  sphere115 between  0.921 0.809 1.053  77
+    1 h200     single  sphere115 between  0.970 0.912 1.033  80
+    1 full     single sphere115m between  1.016 0.906 1.143 100
+    1 h300     single sphere115m between  0.917 0.842 0.998  99
+    1 h250     single sphere115m between  0.896 0.811 0.989 100
+    1 h200     single sphere115m between  0.961 0.911 1.008  99
+    1 full     single      split between  0.844 0.745 0.956 100
+    1 h300     single      split between  0.853 0.772 0.945  99
+    1 h250     single      split between  0.845 0.757 0.941 100
+    1 h200     single      split between  0.929 0.867 0.997  99
+    1 full     single     street between  0.990 0.867 1.132 100
+    1 h300     single     street between  0.965 0.857 1.081  99
+    1 h250     single     street between  0.964 0.867 1.075 100
+    1 h200     single     street between  1.062 0.998 1.129  99
+    1 full     single       wrap between  0.965 0.844 1.112 100
+    1 h300     single       wrap between  0.974 0.865 1.086  99
+    1 h250     single       wrap between  0.950 0.867 1.044 100
+    1 h200     single       wrap between  1.178 1.095 1.270  99
+    1 full     single  sphere115    task  1.882 1.734 2.046  79
+    1 h300     single  sphere115    task  1.951 1.754 2.170  79
+    1 h250     single  sphere115    task  2.314 2.071 2.559  77
+    1 h200     single  sphere115    task  2.510 2.284 2.757  80
+    1 full     single sphere115m    task  0.911 0.844 0.985 100
+    1 h300     single sphere115m    task  0.832 0.772 0.895  99
+    1 h250     single sphere115m    task  0.831 0.765 0.900 100
+    1 h200     single sphere115m    task  0.866 0.811 0.921  99
+    1 full     single      split    task  0.683 0.628 0.739 100
+    1 h300     single      split    task  0.635 0.578 0.696  99
+    1 h250     single      split    task  0.643 0.587 0.704 100
+    1 h200     single      split    task  0.659 0.605 0.718  99
+    1 full     single     street    task  0.907 0.843 0.976 100
+    1 h300     single     street    task  0.794 0.725 0.871  99
+    1 h250     single     street    task  0.833 0.756 0.916 100
+    1 h200     single     street    task  0.872 0.809 0.941  99
+    1 full     single       wrap    task  0.762 0.703 0.828 100
+    1 h300     single       wrap    task  0.662 0.604 0.722  99
+    1 h250     single       wrap    task  0.687 0.621 0.757 100
+    1 h200     single       wrap    task  0.677 0.622 0.738  99
+    1 full sphere115m      split    task  0.750 0.688 0.818 100
+    1 h300 sphere115m      split    task  0.762 0.704 0.824 100
+    1 h250 sphere115m      split    task  0.774 0.721 0.836 100
+    1 h200 sphere115m      split    task  0.767 0.704 0.833 100
+    1 full sphere115m     street    task  0.997 0.916 1.089 100
+    1 h300 sphere115m     street    task  0.950 0.867 1.040 100
+    1 h250 sphere115m     street    task  1.003 0.922 1.092 100
+    1 h200 sphere115m     street    task  1.010 0.949 1.077 100
+    1 full sphere115m       wrap    task  0.837 0.776 0.904 100
+    1 h300 sphere115m       wrap    task  0.795 0.728 0.867 100
+    1 h250 sphere115m       wrap    task  0.827 0.758 0.905 100
+    1 h200 sphere115m       wrap    task  0.781 0.713 0.852 100
