@@ -50,9 +50,12 @@ using UnityEngine.XR;
 /// force whenever it changes. The session JSON is written from the first frame on (see
 /// <see cref="FlushSessionJson"/>), with <c>finalized</c> false until the run ends.</para>
 ///
-/// Condition is a recorded label only: this component does not change the drone count — the
-/// experimenter still configures <see cref="swarmSpawn"/> as usual, and a label that disagrees with the count is an
-/// error in the console and a <c>condition_mismatch</c> event (see <see cref="CheckConditionLabel"/>).
+/// Condition is a recorded label only: this component does not change the drone count. In a scene with an
+/// <c>experimentManager</c> object (<see cref="ExperimentManager"/>) the participant, the trial and the condition are set
+/// there, and its condition also sets the drone count and the display mode, so the three agree. Without one, the
+/// experimenter configures <see cref="swarmSpawn"/> and <see cref="InterfaceManager"/> by hand. Either way a label
+/// that disagrees with the count is an error in the console and a <c>condition_mismatch</c> event (see
+/// <see cref="CheckConditionLabel"/>).
 ///
 /// Output (one set per run) goes to <c>Application.persistentDataPath/experiment/</c> as ';'-delimited
 /// CSVs (long format, so a variable drone count needs no schema change) plus a session JSON summary.
@@ -61,19 +64,25 @@ using UnityEngine.XR;
 public class ExperimentRecorder : MonoBehaviour
 {
     // Values spelled out: Unity serialises enum fields by integer. Names are letters only, because analyse.py reads
-    // the condition out of the file stem with [A-Za-z]+ and skips a run whose name does not match.
+    // the condition out of the file stem with [A-Za-z]+ and skips a run whose name does not match. InspectorName
+    // changes only the dropdown's label: the file stem and the session JSON keep "SingleSphere".
     public enum Condition
     {
         Swarm = 0,
         SingleDrone = 1,
+        [InspectorName("360 Drone")]
         SingleSphere = 2    // one drone's 360 camera on a sphere (InterfaceManager.DisplayMode.SPHERE)
     }
 
     [Header("Session (set before Play)")]
-    [Tooltip("Participant code. Convention is a 4-letter code; trimmed/upper-cased for the filename.")]
+    [Tooltip("Participant code. Convention is a 4-letter code; trimmed/upper-cased for the filename. Set by the " +
+             "experimentManager object when the scene has one.")]
     public string participantId = "AAAA";
+    [Tooltip("Set by the experimentManager object when the scene has one.")]
     public int trialNumber = 1;
-    [Tooltip("Recorded label only — does NOT change the drone count. Configure swarmSpawn separately.")]
+    [Tooltip("Recorded label only: it does NOT change the drone count. Set by the experimentManager object when the " +
+             "scene has one, whose condition also sets the drone count and the display mode. Without one, configure " +
+             "swarmSpawn and InterfaceManager separately.")]
     public Condition condition = Condition.Swarm;
 
     [Header("Sampling")]
@@ -494,8 +503,9 @@ public class ExperimentRecorder : MonoBehaviour
         sessionJsonDirty = true;
         WriteEvent("condition_mismatch", -1, "", -1f, $"condition={condition} drones={n} display={mode}");
         Debug.LogError($"ExperimentRecorder: this run is labelled {condition} but {n} drone(s) spawned with the {mode} " +
-                       "display. Fix the label, the count or InterfaceManager's displayMode before flying: analyse.py " +
-                       "goes by the label.", this);
+                       "display. Fix the label, the count or InterfaceManager's displayMode before flying (or set the " +
+                       "condition on the experimentManager object, which sets all three): analyse.py goes by the label.",
+                       this);
     }
 
     private InterfaceManager.DisplayMode DisplayModeInForce() =>

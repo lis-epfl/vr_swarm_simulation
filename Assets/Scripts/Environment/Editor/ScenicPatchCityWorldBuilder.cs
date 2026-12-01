@@ -214,8 +214,11 @@ public static class ScenicPatchCityWorldBuilder
         string light = Light(builder, sun);
         string screens = Screens();
         string swarm = NeighbourShield();
+        // The run's values (participant, trial, condition) on their own object, which the source scene does not have:
+        // added here so a rebuild keeps it, with the values the copied scene flies.
+        string experiment = ExperimentManagerEditor.AddToScene(scene);
         EditorSceneManager.MarkSceneDirty(scene);
-        return $"{screens}; {swarm}; {land}; {landmarks}; {skirt}; {light}";
+        return $"{screens}; {swarm}; {experiment}; {land}; {landmarks}; {skirt}; {light}";
     }
 
     /// <summary>The one way the scenic scenes' swarm differs from BlockShapedPatchCityWorld's: the neighbour shield is on

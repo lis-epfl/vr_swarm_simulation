@@ -9,8 +9,9 @@ the pilot finds goals in the city and identifies a person with a special hat.
 The project compares three conditions:
 
 - **Swarm**: 10 drones. Each drone shows its camera image on a screen around the pilot.
-- **SingleDrone**: 1 drone with one camera screen.
-- **SingleSphere**: 1 drone with a 360° camera. The image is on a sphere around the pilot.
+- **Single Drone** (`SingleDrone` in the file names): 1 drone with one camera screen.
+- **360 Drone** (`SingleSphere` in the file names): 1 drone with a 360° camera. The image is on a sphere around
+  the pilot.
 
 The project also contains:
 
@@ -115,16 +116,32 @@ Skip this section if you use the keyboard.
 
 1. In the Project window, go to `Assets/Scenes`.
 2. Open `ScenicPracticeBlockWorld` (practice) or `ScenicPatchCityWorld` (trial).
-3. Select the `gameManager` object. In `ExperimentRecorder`, set these fields:
+3. Select the `experimentManager` object. It is at the top of the Hierarchy.
+4. Set these fields:
    - **Participant Id**: four letters, for example `ABCD`.
    - **Trial Number**.
-   - **Condition**: `Swarm`, `SingleDrone` or `SingleSphere`.
-4. On the same object, in `swarmSpawn`, set **Circle Drone Count**:
-   - `Swarm`: 10.
-   - `SingleDrone` or `SingleSphere`: 1.
-5. For `SingleSphere`, in `InterfaceManager` on the same object, set **Display Mode** to `SPHERE`.
+   - **Condition**: `Swarm`, `Single Drone` or `360 Drone`.
+5. Make sure that the inspector shows the correct file name and drone count.
 
-> **CAUTION:** Make sure that the condition and the drone count agree.
+The condition sets the drone count and the display mode on the `gameManager` object.
+Do not set them on `gameManager`.
+
+> **NOTE:** If you forget to change the trial number, the recorder still records the run.
+> The inspector shows a note. Correct the number afterwards.
+
+> **NOTE:** The practice scene records nothing. Only the condition has an effect there.
+
+#### A scene without the `experimentManager` object
+
+To add the object, open the scene. Select **Tools > Swarm > Add experiment manager to open scene**. Save the scene.
+
+If you do not add it, set the values on the `gameManager` object:
+
+- In `ExperimentRecorder`: **Participant Id**, **Trial Number** and **Condition**.
+- In `swarmSpawn`: **Circle Drone Count**. Use 10 for `Swarm` and 1 for the other conditions.
+- In `InterfaceManager`: **Display Mode**. Use `SPHERE` for `360 Drone` and `SCREENS` for the other conditions.
+
+> **CAUTION:** Make sure that the condition, the drone count and the display mode agree.
 > If they do not agree, the recorder shows an error and marks the run.
 
 ### 7. Fly

@@ -410839,6 +410839,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1437171614}
   m_Mesh: {fileID: 4300080, guid: 039223052e5164903b8658978a16c404, type: 3}
+--- !u!1 &1437481403
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1437481405}
+  - component: {fileID: 1437481404}
+  m_Layer: 0
+  m_Name: experimentManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1437481404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1437481403}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f2517cb619a41ae8c4426caf4af15ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  participantId: ALXE
+  trialNumber: 1
+  condition: 2
+  swarmDroneCount: 10
+--- !u!4 &1437481405
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1437481403}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1437493161
 GameObject:
   m_ObjectHideFlags: 0
@@ -528447,7 +528495,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7f969c9ad1f2b33449605154bc14c68c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  displayMode: 0
+  displayMode: 3
   sphere360:
     preset: 6
     cyclePresetKey: 112
@@ -528599,7 +528647,7 @@ MonoBehaviour:
   dronesAlongX: 3
   dronesAlongZ: 3
   droneSpacing: 5
-  circleDroneCount: 10
+  circleDroneCount: 1
   circleRadius: 5
   start_x: -456
   start_y: 0
@@ -528638,9 +528686,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dc57387dd9a883740b6af778f897e6b8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  participantId: YUYU
+  participantId: ALXE
   trialNumber: 1
-  condition: 0
+  condition: 2
   sampleHz: 10
   correctKey: 49
   incorrectKey: 50
@@ -621766,6 +621814,7 @@ TerrainCollider:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 1437481405}
   - {fileID: 1701116195}
   - {fileID: 624258030}
   - {fileID: 81526531}

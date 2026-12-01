@@ -24,7 +24,8 @@ public class swarmSpawn : MonoBehaviour
     public float droneSpacing = 3.0f;
 
     [Header("Circle patterns")]
-    [Tooltip("Total drones, centre drone included under CircleWithCentre.")]
+    [Tooltip("Total drones, centre drone included under CircleWithCentre. Set by the experimentManager object's " +
+             "condition when the scene has one.")]
     public int circleDroneCount = 10;
     public float circleRadius = 5.0f;
     public int start_x = 0;
