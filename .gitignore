@@ -159,3 +159,7 @@ experiment_results/hat_search/hatsearch_results.html
 # S15 Screen Width: the per-moment gap and walker tables (about 49 MB, rebuilt by screen_gaps.py,
 # screen_gaps_stats.py and screen_walkers.py from internal_4); the page data and the page committed.
 experiment_results/screen_width/*.pkl
+
+# Personal Claude Code files: permissions and preview servers for one computer
+.claude/settings.local.json
+.claude/launch.json

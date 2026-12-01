@@ -1,10 +1,11 @@
 # CLAUDE.md
 
-> **Write every response in ASD-STE100 Simplified Technical English** (the user's rule, 2026-11-26). This applies to
-> all replies to the user, and to the text of the User Trial pages. Use short sentences: 20 words or fewer for
-> instructions, 25 words or fewer for descriptions. Put one topic in each sentence, and use the active voice. Use the
-> simple tenses. Do not use "-ing" forms, except in technical names. Do not use could, would, should, may, might,
-> however, although, since, thus or therefore. Use each word with one meaning only. Write numbers with their units.
+> **Write the text of the User Trial pages in ASD-STE100 Simplified Technical English** (the user's rule,
+> 2026-11-26). Use short sentences: 20 words or fewer for instructions, 25 words or fewer for descriptions. Put one
+> topic in each sentence, and use the active voice. Use the simple tenses. Do not use "-ing" forms, except in
+> technical names. Do not use could, would, should, may, might, however, although, since, thus or therefore. Use each
+> word with one meaning only. Write numbers with their units. (Replies in STE are one person's own rule, kept in
+> their user-level `~/.claude/CLAUDE.md` since 2026-12-01, so it does not bind everyone who works in this repository.)
 
 Unity project for flying an aerial **swarm of drones** with a **VR (Meta/OVR) interface**. Each drone
 has an FPV camera; the head-facing subset of feeds is streamed to a **Python real-time image-stitching**
