@@ -3383,6 +3383,23 @@ count cannot disagree. Points worth keeping:
   scene flies), so a rebuild of either scenic scene keeps it. `[InspectorName("360 Drone")]` on
   `ExperimentRecorder.Condition.SingleSphere` changes only the dropdown: the stem and the JSON keep `SingleSphere`.
 
+**The raw NASA-TLX survey is a small local web app outside Unity, `survey/`** (2026-12-02, the user's request; its
+`README.md` is the guide). `NASA-TLX.cmd` runs `nasa_tlx.py` (standard library only, Python 3.7+, since the lab PC's
+default `python` is 3.7 with no tkinter or pandas), which serves `nasa_tlx.html` on 127.0.0.1:8770 in an Edge app
+window. Points worth keeping:
+- **The participant comes from the newest `<stem>_session.json` at the experiment root**, by the stem's date and time,
+  and from the stem, not the JSON (the stem's PID is upper-cased; the JSON keeps the case as typed). Its `STEM_RE` is a
+  copy of analyse.py's: change them together. A strip at the top lets the experimenter pick another root run or type
+  an ID, and warns on an old run, a test ID, an existing result or an unfinished run.
+- **The result is `<stem>_tlx.json` beside that run**, so `RUN_FILE_RE` takes it for the run and `group` / `archive`
+  move it along; nothing in analyse.py reads it yet. Every submission is also a row in `tlx_log.csv` at the root (not a
+  run file, so `status` ignores it). Ratings are 0–100 in steps of 5 (21 marks), Performance 0 = Perfect, and
+  `rawTlx` is their mean.
+- The scale texts are NASA's wording, word for word (checked against the paper form on 2026-12-02); the page shows no
+  numbers and starts with no mark on any scale. A definitions screen comes first (appVersion 1.1), because NASA's
+  procedure has the subject read the definitions before rating. `tlx_log.csv` keeps the header it was created with,
+  so a new field goes into the JSON only.
+
 **The task clock starts at a start line, not at Play** (since 2026-10-26; `StartLine`, added automatically to
 every scene with a recorder, and by `PracticeWorldBuilder` to the practice world). It stands 30 m ahead of the spawn
 (east, into the city), and the first live drone to cross it starts the timed task and makes it disappear, so take-off
