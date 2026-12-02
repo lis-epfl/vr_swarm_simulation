@@ -3396,9 +3396,10 @@ window. Points worth keeping:
   run file, so `status` ignores it). Ratings are 0–100 in steps of 5 (21 marks), Performance 0 = Perfect, and
   `rawTlx` is their mean.
 - The scale texts are NASA's wording, word for word (checked against the paper form on 2026-12-02); the page shows no
-  numbers and starts with no mark on any scale. A definitions screen comes first (appVersion 1.1), because NASA's
-  procedure has the subject read the definitions before rating. `tlx_log.csv` keeps the header it was created with,
-  so a new field goes into the JSON only.
+  numbers and starts with no mark on any scale. Each scale shows NASA's definition beside it, always visible
+  (appVersion 1.2, the user's choice over 1.1's separate definitions screen), because NASA's procedure has the subject
+  read the definitions before rating and keep them for reference. `tlx_log.csv` keeps the header it was created
+  with, so a new field goes into the JSON only.
 
 **The task clock starts at a start line, not at Play** (since 2026-10-26; `StartLine`, added automatically to
 every scene with a recorder, and by `PracticeWorldBuilder` to the practice world). It stands 30 m ahead of the spawn

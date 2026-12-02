@@ -33,8 +33,9 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-# 1.1: a definitions screen comes before the scales (NASA's procedure: the definitions are read before rating).
-APP_VERSION = "1.1"
+# 1.1: a definitions screen came before the scales. 1.2: no such screen; each scale shows its description beside it,
+# always visible (NASA's procedure: the definitions are read before rating and kept for reference).
+APP_VERSION = "1.2"
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "nasa_tlx.html")
 
@@ -229,12 +230,6 @@ def build_record(root, body, now):
     except (TypeError, ValueError):
         elapsed = None
     opened = now - datetime.timedelta(seconds=elapsed) if elapsed is not None else None
-    try:
-        reading = float(body.get("definitionsSec"))
-        if not (0 <= reading < 24 * 3600):
-            raise ValueError
-    except (TypeError, ValueError):
-        reading = None
 
     rec = OrderedDict([
         ("participantId", pid),
@@ -249,8 +244,6 @@ def build_record(root, body, now):
         ("openedIso", local_iso(opened) if opened else None),
         ("submittedIso", local_iso(now)),
         ("secondsToComplete", round(elapsed, 1) if elapsed is not None else None),
-        # part of secondsToComplete spent on the definitions screen (absent in appVersion 1.0, which had none)
-        ("secondsOnDefinitions", round(reading, 1) if reading is not None else None),
         ("instrument", INSTRUMENT),
         ("appVersion", APP_VERSION),
     ])

@@ -33,7 +33,7 @@
 
   /* ------------------------------------------------ experimenter strip */
   .strip { background: #e6e9ef; color: var(--ink-2); font-size: 14px; border-bottom: 1px solid var(--rule); }
-  .strip-in { max-width: 1240px; margin: 0 auto; padding: 7px 24px; }
+  .strip-in { max-width: 1400px; margin: 0 auto; padding: 7px 24px; }
   .strip-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
   .strip b { color: var(--ink); font-weight: 600; }
   .link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; font-size: 14px; }
@@ -44,24 +44,20 @@
   .change input { width: 9em; text-transform: uppercase; }
 
   /* ------------------------------------------------ form */
-  main { max-width: 1240px; margin: 0 auto; padding: 18px 24px 24px; }
+  main { max-width: 1400px; margin: 0 auto; padding: 16px 24px 20px; }
   h1 { font-size: 28px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
-  .intro { margin: 0 0 14px; color: var(--ink-2); max-width: 62em; }
-  .items { display: flex; flex-direction: column; gap: 10px; }
+  .intro { margin: 0 0 12px; color: var(--ink-2); }
+  .items { display: flex; flex-direction: column; gap: 8px; }
+  /* Text left (name and question on one line, as on the paper form, then NASA's description), scale right. */
   .item {
-    display: grid; grid-template-columns: minmax(250px, 380px) 1fr; column-gap: 36px; align-items: center;
-    background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 22px 10px;
+    display: grid; grid-template-columns: 11fr 9fr; column-gap: 36px; align-items: center;
+    background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 11px 22px;
   }
   .item.missing { outline: 3px solid var(--missing); outline-offset: -1px; }
-  .name { display: flex; align-items: center; gap: 8px; }
-  .name h2 { font-size: 20px; font-weight: 600; margin: 0; }
-  .info {
-    width: 24px; height: 24px; border-radius: 50%; border: 1px solid #aab2c0; background: #fff; color: var(--ink-2);
-    font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; padding: 0;
-  }
-  .info[aria-expanded="true"] { background: var(--ink-2); color: #fff; border-color: var(--ink-2); }
-  .q { margin: 2px 0 0; color: var(--ink-2); }
-  .def { grid-column: 1 / -1; margin: 8px 0 2px; padding: 8px 12px; background: #f1f4f9; border-radius: 6px; font-size: 15px; color: var(--ink-2); }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; }
+  .name { font-size: 20px; font-weight: 600; margin: 0; }
+  .q { margin: 0; color: var(--ink); }
+  .def { margin: 3px 0 0; font-size: 15.5px; line-height: 1.38; color: #535c6d; }
 
   .scale {
     position: relative; height: 50px; cursor: pointer; touch-action: none; outline: none; border-radius: 6px;
@@ -92,12 +88,6 @@
   .submit[aria-disabled="true"] { background: #b8c2d6; cursor: default; }
   .submit:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
 
-  /* ------------------------------------------------ definitions screen */
-  .defs { display: flex; flex-direction: column; gap: 8px; margin: 0 0 4px; }
-  .defs section { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 22px; }
-  .defs h2 { font-size: 19px; font-weight: 600; margin: 0 0 2px; }
-  .defs p { margin: 0; color: var(--ink-2); }
-
   /* ------------------------------------------------ thank-you */
   .done { text-align: center; padding: 14vh 24px; }
   .done svg { width: 84px; height: 84px; }
@@ -114,24 +104,13 @@
 <body>
 <div class="strip" id="strip" aria-label="Experimenter information"><div class="strip-in" id="strip-in">Loading the run information…</div></div>
 
-<!-- NASA's procedure: the subject reads the scale definitions before rating, and keeps them for reference (here the
-     ? buttons). This screen is that definitions sheet. -->
-<main id="intro-view">
+<!-- NASA's procedure: the subject reads the scale definitions before rating and keeps them for reference, so each
+     scale shows its description beside it, always visible. -->
+<main id="form-view">
   <h1>Workload questionnaire</h1>
-  <p class="intro">You will rate the task you have just done on six scales. First, please read the description of each
-    scale carefully. If anything is not clear, ask the experimenter now.</p>
-  <div class="defs" id="defs"></div>
-  <div class="foot">
-    <button class="submit" id="start" type="button">I have read the descriptions: start</button>
-  </div>
-</main>
-
-<main id="form-view" hidden>
-  <h1>Workload questionnaire</h1>
-  <p class="intro">Rate the task you have just done on each of the six scales. Click or tap each line at the point that
-    matches your experience. Each line runs from the label on its left to the label on its right: note that
-    <b>Performance</b> goes from <b>Perfect</b> on the left to <b>Failure</b> on the right. Consider each scale on its own.
-    The <b>?</b> button shows a scale's description again.</p>
+  <p class="intro">Rate the task you have just done on each of the six scales: read the description, then click or tap
+    the line at the point that matches your experience. Note that <b>Performance</b> goes from <b>Perfect</b> on the left
+    to <b>Failure</b> on the right. Consider each scale on its own. If a description is not clear, ask the experimenter.</p>
   <div class="items" id="items"></div>
   <div class="foot">
     <span class="msg" id="msg" role="status" aria-live="polite"></span>
@@ -171,24 +150,11 @@ const state = {
   sel: { stem: null, pid: "" },        // the run the result belongs to, or a typed ID
   changeOpen: false,
   t0: performance.now(),
-  tRating: null,                       // when the definitions screen was left
-
   submitted: false,
   busy: false,
 };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-// ------------------------------------------------------------------ definitions screen
-function buildDefs() {
-  $("defs").innerHTML = SCALES.map((s) => `<section><h2>${esc(s.name)}</h2><p>${esc(s.def)}</p></section>`).join("");
-  $("start").addEventListener("click", () => {
-    state.tRating = performance.now();
-    $("intro-view").hidden = true;
-    $("form-view").hidden = false;
-    window.scrollTo(0, 0);
-  });
-}
 
 // ------------------------------------------------------------------ scales
 function buildItems() {
@@ -201,27 +167,18 @@ function buildItems() {
     for (let i = 0; i < MARKS; i++) ticks += `<span class="tick${i === 10 ? " mid" : ""}" style="--i:${i}"></span>`;
     item.innerHTML = `
       <div>
-        <div class="name"><h2 id="name-${s.key}">${esc(s.name)}</h2>
-          <button class="info" type="button" aria-expanded="false" aria-controls="def-${s.key}" title="What this scale means">?</button></div>
-        <p class="q">${esc(s.q)}</p>
+        <div class="head"><h2 class="name" id="name-${s.key}">${esc(s.name)}</h2><p class="q">${esc(s.q)}</p></div>
+        <p class="def" id="def-${s.key}">${esc(s.def)}</p>
       </div>
       <div>
-        <div class="scale" role="slider" tabindex="0" aria-labelledby="name-${s.key}" aria-valuemin="0" aria-valuemax="100"
-             aria-valuetext="not rated" data-key="${s.key}">
+        <div class="scale" role="slider" tabindex="0" aria-labelledby="name-${s.key}" aria-describedby="def-${s.key}"
+             aria-valuemin="0" aria-valuemax="100" aria-valuetext="not rated" data-key="${s.key}">
           <span class="base"></span>${ticks}
           <span class="dot ghost" hidden></span><span class="dot mark" hidden></span>
         </div>
         <div class="ends"><span>${esc(s.lo)}</span><span>${esc(s.hi)}</span></div>
-      </div>
-      <p class="def" id="def-${s.key}" hidden>${esc(s.def)}</p>`;
+      </div>`;
     box.appendChild(item);
-
-    const info = item.querySelector(".info"), def = item.querySelector(".def");
-    info.addEventListener("click", () => {
-      const open = info.getAttribute("aria-expanded") !== "true";
-      info.setAttribute("aria-expanded", String(open));
-      def.hidden = !open;
-    });
     wireScale(item.querySelector(".scale"), s);
   }
 }
@@ -327,7 +284,6 @@ async function submit() {
     participantId: state.sel.stem ? null : state.sel.pid.toUpperCase(),
     ratings,
     elapsedSec: (performance.now() - state.t0) / 1000,
-    definitionsSec: state.tRating === null ? null : (state.tRating - state.t0) / 1000,
   };
   state.busy = true;
   updateFoot(false);
@@ -429,7 +385,6 @@ async function loadContext() {
 }
 
 // ------------------------------------------------------------------ start
-buildDefs();
 buildItems();
 updateFoot(false);
 $("submit").addEventListener("click", submit);

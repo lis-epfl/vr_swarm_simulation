@@ -12,9 +12,8 @@ after the Unity trials. It is not part of Unity.
    Unity run. Orange notes tell you when something is not as expected (an old run, a test ID such as `AAAA`, a run
    that already has a TLX result, a run that Unity did not finish).
 4. If the run is wrong, click **Change** and choose another run, or choose **No run: type an ID**.
-5. Give the PC to the participant. The first screen shows NASA's description of each scale, because NASA's
-   procedure has the participant read them before the ratings. The participant then rates the six scales. The **?**
-   button on each scale shows its description again. **Submit** stays off until all six scales have a mark.
+5. Give the PC to the participant. Each scale shows NASA's description of it, always visible beside the scale.
+   **Submit** stays off until all six scales have a mark.
 6. After the save, the console shows the raw TLX score and the six ratings. The app stops after 3 s.
    Use `--keep` to keep it open for more participants (reload the page for each one).
 
@@ -56,7 +55,8 @@ Checked on 2026-12-02 against an image of NASA's paper form and the scale defini
 - Each scale has 21 marks with a taller centre mark and no numbers, as on the form. The ratings are 0 to 100 in
   steps of 5.
 - The scales are in the form's order, on one screen.
-- The participant reads the scale definitions before the ratings, and can see them again with **?**.
+- NASA's procedure has the participant read the scale definitions before the ratings and keep them for reference.
+  Here each definition is always visible beside its scale.
 - The score is the raw TLX: the mean of the six ratings, with no pairwise weighting.
 
 Points for the study protocol:
