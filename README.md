@@ -67,17 +67,18 @@ All main scenes are in `Assets/Scenes`. Old scenes are in `Assets/Scenes/_Archiv
 Unity installs the packages in `Packages/manifest.json` automatically (for example the Meta XR SDK 67).
 Some Asset Store packs are not in git, because of their licences. Import them yourself.
 
-1. In Unity, open **Window > Package Manager > My Assets**.
-2. Download and import these packs:
+   | Pack (name in the Asset Store) | Import folder | Necessary? | Used for |
+   |---|---|---|---|
+   | [City Pack - Modular and Tileable](https://assetstore.unity.com/packages/3d/environments/city-pack-modular-and-tileable-83163) (Mindravel Interactive) | `Assets/Modular City Pack` | **Yes** | Roads, street furniture, trees. All city scenes use it. |
+   | [AQUAS Lite - Built-In Render Pipeline](https://assetstore.unity.com/packages/vfx/shaders/aquas-lite-built-in-render-pipeline-53519) (Dogmatic) | `Assets/AQUAS-Lite` | No | The lake water texture in the landmarks. |
 
-   | Pack | Necessary? | Used for |
-   |---|---|---|
-   | Modular City Pack | **Yes** | Roads, street furniture, trees. All city scenes use it. |
-   | AQUAS Lite | No | The lake water texture in the landmarks. |
-
-3. Keep the default import folders (`Assets/Modular City Pack`, `Assets/AQUAS-Lite`).
+1. Open each link in the table. Sign in with the Unity account that you use in Unity Hub.
+   Push **Add to My Assets**. Do this step only one time for each account.
+2. In Unity, open **Window > Package Manager > My Assets**. If a pack does not show, push **Refresh**.
+3. Select each pack. Push **Download**, then **Import**.
+4. Keep the default import folders (`Assets/Modular City Pack`, `Assets/AQUAS-Lite`).
    If you move them, the references in the scenes can break.
-4. If Unity asks to import the **TMP Essential Resources**, push **Import**.
+5. If Unity asks to import the **TMP Essential Resources**, push **Import**.
    You can also do this in **Window > TextMeshPro > Import TMP Essential Resources**.
 
 > **CAUTION:** Import the Modular City Pack before you open a city scene.
