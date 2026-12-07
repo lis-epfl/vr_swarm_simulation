@@ -3543,8 +3543,18 @@ worth keeping:
   recorder scores against that and logs it per sample (`hatX/Y/Z` in `_walkers.csv`, since 2026-11-02);
   `analyse.Run` fills those columns in for older runs from `HAT_HEIGHT`, so their numbers stay as they were, though
   that 1.6 was never a measurement: through the walk cycle the hats' centres stood ~1.73 m above the origin at scale
-  1 (the T-pose reads ~6 cm higher, so measure posed). The body stands 1.767 m at scale 1, and the root has been
-  1.035 since 2026-11-02 for 1.83 m, with each hat 1.1x relative to the head. **Resize a hat about where its rim
+  1 (the T-pose reads ~6 cm higher, so measure posed). At scale 1 the body stands 1.818 m upright (the bind pose)
+  and its head top is 1.76-1.78 m through the walk cycle. **Since 2026-12-07 the root is 0.9406, so a walker is
+  1.71 m tall upright** (1.655-1.670 m in the walk), the world mean for men born 1996 (NCD-RisC), at the user's
+  request; from 2026-11-02 it was 1.035 (1.88 m upright, the "1.83 m" of that time being the walk), and before that 1.
+  Each hat is 1.1x relative to the head and follows the root, and **the cap is 8% smaller again since 2026-12-07**,
+  scaled about the centre of the head at its band and raised 5 mm (at least 4 mm clear of the head through the walk).
+  Width x length now: cap 25.4 x 35.3 cm, cowboy 41.5 x 56.4 cm, bucket 29.6 x 34.3 cm. Runs from that date fly
+  the smaller walkers (`hatY` in `_walkers.csv` tells them apart: ~1.62-1.69 m against ~1.78-1.86 m), and the
+  recognition fits (internal_4, S12-S16) were made with the larger ones. **Measure a skinned body with
+  `BakeMesh(mesh, true)` and the renderer's `localToWorldMatrix`**: the baked vertices are in the renderer's local
+  space, and a TRS without scale drops the root (the first 2026-12-07 probe read 1.82 m for 1.88 m that way). The
+  head is ~11-17% larger relative to the body than a real man's, so a hat of real size does not fit it. **Resize a hat about where its rim
   meets the head, not about its pivot**, which can be far from the hat (`Hat_1`'s is ~0.95 m below it): scaled in
   place by 1.1 the cowboy hat rises ~10 cm off the head. In the hat's parent frame,
   `newPos = anchor + k * (oldPos - anchor)`. `PracticeWorldBuilder` hangs its signs
