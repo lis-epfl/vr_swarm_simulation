@@ -116,6 +116,9 @@ public class CityDressing : MonoBehaviour
              "12% (5% and 2% at 19.5 m), but its 16x the triangles cost about 1.3 ms of GPU per FPV render against 0.05 ms " +
              "(2026-10-26, 60 street views at 1152x648, merged as at Play).")]
     public GameObject borderTree;
+    [Tooltip("Several kinds of border tree: each block's rows are one of them (drawn per block), so the rows differ " +
+             "from block to block. Empty: the one tree above, as before.")]
+    public GameObject[] borderTrees = new GameObject[0];
     public GameObject hydrant;
     [Tooltip("Faces the road, its back to the block.")]
     public GameObject bench;
@@ -497,6 +500,8 @@ public class CityDressing : MonoBehaviour
             Add(o != null ? o.name : "-");
         }
         foreach (GameObject o in cornerProps ?? new GameObject[0]) Add(o != null ? o.name : "-");
+        // Empty, it changes nothing: a bake made before it existed stays current.
+        foreach (GameObject o in borderTrees ?? new GameObject[0]) Add("border " + (o != null ? o.name : "-"));
         // A scenic city's doorways are kept clear; without one nothing is added, so other scenes' bakes stay current.
         if (GetComponent<ScenicCity>() != null) Add("doors " + DoorClear.ToString(CultureInfo.InvariantCulture));
         // Empty, they change nothing: a bake made before they existed stays current.
@@ -732,6 +737,7 @@ public class CityDressing : MonoBehaviour
         public float minY, height;
         public Vector2 bodyMin, bodyMax, baseMin, baseMax;     // relative to the anchor
         public Vector2 front;                                  // unit, on one of its axes
+        public bool atKerb;                                    // CityPropHints: a shelter that stands at the kerb
 
         public Obb Body(Vector2 at, float yaw, float k) => Box(bodyMin, bodyMax, at, yaw, k);
         public Obb Base(Vector2 at, float yaw, float k) => Box(baseMin, baseMax, at, yaw, k);
@@ -904,7 +910,13 @@ public class CityDressing : MonoBehaviour
             Bollards();
             KerbBins(bin);
             PhoneBooths();
-            BorderTrees(d.borderTree != null ? Measure(d.borderTree, Facing.Any) : tree);
+            List<Proto> border = Measure(d.borderTrees, Facing.Any);
+            if (border.Count == 0)
+            {
+                Proto one = d.borderTree != null ? Measure(d.borderTree, Facing.Any) : tree;
+                if (one != null) border.Add(one);
+            }
+            BorderTrees(border);
             var lawnTrees = new List<Proto>();
             foreach (PropModel m in d.lawnTrees ?? new PropModel[0])
             {
@@ -1240,7 +1252,8 @@ public class CityDressing : MonoBehaviour
                 if (!pick || sides.Count == 0 || s.end - s.start < r.busStopMinStreet) continue;
                 var (side, block) = sides[rng.Next(sides.Count)];
                 float t = 0.5f * (s.start + s.end) + (float)(rng.NextDouble() - 0.5) * 0.3f * (s.end - s.start);
-                if (!OnFootpath("Bus stops", shelter, s, side, block, t, Middle, 4f, Facing.Open, rng, 1f, out Obb body))
+                Inset where = shelter.atKerb ? (Inset)Kerb : Middle;
+                if (!OnFootpath("Bus stops", shelter, s, side, block, t, where, 4f, Facing.Open, rng, 1f, out Obb body))
                 {
                     continue;
                 }
@@ -1915,9 +1928,9 @@ public class CityDressing : MonoBehaviour
         /// borderCornerClearance short of each end of the plain road so the junctions stay open. Planted after the street
         /// furniture, which keeps its places; a tree that would stand on a prop, at a building or on a goal's walkers is
         /// left out. A block is drawn once, so a row runs all the way round it.</summary>
-        private void BorderTrees(Proto tree)
+        private void BorderTrees(List<Proto> kinds)
         {
-            if (tree == null || (r.borderShare <= 0f && !r.borderAtGoals)) return;
+            if (kinds.Count == 0 || (r.borderShare <= 0f && !r.borderAtGoals)) return;
             var goalBlocks = new HashSet<int>();
             foreach (GoalZone g in goals) goalBlocks.Add(g.block);
             float spacing = Mathf.Max(r.borderSpacing, 0.5f);
@@ -1931,6 +1944,8 @@ public class CityDressing : MonoBehaviour
                     float lo = s.start + r.junctionGap + r.borderCornerClearance;
                     float hi = s.end - r.junctionGap - r.borderCornerClearance;
                     if (!picked || hi < lo) continue;
+                    // one kind of tree to a block; a single kind draws nothing, so the rows stand as they always did
+                    Proto tree = kinds.Count == 1 ? kinds[0] : kinds[Rng(72, block.id, 0).Next(kinds.Count)];
                     var rng = Rng(71, k, side);
                     int n = Mathf.FloorToInt((hi - lo) / spacing) + 1;
                     float first = 0.5f * (lo + hi - (n - 1) * spacing);
@@ -2186,6 +2201,17 @@ public class CityDressing : MonoBehaviour
                 default:
                     f2 = Vector2.up;
                     break;
+            }
+            // A prop that states its front (CityPropHints) is not measured for it.
+            CityPropHints hints = sources[0] != null ? sources[0].GetComponent<CityPropHints>() : null;
+            if (hints != null)
+            {
+                p.atKerb = hints.atKerb;
+                if (hints.hasFront && hints.front.sqrMagnitude > 1e-6f &&
+                    (facing == Facing.Arm || facing == Facing.Back || facing == Facing.Open))
+                {
+                    f2 = hints.front;
+                }
             }
             // The pack's models are square to their own axes: snap what was measured to the nearer one.
             p.front = Mathf.Abs(f2.x) >= Mathf.Abs(f2.y) ? new Vector2(Mathf.Sign(f2.x), 0f) : new Vector2(0f, Mathf.Sign(f2.y));

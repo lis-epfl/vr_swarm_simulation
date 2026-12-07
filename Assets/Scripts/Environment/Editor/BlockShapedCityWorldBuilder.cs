@@ -156,17 +156,25 @@ public static class BlockShapedCityWorldBuilder
             Furniture(d.extras);
         }
         EnsureStyle(builder);
+        // The live scenes use the repository's own street kit, not the Modular City Pack.
+        if (StreetKitBuilder.UsesKit(builder.gameObject.scene)) Debug.Log("BlockShapedCityWorldBuilder: " + StreetKitBuilder.Apply(builder));
     }
 
     /// <summary>The builder's dressing (<see cref="VoronoiCityWorldBuilder.EnsureDressing"/>), with
     /// <see cref="ShortStreetRules"/> and <see cref="Furniture"/> whenever its rules are new or were reset to the
     /// defaults (a RulesVersion bump: the window's Redress then brings a saved scene up to date), and then in
     /// BlockShapedPatchCityWorld and PracticeBlockWorld their denser furniture
-    /// (<see cref="BlockShapedPatchCityWorldBuilder.MoreProps"/>).</summary>
+    /// (<see cref="BlockShapedPatchCityWorldBuilder.MoreProps"/>). In the scenes that use the street kit
+    /// (<see cref="StreetKitBuilder.UsesKit"/>) the kit's props go in first, so nothing is taken from the pack.</summary>
     public static CityDressing EnsureDressing(ProceduralCityBuilder builder)
     {
         CityDressing existing = builder.GetComponent<CityDressing>();
         bool fresh = existing == null || !existing.RulesCurrent;
+        if (StreetKitBuilder.UsesKit(builder.gameObject.scene))
+        {
+            if (existing == null) existing = Undo.AddComponent<CityDressing>(builder.gameObject);
+            StreetKitBuilder.ApplyDressing(existing);
+        }
         CityDressing d = VoronoiCityWorldBuilder.EnsureDressing(builder);
         if (fresh)
         {

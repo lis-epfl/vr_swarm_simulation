@@ -16,11 +16,18 @@ using UnityEngine.SceneManagement;
 /// window's <i>Redress the streets</i>, or a bake) keeps the look. The materials only reference the pack's textures:
 /// nothing of the pack is copied into the repository. Pack props elsewhere in the scene (the lamps along the road in)
 /// are given the same material directly.</para>
+///
+/// <para>A scene dressed with the street kit (<see cref="StreetKitBuilder"/>: the repository's own props and trees) is
+/// restyled the same way, from the kit's three materials (SK_Props, SK_Bark, SK_Leaves) into the same three scenic
+/// ones. The kit's atlas is already muted, so it keeps its saturation; its leaves are a cutout, which
+/// <see cref="CityDressing.cutoutLeaves"/> does not replace, so they get a swap of their own, and their normals point
+/// out of the crown, so the leaf shader does not flip them (_Flip 0).</para>
 /// </summary>
 public static class ScenicPropsBuilder
 {
     private const string Folder = ScenicPatchCityWorldBuilder.Folder + "/Materials";
     private const string AtlasName = "MC_Building_B_diffuse", BarkName = "MC_Tree_Bark", LeavesName = "MC_Plants_Alpha";
+    private const string KitAtlasName = "SK_Props", KitBarkName = "SK_Bark", KitLeavesName = "SK_Leaves";
 
     /// <summary>The scenic props' materials, made if missing and set on every build, and the dressing's swaps. A summary.</summary>
     public static string Props(ProceduralCityBuilder builder, Scene scene)
@@ -51,6 +58,14 @@ public static class ScenicPropsBuilder
         found.TryGetValue(AtlasName, out Material atlas);
         found.TryGetValue(BarkName, out Material bark);
         found.TryGetValue(LeavesName, out Material packLeaves);
+        // The street kit's materials, where the scene is dressed with it.
+        found.TryGetValue(KitLeavesName, out Material kitLeaves);
+        bool kit = atlas == null && found.ContainsKey(KitAtlasName);
+        if (kit)
+        {
+            atlas = found[KitAtlasName];
+            found.TryGetValue(KitBarkName, out bark);
+        }
 
         EnsureFolder(Folder);
         var swaps = new List<CityDressing.MaterialSwap>();
@@ -61,10 +76,11 @@ public static class ScenicPropsBuilder
             props.SetTexture("_MainTex", atlas.mainTexture);
             props.SetTexture("_SpecGlossMap", atlas.HasProperty("_SpecGlossMap") ? atlas.GetTexture("_SpecGlossMap") : null);
             props.SetColor("_Color", Color.white);
-            props.SetFloat("_Saturation", 0.62f);
-            props.SetFloat("_MaxAlbedo", 0.7f);
-            props.SetFloat("_Gloss", 0.45f);
-            props.SetFloat("_SpecScale", 0.35f);
+            // the kit's paint is muted as drawn; the pack's is saturated and its gloss is a toy's
+            props.SetFloat("_Saturation", kit ? 1.1f : 0.62f);
+            props.SetFloat("_MaxAlbedo", kit ? 0.78f : 0.7f);
+            props.SetFloat("_Gloss", kit ? 0.8f : 0.45f);
+            props.SetFloat("_SpecScale", kit ? 0.8f : 0.35f);
             props.SetFloat("_Grime", 0.3f);
             props.SetFloat("_FootDarken", 0.25f);
             props.SetFloat("_GroundHeight", 0.1f);
@@ -87,19 +103,22 @@ public static class ScenicPropsBuilder
             EditorUtility.SetDirty(scenicBark);
             swaps.Add(new CityDressing.MaterialSwap { from = bark, to = scenicBark });
         }
-        Material leavesFrom = d.cutoutLeaves != null ? d.cutoutLeaves : packLeaves;
+        Material leavesFrom = kit && kitLeaves != null ? kitLeaves : d.cutoutLeaves != null ? d.cutoutLeaves : packLeaves;
         Material leaves = null;
         if (leavesFrom != null && leavesFrom.mainTexture != null)
         {
             leaves = Make("ScenicLeaves", "Swarm/Scenic Leaves");
             leaves.SetTexture("_MainTex", leavesFrom.mainTexture);
-            // VoronoiLeaves' tint, which takes the pack's yellow-green to a summer green, a shade deeper
-            leaves.SetColor("_Color", new Color(0.70f, 0.70f, 0.48f));
+            // VoronoiLeaves' tint, which takes the pack's yellow-green to a summer green, a shade deeper; the kit's
+            // leaves are drawn in their own greens
+            leaves.SetColor("_Color", kit ? KitLeafTint : new Color(0.70f, 0.70f, 0.48f));
             leaves.SetFloat("_Cutoff", leavesFrom.HasProperty("_Cutoff") ? leavesFrom.GetFloat("_Cutoff") : 0.4f);
             leaves.SetFloat("_Wrap", 0.45f);
             leaves.SetFloat("_Translucency", 0.6f);
             leaves.SetFloat("_Variation", 0.5f);
+            leaves.SetFloat("_Flip", kit ? 0f : 1f);
             EditorUtility.SetDirty(leaves);
+            if (kit && leavesFrom != leaves) swaps.Add(new CityDressing.MaterialSwap { from = leavesFrom, to = leaves });
         }
 
         Undo.RecordObject(d, "Scenic props");
@@ -133,6 +152,10 @@ public static class ScenicPropsBuilder
         }
         return $"props restyled ({swaps.Count} material swaps{(leaves != null ? ", scenic leaves" : "")}; {other} pack props outside the city)";
     }
+
+    /// <summary>The kit leaves' tint in a scenic scene: about as dark as the pack's street trees were there (sRGB 47, 66, 16
+    /// from 25 m), because the pedestrians are pale figures in front of them.</summary>
+    private static readonly Color KitLeafTint = new Color(0.63f, 0.63f, 0.48f);
 
     private static Material Make(string name, string shader)
     {

@@ -2222,7 +2222,9 @@ changed, the render pipeline is still the built-in one, and no other scene is to
     one and came out uniform sand with no trees.
 - **The street furniture is the same props in the same rules, restyled** (2026-11-12, the user's request;
   `ScenicPropsBuilder`). The pack draws nearly every prop in one material, a Standard (Specular) atlas at smoothness
-  0.95 with saturated paint, which read as plastic under this sky.
+  0.95 with saturated paint, which read as plastic under this sky. **Since 2026-12-07 the props and trees are the
+  street kit's, in the same rules and restyled the same way** (the next section); what follows describes the pack's,
+  which the archived scenes still use.
   - **`CityDressing.materialSwaps` does it** (empty in every other scene, and left out of the dressing's signature
     while empty, so their bakes stay current): every copied prop part drawn in a `from` material is drawn in its
     `to`. Here the pack's atlas and bark go to `Swarm/Scenic Prop` (desaturated, matte, grime, darker at the foot),
@@ -2284,6 +2286,87 @@ changed, the render pipeline is still the built-in one, and no other scene is to
     71.94 fps, 99.7% of rows at 72, main thread 3.0 ms a frame, 0.62 ms per FPV render. First flown in the headset by
     SIMI on 2026-11-16 (unrecorded practice, as every practice scene is; the swarm lost a pair there, in the editor log).
 - Not done: the pedestrians (unchanged, at the user's word).
+
+## The street kit: the live city scenes without the Modular City Pack
+
+The Modular City Pack is not free and is git-ignored, so a clone without it could not show the live city scenes
+(2026-12-07, the user's request, after a colleague asked for the pack). **BlockShapedPatchCityWorld, ScenicPatchCityWorld
+and ScenicPracticeBlockWorld now take their street furniture, trees, road textures and lighting assets from
+`Assets/StreetKit`**, which scripts generate and git holds (11 MB). `StreetKitBuilder` (`Tools/Swarm/Street kit/…`; batch
+`.Run`) makes the kit's materials and prefabs and puts the kit in a scene;
+[Assets/StreetKit/Source~/README.md](Assets/StreetKit/Source~/README.md) is the generators' manual. Every archived scene
+keeps the pack, and so does a rebuild of BlockShapedPatchCityWorld from DiamondCityWorld
+(`BlockShapedPatchCityWorldBuilder`). Points worth keeping:
+
+- **The three scenes need nothing git-ignored but TextMesh Pro's essentials** (the practice scene's signs). Checked on the
+  bench copy with every git-ignored asset folder moved out (the pack, AQUAS-Lite, GVOZDY, TobiiPro,
+  TerrainSampleAssets/Textures): no compile error; all three scenes play and their pictures are the ones made with the pack
+  present (mean difference 0.2 grey levels in ScenicPatchCityWorld, all of it the pedestrians' motion); a 150 s flight
+  replay runs; and both scenic scenes rebuild from BlockShapedPatchCityWorld to the same pictures. Two things look like
+  dependencies and are not:
+  - `ProceduralCityBuilder.catalogue` still names `BuildingCatalogue.asset`, whose prefabs are the pack's. A prism layout
+    never reads it, so it stays assigned (a catalogue layout picked in the window still works where the pack is).
+  - A clone's first import logs "Missing Nested Prefab" for the tracked `Assets/Prefabs/ScaledCity` prefabs. Those are
+    the archived scenes' city.
+- **What the kit is.** 19 props in one 2048 px atlas (`SK_Props`; 3,773 triangles in all), seven trees shaped with
+  EZ-Tree 1.1.0 (1,140 to 1,444 triangles; `SK_Bark`, `SK_Leaves`, one leaf atlas), a road and a junction texture in the
+  layout `StreetSurface` maps its pieces onto (asphalt sRGB 81 and paint 215, the pack's levels, which
+  `Swarm/Scenic Ground` reads the paint from), a wave normal map for `LakeWater.mat` (AQUAS-Lite's before), `SK_Footpath`
+  on the scenic paving photograph, and BlockShapedPatchCityWorld's sky and reflection cube. The props, the atlas and the
+  road textures are drawn by the scripts; the leaf sprays and the bark are EZ-Tree's (MIT; the bark from Poly Haven, CC0).
+- **Only a slot that is empty or holds a pack asset is changed** (`Free`, `Stale`: the asset's dependencies reach a pack
+  folder), so a prop chosen by hand stays. `BlockShapedCityWorldBuilder.Configure` and `EnsureDressing` apply the kit for
+  the three scene paths only (`UsesKit`), so a redress, a bake or a rebuild keeps it. Every other scene is dressed with
+  the pack as before. The prefab names are in the dressing's signature, so the three bakes were redressed and saved.
+- **A kit prop says how it stands: `CityPropHints`** on its prefab (`front`, `atKerb`, from `Models/props.json`). The
+  dressing guesses a pack prop's front from its bounds; `Measure` takes the hint for `Arm`, `Back` and `Open` props (a
+  light's arm, a bench, a shelter's open side, a payphone's handset). Unity mirrors x when it imports an OBJ, so the JSON
+  gives the front in Unity's axes. The shelter is 4.5 × 1.67 m and stands at the kerb, so it ends 1.5 m from the facade, at
+  the outer edge of the walkers' lane; the pack's 5 × 2.25 m shelter stood across the lane.
+- **A tree has nothing but its trunk in the lowest 15% of its height**, because `Measure` anchors a prop on the centroid of
+  that slice and stands its lowest vertex on the ground: a low branch or a low leaf moves the trunk off its place. Each kit
+  tree has a clear stem (lowest leaf 1.6 to 2.0 m; the pine 0.64 m). `CityDressing.borderTrees` (empty = `borderTree`, as
+  before) deals one of three kinds to each block (ash, oak, birch), and all seven kinds are lawn trees.
+- **In a scenic scene the kit is restyled as the pack was** (`ScenicPropsBuilder`, in kit mode when the dressing holds
+  `SK_Props`): `Swarm/Scenic Prop` on the atlas at saturation 1.1 and gloss 0.8 (the kit's atlas is drawn muted already;
+  the pack's was saturated), and `Swarm/Scenic Leaves` with `_Flip` 0. The kit's leaf normals point out of the crown as a
+  whole, the same on both faces of a card; flipped on back faces, half of every card is lit from inside the crown. The
+  kit's leaves are a cutout, which `cutoutLeaves` does not replace (it replaces blended materials), so they have a
+  `materialSwaps` entry of their own.
+- **The leaves are tinted as dark as the pack's street trees were** (`SK_Leaves` (0.71, 0.66, 0.48); the scenic
+  `KitLeafTint` (0.63, 0.63, 0.48)). Untinted they were 1.4 times as light from 25 m (sRGB luminance 82 against 58), and
+  the pedestrians are pale figures in front of them. **Measured, the pedestrians show the same with the kit**: ScenicWalkers'
+  236 paired views (20, 40 and 70 m; each rendered with the pedestrians and without), pack against kit, clearly different
+  pixels ×0.99 (95% 0.97 to 1.01), lightness behind them L* 38 in both. So runs before and after the kit are one condition
+  for identification.
+- **Cost: none.** One FPV render, median over the same 44 views, headless: ScenicPatchCityWorld 0.66 → 0.65 ms of main
+  thread and 2.20 → 1.84 ms with the GPU drained; BlockShapedPatchCityWorld 0.67 → 0.62 and 1.75 → 1.44 ms.
+- **BlockShapedPatchCityWorld's light was the pack's too.** It had the pack's skybox, and an ambient probe and a reflection
+  probe baked for the pack's demo scene (`MC_DemoWithReflections/LightingData.asset`). It now has `SK_Sky` (the scenic
+  photograph at exposure 1.25, where its lower sky is as bright as the pack's was: (0.33, 0.40, 0.58) against
+  (0.29, 0.40, 0.59), linear, 15° up), Trilight ambient colours fitted to the old probe, and
+  `StreetKitSkyReflection.cubemap` as a custom reflection. Its road reads sRGB (54, 48, 48) from 3 m up against
+  (54, 52, 55) before. The scenic scenes take none of this: `CityLighting` sets their ambient probe and reflection at
+  Play, and they changed only their lighting-settings asset (settings; nothing is baked). Four things worth knowing:
+  - **A scene does not save a custom ambient probe**, hence three colours. Straight up they give the old probe exactly
+    ((0.236, 0.337, 0.525), linear). The old probe was also brighter to the north and west, which three colours cannot
+    hold: north- and west-facing walls get 28% less ambient light than before, east- and south-facing 40 to 58% more.
+  - **A baked reflection probe without its picture reflects black**, not the scene's default reflection. The scene's
+    probe box (750 × 175 × 550 m) holds most of the city; with the pack's lighting data gone, the roads turned brown and
+    the glass dark, until the probe was switched off (`Light`).
+  - **The two scenic scenes have had that probe empty since they were built**, because their builder clears the copied
+    lighting data. Glass in the box reflects no sky there (the box does not reach the city's north and south strips); with
+    the probe off, 3.9% of the spawn view's pixels change by more than 24 levels. That look was approved and flown, so it
+    is kept: `ScenicPatchCityWorldBuilder` switches the probe on again, empty, when it rebuilds from the source scene.
+    Changing it is the user's call.
+  - **`Camera.RenderToCubemap(Cubemap)` stores sRGB-encoded values in a linear project** (the zenith read 0.54 for a drawn
+    0.29), and a reflection reads them as linear: 1.7 times too bright, and grey. `SkyReflection` decodes the faces,
+    after a direct render of the sky says they are encoded, and draws a dark sheet below the horizon, where the
+    photograph's pale green haze tinted every window seen from above.
+- The pictures, the timings and the checks came from the scenic bench's probes (`D:\claude_scenic_bench\probe`, outside
+  the repo): `ScenicShots` (fixed views, and two per dressing folder), `ScenicWalkers`, `LightDump` (a scene's ambient
+  probe, sky and reflection as numbers), `nopack.ps1` (moves the git-ignored folders out and back) and `ignoredrefs.py`
+  (which assets a scene reaches in a git-ignored folder).
 
 ## Testing swarm changes offline (headless bench + replica)
 
@@ -2657,7 +2740,8 @@ protocol; the code is `Assets/Scripts/Experiment/citysim/` (Python, `stitching` 
       applied to it): a rebuild re-instantiates it. **On a scene instance *Place models* applies *every* override
       to the prefab first** (the editor asks; batchmode does not): a test that had swapped the lake's material on
       the instance shipped the prefab with an invisible lake once.
-    - **The lake is not RingChallenge's AQUAS water**, though it uses its wave normal map. That shader fades with
+    - **The lake is not RingChallenge's AQUAS water**, though it used its wave normal map until 2026-12-07 (now the
+      street kit's `StreetKit_Waves_N.png`, set by `StreetKitBuilder.Apply` in the shared `LakeWater.mat`). That shader fades with
       the camera depth texture, which RingChallenge gets from its realtime shadows; with shadows off it rendered
       fully transparent from a drone, leaving only the shore. A depth pass per FPV render is the cost the feeds
       cannot take, so `LakeWater.mat` is glossy Standard, reflects the sky and costs the same as no lake.
