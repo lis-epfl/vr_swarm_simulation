@@ -487,7 +487,13 @@ files. Sizes that varied at runtime are what produced the intermittent access-de
   - **The scenic scenes fly `MatchedToScreens115` since 2026-11-27 (the user's call): a 4096 cube sent as a 3456 ×
     1728 stream, measured as sharp at the eye as the feed screens at their standard scale 1.15** (8.8 against 8.6 px
     per world degree; the hat at 40 m 3.0 against 2.9 px of detail, but drawn 1.49× larger, life size against the
-    screen's 0.67). `cyclePresetKey` (P) toggles it with `MatchedToFeeds` only, which internal_4's sphere runs flew on
+    screen's 0.67). **Since 2026-12-02 the preset is a 3472 × 1736 stream** (the user's call: equal, not 0.2 above).
+    Measured through the eye the headset logs (17.0 px per degree ahead, not the stand-in's 16.6), the 1.15 screen is
+    8.4–8.5 and the 3456 stream was 1% *under* it; 3472 is the width nearest the screen's sharpness at the same 8
+    poses (ratio 1.00). Every width from 3456 to 3500 is within 2.5% of the screen, the measurement's repeatability,
+    so the 3456 runs (30 November, 1 December) and later ones are one condition; the session file gives the width
+    (section 6.2, "Measured again, 2026-12-02"). The preset's value is in code (`Sphere360Display.PresetValues`), so
+    no scene changed. `cyclePresetKey` (P) toggles it with `MatchedToFeeds` only, which internal_4's sphere runs flew on
     2026-11-25 (12.3; hat 4.2 px). `ScenicPatchCityWorldBuilder.Screens` sets the preset, so a rebuild keeps it; the
     source scene keeps Custom. The full comparison, every preset against the screens at 1.0 / 1.15 / 1.3 with the hat in
     pixels, is in docs/single_drone_360_camera.md (section 6.2, "Measured again, 2026-11-27"). The history:
