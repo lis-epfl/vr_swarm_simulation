@@ -320,6 +320,28 @@ at 80 m.
 - This run's screens read 0.1–0.2 higher than the 26 November pool (7.3 / 9.5 there), and the 10 / 13 matches still
   hold (7.4 against 7.3, 9.7 against 9.7). The eye's tangents are still the estimate; a headset run logs the real ones.
 
+**Measured again, 2026-12-02, through the headset's own eye: `MatchedToScreens115` is now a 3472 × 1736 stream** (the
+user's call: the sphere equal to the screens, not 0.2 above them). The runs since 26 November log the eye's projection:
+tangents −1.376 / 0.839 (left, right) and −1.376 / 0.900 (down, up) for the left eye, 2160 × 2224, so 17.0 px per degree
+straight ahead where the stand-in had 16.6, and 108° across the two eyes by 96°. With that eye
+(`display_resolution_run.ps1 -Session`, one screens run and two sphere runs at the same 8 poses;
+`experiment_results/display_resolution/result_eye_20261202_a.json` and `_b.json`), the
+1.15 screen measures 8.4–8.5 px per world degree, and the streams, each as the median over the poses of its MTF50
+divided by the screen's at the same pose:
+
+| stream width | 3300 | 3350 | 3400 | 3456 | 3464 | 3472 | 3480 | 3488 | 3500 |
+|---|---|---|---|---|---|---|---|---|---|
+| sharpness ÷ the 1.15 screen's | 0.92 | 0.94 | 0.96 | 0.99 | 1.00 | **1.00** | 1.02 | 0.99 | 1.02 |
+
+So the 3456 stream the runs of 30 November and 1 December flew was 1% under the screen through the real eye, not 2%
+over it as the stand-in read, and the equal point is 3472 (8.5 against 8.5). The widths from 3456 to 3500 all sit
+within 2.5% of the screen, which is the measurement's repeatability (a pose's ratio moves 3–5% from one launch to the
+next, and the same screen run reads 8.4 or 8.5 by which sphere run shares its calibration), so the 3456 runs and the
+3472 runs are one condition for every practical purpose. A run's `_session.json` (`sphere360.streamWidth`) and its
+`display` event say which it flew. The match is at the eye buffer and at the centre of a screen; the Link encode, the
+lenses and the panel come after it, and the sphere still draws everything 1.49× larger than the screen. Whether the two
+displays are equally *legible* is a question for a recognition test with people, not for this measurement.
+
 ### 6.3 What does not depend on the choice
 
 - **Coverage beyond the swarm's.** The swarm's all-round view is a band ±23° about the gimbal pitch. With the gimbal

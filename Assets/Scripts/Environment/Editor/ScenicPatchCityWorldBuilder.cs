@@ -393,6 +393,18 @@ public static class ScenicPatchCityWorldBuilder
         RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
         // The copy points at another scene's baked ambient and reflection data.
         Lightmapping.lightingDataAsset = null;
+        // The copied scene's baked reflection probe has no picture here, and what stands in its box (the middle of
+        // the city) reflects black. The scenic look was approved and flown so. The source scene has had that probe
+        // off since the street kit (2026-12-07), so switch it on again, empty: a rebuild then gives the same look.
+        foreach (GameObject root in builder.gameObject.scene.GetRootGameObjects())
+        {
+            foreach (ReflectionProbe probe in root.GetComponentsInChildren<ReflectionProbe>(true))
+            {
+                if (probe.mode != ReflectionProbeMode.Baked || probe.enabled) continue;
+                Undo.RecordObject(probe, "Scenic reflection probe");
+                probe.enabled = true;
+            }
+        }
 
         CityLighting lighting = builder.GetComponent<CityLighting>();
         if (lighting == null) lighting = Undo.AddComponent<CityLighting>(builder.gameObject);

@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workload questionnaire</title>
+<!--
+  NASA-TLX (raw) page, served by nasa_tlx.py. No external files: it works offline.
+  The scale names, questions, end labels and definitions are NASA's own wording (NASA-TLX paper form and its rating
+  scale definitions, Hart & Staveland 1988). Keep them word for word: the instrument's validity rests on them.
+  A rating is the mark index x 5 (0-100); the page never shows it.
+-->
+<style>
+  :root {
+    --bg: #f3f5f8;
+    --card: #ffffff;
+    --ink: #1b2130;
+    --ink-2: #4b5466;
+    --line: #6b7385;
+    --rule: #d9dee6;
+    --accent: #2457c5;
+    --accent-soft: rgba(36, 87, 197, 0.28);
+    --warn-ink: #8a4b00;
+    --warn-bg: #fff3df;
+    --missing: #e08a00;
+    --bad: #b42318;
+    --pad: 22px;              /* the scale's margin left and right of its end marks */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; font-size: 17px; line-height: 1.4; }
+  button { font: inherit; }
+
+  /* ------------------------------------------------ experimenter strip */
+  .strip { background: #e6e9ef; color: var(--ink-2); font-size: 14px; border-bottom: 1px solid var(--rule); }
+  .strip-in { max-width: 1400px; margin: 0 auto; padding: 7px 24px; }
+  .strip-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  .strip b { color: var(--ink); font-weight: 600; }
+  .link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; font-size: 14px; }
+  .warns { margin: 4px 0 0; padding: 0; list-style: none; }
+  .warns li { display: inline-block; margin: 2px 8px 2px 0; padding: 2px 9px; border-radius: 5px; background: var(--warn-bg); color: var(--warn-ink); }
+  .change { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .change select, .change input { font: inherit; font-size: 14px; padding: 4px 6px; border: 1px solid #b9c0cc; border-radius: 5px; background: #fff; color: var(--ink); }
+  .change input { width: 9em; text-transform: uppercase; }
+
+  /* ------------------------------------------------ form */
+  main { max-width: 1400px; margin: 0 auto; padding: 16px 24px 20px; }
+  h1 { font-size: 28px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .intro { margin: 0 0 12px; color: var(--ink-2); }
+  .items { display: flex; flex-direction: column; gap: 8px; }
+  /* Text left (name and question on one line, as on the paper form, then NASA's description), scale right. */
+  .item {
+    display: grid; grid-template-columns: 11fr 9fr; column-gap: 36px; align-items: center;
+    background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 11px 22px;
+  }
+  .item.missing { outline: 3px solid var(--missing); outline-offset: -1px; }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; }
+  .name { font-size: 20px; font-weight: 600; margin: 0; }
+  .q { margin: 0; color: var(--ink); }
+  .def { margin: 3px 0 0; font-size: 15.5px; line-height: 1.38; color: #535c6d; }
+
+  .scale {
+    position: relative; height: 50px; cursor: pointer; touch-action: none; outline: none; border-radius: 6px;
+    -webkit-user-select: none; user-select: none;
+  }
+  .scale:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft); }
+  .base { position: absolute; left: var(--pad); right: var(--pad); top: 34px; height: 2px; background: var(--line); }
+  .tick {
+    position: absolute; top: 22px; width: 2px; height: 13px; margin-left: -1px; background: var(--line);
+    left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--i) / 20);
+  }
+  .tick.mid { top: 12px; height: 23px; }
+  .dot {
+    position: absolute; top: 35px; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%;
+    left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--i) / 20); pointer-events: none;
+  }
+  .dot.mark { background: var(--accent); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--accent), 0 1px 4px rgba(0,0,0,0.25); }
+  .dot.ghost { background: var(--accent-soft); }
+  .ends { display: flex; justify-content: space-between; padding: 0 calc(var(--pad) - 10px); font-size: 15px; color: var(--ink-2); margin-top: -2px; }
+
+  .foot { display: flex; align-items: center; justify-content: flex-end; gap: 18px; margin-top: 16px; }
+  .msg { color: var(--ink-2); }
+  .msg.bad { color: var(--bad); font-weight: 600; }
+  .submit {
+    font-size: 19px; font-weight: 600; padding: 11px 34px; border-radius: 9px; border: 0; cursor: pointer;
+    background: var(--accent); color: #fff;
+  }
+  .submit[aria-disabled="true"] { background: #b8c2d6; cursor: default; }
+  .submit:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+
+  /* ------------------------------------------------ thank-you */
+  .done { text-align: center; padding: 14vh 24px; }
+  .done svg { width: 84px; height: 84px; }
+  .done h1 { font-size: 36px; margin: 18px 0 8px; }
+  .done p { font-size: 20px; color: var(--ink-2); margin: 0; }
+
+  @media (max-width: 860px) {
+    .item { grid-template-columns: 1fr; padding: 12px 16px; }
+    .scale { margin-top: 6px; }
+    main, .strip-in { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="strip" id="strip" aria-label="Experimenter information"><div class="strip-in" id="strip-in">Loading the run information…</div></div>
+
+<!-- NASA's procedure: the subject reads the scale definitions before rating and keeps them for reference, so each
+     scale shows its description beside it, always visible. -->
+<main id="form-view">
+  <h1>Workload questionnaire</h1>
+  <p class="intro">Rate the task you have just done on each of the six scales: read the description, then click or tap
+    the line at the point that matches your experience. Note that <b>Performance</b> goes from <b>Perfect</b> on the left
+    to <b>Failure</b> on the right. Consider each scale on its own. If a description is not clear, ask the experimenter.</p>
+  <div class="items" id="items"></div>
+  <div class="foot">
+    <span class="msg" id="msg" role="status" aria-live="polite"></span>
+    <button class="submit" id="submit" type="button" aria-disabled="true">Submit</button>
+  </div>
+</main>
+
+<main id="done-view" class="done" hidden>
+  <svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#e3f1e7"/><path d="M25 43 l11 11 l23 -25" fill="none" stroke="#2e7d4f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>Thank you.</h1>
+  <p>Your answers are saved. Please tell the experimenter that you have finished.</p>
+</main>
+
+<script>
+"use strict";
+// NASA's wording, word for word (see the comment in <head>).
+const SCALES = [
+  { key: "mental", name: "Mental Demand", q: "How mentally demanding was the task?", lo: "Very Low", hi: "Very High",
+    def: "How much mental and perceptual activity was required (e.g., thinking, deciding, calculating, remembering, looking, searching, etc.)? Was the task easy or demanding, simple or complex, exacting or forgiving?" },
+  { key: "physical", name: "Physical Demand", q: "How physically demanding was the task?", lo: "Very Low", hi: "Very High",
+    def: "How much physical activity was required (e.g., pushing, pulling, turning, controlling, activating, etc.)? Was the task easy or demanding, slow or brisk, slack or strenuous, restful or laborious?" },
+  { key: "temporal", name: "Temporal Demand", q: "How hurried or rushed was the pace of the task?", lo: "Very Low", hi: "Very High",
+    def: "How much time pressure did you feel due to the rate or pace at which the tasks or task elements occurred? Was the pace slow and leisurely or rapid and frantic?" },
+  { key: "performance", name: "Performance", q: "How successful were you in accomplishing what you were asked to do?", lo: "Perfect", hi: "Failure",
+    def: "How successful do you think you were in accomplishing the goals of the task set by the experimenter (or yourself)? How satisfied were you with your performance in accomplishing these goals?" },
+  { key: "effort", name: "Effort", q: "How hard did you have to work to accomplish your level of performance?", lo: "Very Low", hi: "Very High",
+    def: "How hard did you have to work (mentally and physically) to accomplish your level of performance?" },
+  { key: "frustration", name: "Frustration", q: "How insecure, discouraged, irritated, stressed, and annoyed were you?", lo: "Very Low", hi: "Very High",
+    def: "How insecure, discouraged, irritated, stressed and annoyed versus secure, gratified, content, relaxed and complacent did you feel during the task?" },
+];
+const MARKS = 21;                      // 0..20 -> rating = mark x 5
+const PID_RE = /^[A-Za-z0-9]{1,16}$/;
+
+const state = {
+  marks: {},                           // key -> mark index 0..20
+  ctx: null,                           // /api/context
+  sel: { stem: null, pid: "" },        // the run the result belongs to, or a typed ID
+  changeOpen: false,
+  t0: performance.now(),
+  submitted: false,
+  busy: false,
+};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ------------------------------------------------------------------ scales
+function buildItems() {
+  const box = $("items");
+  for (const s of SCALES) {
+    const item = document.createElement("section");
+    item.className = "item";
+    item.id = "item-" + s.key;
+    let ticks = "";
+    for (let i = 0; i < MARKS; i++) ticks += `<span class="tick${i === 10 ? " mid" : ""}" style="--i:${i}"></span>`;
+    item.innerHTML = `
+      <div>
+        <div class="head"><h2 class="name" id="name-${s.key}">${esc(s.name)}</h2><p class="q">${esc(s.q)}</p></div>
+        <p class="def" id="def-${s.key}">${esc(s.def)}</p>
+      </div>
+      <div>
+        <div class="scale" role="slider" tabindex="0" aria-labelledby="name-${s.key}" aria-describedby="def-${s.key}"
+             aria-valuemin="0" aria-valuemax="100" aria-valuetext="not rated" data-key="${s.key}">
+          <span class="base"></span>${ticks}
+          <span class="dot ghost" hidden></span><span class="dot mark" hidden></span>
+        </div>
+        <div class="ends"><span>${esc(s.lo)}</span><span>${esc(s.hi)}</span></div>
+      </div>`;
+    box.appendChild(item);
+    wireScale(item.querySelector(".scale"), s);
+  }
+}
+
+function markAt(el, clientX) {
+  const css = getComputedStyle(el);
+  const pad = parseFloat(css.getPropertyValue("--pad")) || 22;
+  const r = el.getBoundingClientRect();
+  const step = (r.width - 2 * pad) / (MARKS - 1);
+  const i = Math.round((clientX - r.left - pad) / step);
+  return Math.max(0, Math.min(MARKS - 1, i));
+}
+
+function setMark(s, i) {
+  state.marks[s.key] = i;
+  const el = document.querySelector(`.scale[data-key="${s.key}"]`);
+  const dot = el.querySelector(".dot.mark");
+  dot.style.setProperty("--i", i);
+  dot.hidden = false;
+  el.setAttribute("aria-valuenow", String(i * 5));
+  el.setAttribute("aria-valuetext", `mark ${i + 1} of ${MARKS}, from ${s.lo} to ${s.hi}`);
+  $("item-" + s.key).classList.remove("missing");
+  updateFoot(false);
+}
+
+function wireScale(el, s) {
+  const ghost = el.querySelector(".dot.ghost");
+  let dragging = null;
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    el.focus();
+    dragging = e.pointerId;
+    try { el.setPointerCapture(e.pointerId); } catch (_) { /* not every pointer can be captured */ }
+    ghost.hidden = true;
+    setMark(s, markAt(el, e.clientX));
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (dragging === e.pointerId) { setMark(s, markAt(el, e.clientX)); return; }
+    if (e.pointerType === "mouse") {
+      const i = markAt(el, e.clientX);
+      ghost.style.setProperty("--i", i);
+      ghost.hidden = state.marks[s.key] === i;
+    }
+  });
+  const end = (e) => { if (dragging === e.pointerId) dragging = null; };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  el.addEventListener("pointerleave", () => { ghost.hidden = true; });
+  el.addEventListener("keydown", (e) => {
+    const cur = state.marks[s.key];
+    const from = cur === undefined ? 10 : cur;
+    let next = null;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") next = cur === undefined ? 10 : from - 1;
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") next = cur === undefined ? 10 : from + 1;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = MARKS - 1;
+    else if (e.key === "PageDown") next = from - 2;
+    else if (e.key === "PageUp") next = from + 2;
+    if (next === null) return;
+    e.preventDefault();
+    setMark(s, Math.max(0, Math.min(MARKS - 1, next)));
+  });
+}
+
+// ------------------------------------------------------------------ footer and submit
+function missingScales() { return SCALES.filter((s) => state.marks[s.key] === undefined); }
+
+function updateFoot(showMissing) {
+  const miss = missingScales();
+  const btn = $("submit"), msg = $("msg");
+  btn.setAttribute("aria-disabled", String(miss.length > 0 || state.busy));
+  if (state.busy) return;
+  msg.classList.remove("bad");
+  if (miss.length === 0) msg.textContent = "All six scales are rated.";
+  else if (showMissing) {
+    msg.textContent = `Please rate all six scales (${miss.length} left).`;
+    msg.classList.add("bad");
+  } else msg.textContent = `${SCALES.length - miss.length} of ${SCALES.length} rated`;
+}
+
+async function submit() {
+  if (state.busy || state.submitted) return;
+  const miss = missingScales();
+  if (miss.length) {
+    for (const s of miss) $("item-" + s.key).classList.add("missing");
+    updateFoot(true);
+    const first = document.querySelector(`.scale[data-key="${miss[0].key}"]`);
+    first.scrollIntoView({ block: "center", behavior: "smooth" });
+    first.focus({ preventScroll: true });
+    return;
+  }
+  if (!state.sel.stem && !PID_RE.test(state.sel.pid)) {
+    showError("The participant ID is missing. Please call the experimenter.");
+    state.changeOpen = true;
+    renderStrip();
+    return;
+  }
+  const ratings = {};
+  for (const s of SCALES) ratings[s.key] = state.marks[s.key] * 5;
+  const body = {
+    runStem: state.sel.stem,
+    participantId: state.sel.stem ? null : state.sel.pid.toUpperCase(),
+    ratings,
+    elapsedSec: (performance.now() - state.t0) / 1000,
+  };
+  state.busy = true;
+  updateFoot(false);
+  $("msg").textContent = "Saving…";
+  try {
+    const res = await fetch("/api/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) throw new Error(out.error || ("HTTP " + res.status));
+    state.submitted = true;
+    $("form-view").hidden = true;
+    $("done-view").hidden = false;
+    $("strip-in").innerHTML = `<div class="strip-row"><span>Saved to <b>${esc(out.file)}</b>.</span>` +
+      (out.logError ? `<span>Not in the log: ${esc(out.logError)}</span>` : "") + `</div>`;
+    window.scrollTo(0, 0);
+  } catch (err) {
+    state.busy = false;
+    showError("Your answers were not saved. Please call the experimenter. (" + err.message + ")");
+  }
+}
+
+function showError(text) {
+  updateFoot(false);
+  const msg = $("msg");
+  msg.textContent = text;
+  msg.classList.add("bad");
+}
+
+// ------------------------------------------------------------------ experimenter strip
+function selectedRun() {
+  if (!state.ctx || !state.sel.stem) return null;
+  return state.ctx.runs.find((r) => r.stem === state.sel.stem) || null;
+}
+
+function renderStrip() {
+  const box = $("strip-in"), ctx = state.ctx;
+  if (!ctx) return;
+  const run = selectedRun();
+  let html = '<div class="strip-row">';
+  let warns = [];
+  if (run) {
+    html += `<span>Participant <b>${esc(run.pid)}</b> · ${esc(run.conditionName)} · trial ${run.trial} · run started ` +
+      `${run.startDay === todayLabel() ? "" : esc(run.startDay) + " "}${esc(run.startClock)} (${esc(run.age)})</span>`;
+    if (run.stem !== ctx.latest) warns.push("This is not the newest run.");
+    warns = warns.concat(run.warnings);
+  } else {
+    html += ctx.runs.length
+      ? `<span>No run chosen: participant <b>${esc(state.sel.pid.toUpperCase() || "?")}</b> (typed)</span>`
+      : `<span>No Unity run at the root of <b>${esc(ctx.root)}</b>${ctx.rootExists ? "" : " (the folder does not exist)"}.</span>`;
+    const pid = state.sel.pid.trim().toUpperCase();
+    if (!PID_RE.test(pid)) warns.push("Type the participant ID before the participant starts.");
+    else if (ctx.testPids.includes(pid)) warns.push(pid + " is a test ID, not a participant's.");
+    warns.push("With no run, the result goes into its own file and the log only.");
+  }
+  if (ctx.runs.length) html += `<button class="link" id="change-btn" type="button">${state.changeOpen ? "Close" : "Change"}</button>`;
+  html += "</div>";
+  if (warns.length) html += '<ul class="warns">' + warns.map((w) => `<li>${esc(w)}</li>`).join("") + "</ul>";
+
+  if (state.changeOpen || !ctx.runs.length) {
+    html += '<div class="change">';
+    if (ctx.runs.length) {
+      html += '<label>Run: <select id="run-select">' +
+        ctx.runs.map((r) => `<option value="${esc(r.stem)}"${r.stem === state.sel.stem ? " selected" : ""}>` +
+          `${esc(r.pid)} · ${esc(r.conditionName)} · trial ${r.trial} · ${esc(r.startDay)} ${esc(r.startClock)}` +
+          `${r.hasTlx ? " · TLX done" : ""}${r.stem === ctx.latest ? " · newest" : ""}</option>`).join("") +
+        `<option value=""${state.sel.stem ? "" : " selected"}>No run: type an ID</option></select></label>`;
+    }
+    if (!state.sel.stem) {
+      html += `<label>Participant ID: <input id="pid-input" maxlength="16" autocomplete="off" spellcheck="false" value="${esc(state.sel.pid)}"></label>`;
+    }
+    html += "</div>";
+  }
+  box.innerHTML = html;
+
+  const cb = $("change-btn");
+  if (cb) cb.addEventListener("click", () => { state.changeOpen = !state.changeOpen; renderStrip(); });
+  const sel = $("run-select");
+  if (sel) sel.addEventListener("change", () => { state.sel.stem = sel.value || null; renderStrip(); });
+  const inp = $("pid-input");
+  if (inp) {
+    inp.addEventListener("input", () => { state.sel.pid = inp.value.replace(/[^A-Za-z0-9]/g, ""); });
+    inp.addEventListener("change", () => { renderStrip(); });
+  }
+}
+
+function todayLabel() {
+  const d = new Date();
+  return String(d.getDate()).padStart(2, "0") + " " + d.toLocaleString("en-GB", { month: "short" });
+}
+
+async function loadContext() {
+  try {
+    const res = await fetch("/api/context", { cache: "no-store" });
+    state.ctx = await res.json();
+    state.sel.stem = state.ctx.latest;
+    renderStrip();
+  } catch (err) {
+    $("strip-in").textContent = "The survey server does not answer. Start survey\\NASA-TLX.cmd again.";
+  }
+}
+
+// ------------------------------------------------------------------ start
+buildItems();
+updateFoot(false);
+$("submit").addEventListener("click", submit);
+window.addEventListener("beforeunload", (e) => {
+  if (!state.submitted && Object.keys(state.marks).length) { e.preventDefault(); e.returnValue = ""; }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && state.changeOpen) { state.changeOpen = false; renderStrip(); }
+});
+loadContext();
+</script>
+</body>
+</html>

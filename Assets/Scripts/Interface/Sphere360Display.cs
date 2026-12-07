@@ -70,7 +70,7 @@ public class Sphere360Display : MonoBehaviour
         MatchedToFeeds = 3,   // a 4096 cube sent as a 6016x3008 stream; measured 13.0, more than any screen (misnamed)
         MatchedToScreens10 = 4,   // a 4096 cube sent as a 3000x1500 stream: 7.3, as sharp as feed screens at scale 1.0
         MatchedToScreens13 = 5,   // a 4096 cube sent as a 4000x2000 stream: 9.4, as sharp as feed screens at scale 1.3
-        MatchedToScreens115 = 6   // a 4096 cube sent as a 3456x1728 stream: as sharp as feed screens at scale 1.15
+        MatchedToScreens115 = 6   // a 4096 cube sent as a 3472x1736 stream: as sharp as feed screens at scale 1.15 (3456 until 2026-12-02)
     }
 
     /// <summary>The cube size and stream width a preset stands for (Custom: the inspector's).</summary>
@@ -88,8 +88,12 @@ public class Sphere360Display : MonoBehaviour
             case Preset.MatchedToScreens10: return (CubeSize.Px4096, 3000);
             case Preset.MatchedToScreens13: return (CubeSize.Px4096, 4000);
             // The screens' scale since 2026-11-27 (S15 Screen Width): the stream as sharp at the eye as a feed screen
-            // at 1.15, measured the same way (docs/single_drone_360_camera.md).
-            case Preset.MatchedToScreens115: return (CubeSize.Px4096, 3456);
+            // at 1.15, measured the same way (docs/single_drone_360_camera.md). 3456 until 2026-12-02 (the runs of
+            // 30 November and 1 December); 3472 since, the user's call: measured again through the eye the headset
+            // logs (17.0 px/deg ahead), the width whose sharpness is nearest the screen's at the same 8 poses (median
+            // ratio 1.00; 3456 gave 0.99, inside the measurement's ~3% repeatability). A run's session file and
+            // display event give the width it flew.
+            case Preset.MatchedToScreens115: return (CubeSize.Px4096, 3472);
             default: return (customCube, customStream);
         }
     }
@@ -102,7 +106,7 @@ public class Sphere360Display : MonoBehaviour
                  "it on 2026-11-16 (18-22 px per world degree at the eye). A1Stream2K: the 2048 cube sent as the " +
                  "Antigravity A1's 2048x1024 live stream (5.7). MatchedToFeeds: a 4096 cube sent as a 6016x3008 " +
                  "stream (measured sharper than any feed screen, despite its name; internal_4's sphere runs of " +
-                 "2026-11-25). MatchedToScreens10 / 115 / 13: 3000 / 3456 / 4000 wide streams, measured as sharp as " +
+                 "2026-11-25). MatchedToScreens10 / 115 / 13: 3000 / 3472 / 4000 wide streams, measured as sharp as " +
                  "feed screens at scale 1.0 / 1.15 / 1.3. Can be changed in Play: the cube and the stream are " +
                  "rebuilt, and the change is logged as a display event.")]
         public Preset preset = Preset.Custom;
